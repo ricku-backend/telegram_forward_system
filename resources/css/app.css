@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Additional optimizations */
+@layer base {
+    /* Ensure consistent rendering */
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+    
+    /* Prevent flash on form elements */
+    input, select, textarea, button {
+        font-family: inherit;
+    }
+}
+
+/* Custom utility for smooth transitions */
+@layer utilities {
+    .transition-page {
+        transition: opacity 0.15s ease-in-out;
+    }
+}
