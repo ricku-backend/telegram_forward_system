@@ -3,89 +3,83 @@
 @section('title', 'Add Group')
 
 @section('content')
-<div class="max-w-3xl mx-auto">
-    <div class="mb-6">
-        <a href="{{ route('groups.index') }}" class="text-sm text-gray-600 hover:text-gray-900">← Back to Groups</a>
+<div class="max-w-3xl mx-auto space-y-6">
+    <div>
+        <a href="{{ route('groups.index') }}" class="inline-flex items-center text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+            Back to Groups
+        </a>
     </div>
 
-    <div class="bg-white shadow-sm rounded-lg">
-        <div class="px-6 py-5 border-b border-gray-200">
-            <h3 class="text-lg leading-6 font-medium text-gray-900">Add New Group</h3>
-            <p class="mt-1 text-sm text-gray-500">Configure a Telegram group for message forwarding</p>
+    <div class="glass-card overflow-hidden">
+        <div class="px-6 sm:px-8 py-5 border-b border-blue-100/50 dark:border-blue-900/30 bg-gradient-to-r from-blue-50/50 to-cyan-50/30 dark:from-blue-900/20 dark:to-cyan-900/10">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Add New Group</h3>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Configure a Telegram group or topic for message forwarding</p>
         </div>
 
-        <form action="{{ route('groups.store') }}" method="POST" class="p-6 space-y-6">
+        <form action="{{ route('groups.store') }}" method="POST" class="p-6 sm:p-8 space-y-6">
             @csrf
 
             <div>
-                <label for="telegram_bot_id" class="block text-sm font-medium text-gray-700">Bot</label>
-                <select id="telegram_bot_id" name="telegram_bot_id" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+                <label for="telegram_bot_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Bot</label>
+                <select id="telegram_bot_id" name="telegram_bot_id" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
                     <option value="">Select Bot</option>
                     @foreach($bots as $bot)
-                    <option value="{{ $bot->id }}" {{ old('telegram_bot_id') == $bot->id ? 'selected' : '' }}>
-                        {{ $bot->name }}
-                    </option>
+                    <option value="{{ $bot->id }}" {{ old('telegram_bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
                     @endforeach
                 </select>
-                @error('telegram_bot_id')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
+                @error('telegram_bot_id')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
 
             <div>
-                <label for="group_name" class="block text-sm font-medium text-gray-700">Group Name</label>
-                <input type="text" name="group_name" id="group_name" value="{{ old('group_name') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="e.g., Sales Team">
-                @error('group_name')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
+                <label for="group_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Group Name</label>
+                <input type="text" name="group_name" id="group_name" value="{{ old('group_name') }}" required placeholder="e.g., Sales Team" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                @error('group_name')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
 
             <div>
-                <label for="group_chat_id" class="block text-sm font-medium text-gray-700">Group Chat ID</label>
-                <input type="text" name="group_chat_id" id="group_chat_id" value="{{ old('group_chat_id') }}" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm font-mono" placeholder="-1001234567890">
-                <p class="mt-1 text-sm text-gray-500">Get this by adding your bot to the group and using <code class="text-xs bg-gray-100 px-1 py-0.5 rounded">@userinfobot</code></p>
-                @error('group_chat_id')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
+                <label for="group_chat_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Group Chat ID</label>
+                <input type="text" name="group_chat_id" id="group_chat_id" value="{{ old('group_chat_id') }}" required placeholder="-1001234567890" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-blue-500">
+                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Use <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded">/getid</code> in the group to get this ID, or find it on the <a href="{{ route('chat-lookup.index') }}" class="text-blue-600 dark:text-blue-400 hover:underline">Chat Lookup</a> page.</p>
+                @error('group_chat_id')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
             </div>
 
-            <div>
-                <label for="department" class="block text-sm font-medium text-gray-700">Department (Optional)</label>
-                <input type="text" name="department" id="department" value="{{ old('department') }}" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" placeholder="e.g., Sales, Support, Marketing">
-                @error('department')
-                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                @enderror
-            </div>
+            <!-- Topic Fields -->
+            <div class="p-4 rounded-xl bg-purple-50/50 dark:bg-purple-900/10 ring-1 ring-purple-200/60 dark:ring-purple-700/30 space-y-4">
+                <div class="flex items-center space-x-2">
+                    <span class="text-lg">🧵</span>
+                    <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300">Topic / Thread (Optional)</h4>
+                </div>
+                <p class="text-xs text-gray-500 dark:text-gray-400">If this group uses Forum Topics, specify the topic to forward messages into.</p>
 
-            <div class="flex items-center">
-                <input type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                <label for="is_active" class="ml-2 block text-sm text-gray-900">Active</label>
-            </div>
-
-            <div class="rounded-md bg-blue-50 p-4">
-                <div class="flex">
-                    <div class="flex-shrink-0">
-                        <svg class="h-5 w-5 text-blue-400" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/>
-                        </svg>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="message_thread_id" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Thread ID</label>
+                        <input type="text" name="message_thread_id" id="message_thread_id" value="{{ old('message_thread_id') }}" placeholder="e.g., 42" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm font-mono focus:ring-2 focus:ring-blue-500">
+                        <p class="mt-1 text-xs text-gray-400">Use <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded">/getid</code> inside a topic to get this</p>
                     </div>
-                    <div class="ml-3">
-                        <h3 class="text-sm font-medium text-blue-800">How to get Chat ID</h3>
-                        <div class="mt-2 text-sm text-blue-700">
-                            <ol class="list-decimal list-inside space-y-1">
-                                <li>Add your bot to the Telegram group</li>
-                                <li>Add @userinfobot to the same group</li>
-                                <li>The bot will send the group's Chat ID</li>
-                                <li>Copy and paste it here</li>
-                            </ol>
-                        </div>
+                    <div>
+                        <label for="topic_name" class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Topic Name</label>
+                        <input type="text" name="topic_name" id="topic_name" value="{{ old('topic_name') }}" placeholder="e.g., General, Support" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                        <p class="mt-1 text-xs text-gray-400">Used for <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded">#keyword=TopicName</code> routing</p>
                     </div>
                 </div>
             </div>
 
-            <div class="flex justify-end space-x-3">
-                <a href="{{ route('groups.index') }}" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50">Cancel</a>
-                <button type="submit" class="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700">Add Group</button>
+            <div>
+                <label for="department" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Department (Optional)</label>
+                <input type="text" name="department" id="department" value="{{ old('department') }}" placeholder="e.g., Sales, Support, Marketing" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                @error('department')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="flex items-center">
+                <input type="checkbox" name="is_active" id="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500">
+                <label for="is_active" class="ml-2 text-sm text-gray-900 dark:text-gray-300">Active</label>
+            </div>
+
+            <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200/60 dark:border-gray-700/40">
+                <a href="{{ route('groups.index') }}" class="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700">Cancel</a>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium text-sm shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">Add Group</button>
             </div>
         </form>
     </div>

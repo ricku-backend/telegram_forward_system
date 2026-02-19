@@ -23,10 +23,10 @@ class TelegramBotController extends Controller
 
     public function index()
     {
+        $user = auth()->user();
+
         $bots = TelegramBot::with(['company', 'groups'])
-            ->when(!auth()->user()->isSuperAdmin(), function ($query) {
-                $query->where('company_id', auth()->user()->company_id);
-            })
+            ->whereIn('id', $user->accessibleBotIds())
             ->paginate(15);
 
         return view('bots.index', compact('bots'));
@@ -51,9 +51,8 @@ class TelegramBotController extends Controller
         ]);
 
         try {
-            // Get bot info from Telegram API
             $telegramResponse = Http::get("https://api.telegram.org/bot{$validated['bot_token']}/getMe");
-            
+
             if (!$telegramResponse->successful()) {
                 return back()
                     ->withInput()
@@ -63,7 +62,6 @@ class TelegramBotController extends Controller
             $botInfo = $telegramResponse->json();
             $botUsername = $botInfo['result']['username'] ?? null;
 
-            // Create bot
             $bot = TelegramBot::create([
                 'company_id' => $validated['company_id'],
                 'name' => $validated['name'],
@@ -73,7 +71,6 @@ class TelegramBotController extends Controller
                 'webhook_token' => Str::random(64),
             ]);
 
-            // Set webhook
             try {
                 $this->telegramService->setWebhook($bot);
                 $webhookMessage = 'Bot created and webhook configured successfully!';
@@ -87,7 +84,7 @@ class TelegramBotController extends Controller
 
         } catch (\Exception $e) {
             \Log::error('Bot creation failed: ' . $e->getMessage());
-            
+
             return back()
                 ->withInput()
                 ->withErrors(['error' => 'Failed to create bot: ' . $e->getMessage()]);
@@ -96,16 +93,16 @@ class TelegramBotController extends Controller
 
     public function show(TelegramBot $bot)
     {
-        $this->authorize('view', $bot);
+        $this->authorizeAccess($bot);
         $bot->load(['company', 'groups', 'keywords']);
-        
+
         return view('bots.show', compact('bot'));
     }
 
     public function edit(TelegramBot $bot)
     {
-        $this->authorize('update', $bot);
-        
+        $this->authorizeAccess($bot);
+
         $companies = auth()->user()->isSuperAdmin()
             ? Company::all()
             : Company::where('id', auth()->user()->company_id)->get();
@@ -115,7 +112,7 @@ class TelegramBotController extends Controller
 
     public function update(Request $request, TelegramBot $bot)
     {
-        $this->authorize('update', $bot);
+        $this->authorizeAccess($bot);
 
         $validated = $request->validate([
             'company_id' => 'required|exists:companies,id',
@@ -125,10 +122,9 @@ class TelegramBotController extends Controller
         ]);
 
         try {
-            // If token changed, fetch new bot info
             if ($bot->bot_token !== $validated['bot_token']) {
                 $telegramResponse = Http::get("https://api.telegram.org/bot{$validated['bot_token']}/getMe");
-                
+
                 if (!$telegramResponse->successful()) {
                     return back()
                         ->withInput()
@@ -147,7 +143,6 @@ class TelegramBotController extends Controller
                 'is_active' => $request->boolean('is_active'),
             ]);
 
-            // Reset webhook if token changed
             if ($bot->wasChanged('bot_token')) {
                 try {
                     $this->telegramService->setWebhook($bot);
@@ -161,7 +156,7 @@ class TelegramBotController extends Controller
 
         } catch (\Exception $e) {
             \Log::error('Bot update failed: ' . $e->getMessage());
-            
+
             return back()
                 ->withInput()
                 ->withErrors(['error' => 'Failed to update bot.']);
@@ -170,14 +165,12 @@ class TelegramBotController extends Controller
 
     public function destroy(TelegramBot $bot)
     {
-        $this->authorize('delete', $bot);
+        $this->authorizeAccess($bot);
 
         try {
             $bot->delete();
-
             return redirect()->route('bots.index')
                 ->with('success', 'Bot deleted successfully!');
-                
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Failed to delete bot.']);
         }
@@ -185,28 +178,24 @@ class TelegramBotController extends Controller
 
     public function resetWebhook(TelegramBot $bot)
     {
-        $this->authorize('update', $bot);
+        $this->authorizeAccess($bot);
 
         try {
             $this->telegramService->setWebhook($bot);
-
             return back()->with('success', 'Webhook reset successfully!');
-            
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Failed to reset webhook.']);
         }
     }
 
-    // NEW METHODS BELOW
-
     public function getWebhookInfo(TelegramBot $bot)
     {
-        $this->authorize('view', $bot);
+        $this->authorizeAccess($bot);
 
         try {
             $telegram = new \Telegram\Bot\Api($bot->bot_token);
             $webhookInfo = $telegram->getWebhookInfo();
-            
+
             return response()->json([
                 'success' => true,
                 'webhook' => [
@@ -228,14 +217,24 @@ class TelegramBotController extends Controller
 
     public function setWebhook(TelegramBot $bot)
     {
-        $this->authorize('update', $bot);
+        $this->authorizeAccess($bot);
 
         try {
             $this->telegramService->setWebhook($bot);
-
             return back()->with('success', 'Webhook configured successfully!');
         } catch (\Exception $e) {
             return back()->withErrors(['error' => 'Failed to set webhook: ' . $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Check if the current user can access this bot.
+     */
+    private function authorizeAccess(TelegramBot $bot): void
+    {
+        $user = auth()->user();
+        if (!in_array($bot->id, $user->accessibleBotIds())) {
+            abort(403, 'You do not have access to this bot.');
         }
     }
 }

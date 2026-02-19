@@ -9,14 +9,24 @@ use App\Http\Controllers\ForwardKeywordController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\ScheduledForwardController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\SiteSettingsController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\ChatLookupController;
+use App\Http\Controllers\MediaProxyController;
+use App\Http\Controllers\LandingPageController;
+use App\Http\Controllers\LandingSettingsController;
+use App\Http\Controllers\LegalPageController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('login');
-});
+// Landing Page (public)
+Route::get('/', [LandingPageController::class, 'index'])->name('landing');
+
+// Legal Pages (public)
+Route::get('/terms', [LegalPageController::class, 'terms'])->name('legal.terms');
+Route::get('/privacy', [LegalPageController::class, 'privacy'])->name('legal.privacy');
 
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
-    
+
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
@@ -24,10 +34,58 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
+    Route::patch('/profile/font', [ProfileController::class, 'updateFont'])->name('profile.font');
+
+    // Site Settings (Super Admin only)
+    Route::middleware('can:manage_settings')->group(function () {
+        Route::get('settings', [SiteSettingsController::class, 'index'])->name('settings.index');
+        Route::patch('settings', [SiteSettingsController::class, 'update'])->name('settings.update');
+        Route::patch('settings/auto-delete', [SiteSettingsController::class, 'updateAutoDelete'])->name('settings.auto-delete');
+        Route::post('settings/logo', [SiteSettingsController::class, 'uploadLogo'])->name('settings.logo.upload');
+        Route::delete('settings/logo', [SiteSettingsController::class, 'removeLogo'])->name('settings.logo.remove');
+        Route::patch('settings/font', [SiteSettingsController::class, 'updateFont'])->name('settings.font.update');
+        Route::patch('settings/smtp', [SiteSettingsController::class, 'updateSmtp'])->name('settings.smtp.update');
+        Route::post('settings/smtp/test', [SiteSettingsController::class, 'testEmail'])->name('settings.smtp.test');
+
+        // Legal Documents
+        Route::patch('settings/terms', [SiteSettingsController::class, 'updateTerms'])->name('settings.terms.update');
+        Route::patch('settings/privacy', [SiteSettingsController::class, 'updatePrivacy'])->name('settings.privacy.update');
+        Route::patch('settings/legal', [SiteSettingsController::class, 'updateLegalSettings'])->name('settings.legal.update');
+
+        // Landing Page Settings
+        Route::get('settings/landing', [LandingSettingsController::class, 'index'])->name('settings.landing');
+        Route::patch('settings/landing', [LandingSettingsController::class, 'updateSettings'])->name('settings.landing.update');
+
+        // Landing Page — Pricing Plans
+        Route::get('settings/landing/plans/create', [LandingSettingsController::class, 'createPlan'])->name('settings.landing.plans.create');
+        Route::post('settings/landing/plans', [LandingSettingsController::class, 'storePlan'])->name('settings.landing.plans.store');
+        Route::get('settings/landing/plans/{plan}/edit', [LandingSettingsController::class, 'editPlan'])->name('settings.landing.plans.edit');
+        Route::put('settings/landing/plans/{plan}', [LandingSettingsController::class, 'updatePlan'])->name('settings.landing.plans.update');
+        Route::delete('settings/landing/plans/{plan}', [LandingSettingsController::class, 'destroyPlan'])->name('settings.landing.plans.destroy');
+
+        // Landing Page — Section Cards
+        Route::get('settings/landing/sections/create', [LandingSettingsController::class, 'createSection'])->name('settings.landing.sections.create');
+        Route::post('settings/landing/sections', [LandingSettingsController::class, 'storeSection'])->name('settings.landing.sections.store');
+        Route::get('settings/landing/sections/{section}/edit', [LandingSettingsController::class, 'editSection'])->name('settings.landing.sections.edit');
+        Route::put('settings/landing/sections/{section}', [LandingSettingsController::class, 'updateSection'])->name('settings.landing.sections.update');
+        Route::delete('settings/landing/sections/{section}', [LandingSettingsController::class, 'destroySection'])->name('settings.landing.sections.destroy');
+    });
 
     // Companies (Super Admin only)
     Route::middleware('can:manage_companies')->group(function () {
         Route::resource('companies', CompanyController::class);
+    });
+
+    // Permissions Management
+    Route::middleware('can:manage_permissions')->group(function () {
+        Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index');
+        Route::patch('permissions/role/{role}', [PermissionController::class, 'updateRole'])->name('permissions.update-role');
+        Route::get('permissions/users', [PermissionController::class, 'userPermissions'])->name('permissions.user-permissions');
+        Route::patch('permissions/users/{user}', [PermissionController::class, 'updateUserPermissions'])->name('permissions.update-user-permissions');
+        Route::get('permissions/user-groups', [PermissionController::class, 'userGroups'])->name('permissions.user-groups');
+        Route::patch('permissions/user-groups/{user}', [PermissionController::class, 'updateUserGroups'])->name('permissions.update-user-groups');
     });
 
     // Users Management
@@ -35,42 +93,82 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::resource('users', UserController::class);
     });
 
+    // Chat & ID Lookup
+    Route::middleware('can:view_bots')->group(function () {
+        Route::get('chat-lookup', [ChatLookupController::class, 'index'])->name('chat-lookup.index');
+        Route::post('chat-lookup/{chat}/add-as-group', [ChatLookupController::class, 'addAsGroup'])->name('chat-lookup.add-as-group');
+        Route::post('chat-lookup/{chat}/refresh', [ChatLookupController::class, 'refreshChat'])->name('chat-lookup.refresh');
+    });
+
     // Telegram Bots
+    Route::middleware('can:view_bots')->group(function () {
+        Route::get('bots', [TelegramBotController::class, 'index'])->name('bots.index');
+        Route::get('bots/{bot}', [TelegramBotController::class, 'show'])->name('bots.show');
+        Route::get('bots/{bot}/webhook-info', [TelegramBotController::class, 'getWebhookInfo'])->name('bots.webhook-info');
+    });
     Route::middleware('can:manage_bots')->group(function () {
-        // Webhook management routes
-        Route::get('bots/{bot}/webhook-info', [TelegramBotController::class, 'getWebhookInfo'])
-            ->name('bots.webhook-info');
-        Route::post('bots/{bot}/set-webhook', [TelegramBotController::class, 'setWebhook'])
-            ->name('bots.set-webhook');
-        Route::post('bots/{bot}/reset-webhook', [TelegramBotController::class, 'resetWebhook'])
-            ->name('bots.reset-webhook');
-        
-        // Bot CRUD routes
-        Route::resource('bots', TelegramBotController::class);
+        Route::get('bots-create', [TelegramBotController::class, 'create'])->name('bots.create');
+        Route::post('bots', [TelegramBotController::class, 'store'])->name('bots.store');
+        Route::get('bots/{bot}/edit', [TelegramBotController::class, 'edit'])->name('bots.edit');
+        Route::put('bots/{bot}', [TelegramBotController::class, 'update'])->name('bots.update');
+        Route::delete('bots/{bot}', [TelegramBotController::class, 'destroy'])->name('bots.destroy');
+        Route::post('bots/{bot}/set-webhook', [TelegramBotController::class, 'setWebhook'])->name('bots.set-webhook');
+        Route::post('bots/{bot}/reset-webhook', [TelegramBotController::class, 'resetWebhook'])->name('bots.reset-webhook');
     });
 
     // Telegram Groups
+    Route::middleware('can:view_groups')->group(function () {
+        Route::get('groups', [TelegramGroupController::class, 'index'])->name('groups.index');
+    });
     Route::middleware('can:manage_groups')->group(function () {
-        Route::resource('groups', TelegramGroupController::class)->except(['show']);
+        Route::get('groups/create', [TelegramGroupController::class, 'create'])->name('groups.create');
+        Route::post('groups', [TelegramGroupController::class, 'store'])->name('groups.store');
+        Route::get('groups/{group}/edit', [TelegramGroupController::class, 'edit'])->name('groups.edit');
+        Route::put('groups/{group}', [TelegramGroupController::class, 'update'])->name('groups.update');
+        Route::delete('groups/{group}', [TelegramGroupController::class, 'destroy'])->name('groups.destroy');
     });
 
     // Forward Keywords
+    Route::middleware('can:view_keywords')->group(function () {
+        Route::get('keywords', [ForwardKeywordController::class, 'index'])->name('keywords.index');
+        Route::get('keywords/get-groups', [ForwardKeywordController::class, 'getGroups'])->name('keywords.get-groups');
+    });
     Route::middleware('can:manage_keywords')->group(function () {
-        Route::get('keywords/get-groups', [ForwardKeywordController::class, 'getGroups'])
-            ->name('keywords.get-groups');
-        Route::resource('keywords', ForwardKeywordController::class)->except(['show']);
+        Route::get('keywords/create', [ForwardKeywordController::class, 'create'])->name('keywords.create');
+        Route::post('keywords', [ForwardKeywordController::class, 'store'])->name('keywords.store');
+        Route::get('keywords/{keyword}/edit', [ForwardKeywordController::class, 'edit'])->name('keywords.edit');
+        Route::put('keywords/{keyword}', [ForwardKeywordController::class, 'update'])->name('keywords.update');
+        Route::delete('keywords/{keyword}', [ForwardKeywordController::class, 'destroy'])->name('keywords.destroy');
     });
 
     // Scheduled Forwards
+    Route::middleware('can:view_scheduled')->group(function () {
+        Route::get('scheduled', [ScheduledForwardController::class, 'index'])->name('scheduled.index');
+        Route::get('scheduled/{scheduled}', [ScheduledForwardController::class, 'show'])->name('scheduled.show');
+    });
     Route::middleware('can:manage_scheduled_forwards')->group(function () {
-        Route::resource('scheduled', ScheduledForwardController::class);
+        Route::get('scheduled-create', [ScheduledForwardController::class, 'create'])->name('scheduled.create');
+        Route::post('scheduled', [ScheduledForwardController::class, 'store'])->name('scheduled.store');
+        Route::get('scheduled/{scheduled}/edit', [ScheduledForwardController::class, 'edit'])->name('scheduled.edit');
+        Route::put('scheduled/{scheduled}', [ScheduledForwardController::class, 'update'])->name('scheduled.update');
+        Route::delete('scheduled/{scheduled}', [ScheduledForwardController::class, 'destroy'])->name('scheduled.destroy');
     });
 
     // Audit Logs
     Route::middleware('can:view_audit_logs')->group(function () {
-        Route::get('audit/export/csv', [AuditLogController::class, 'export'])->name('audit.export');
         Route::get('audit', [AuditLogController::class, 'index'])->name('audit.index');
         Route::get('audit/{log}', [AuditLogController::class, 'show'])->name('audit.show');
+        Route::get('media/{log}/{type?}', [MediaProxyController::class, 'show'])->name('media.show');
+    });
+
+    Route::middleware('can:view_audit_logs')->group(function () {
+        Route::delete('audit/{log}', [AuditLogController::class, 'destroy'])->name('audit.destroy');
+        Route::post('audit/bulk-delete', [AuditLogController::class, 'bulkDelete'])->name('audit.bulk-delete');
+        Route::post('audit/delete-all', [AuditLogController::class, 'deleteAll'])->name('audit.delete-all');
+    });
+
+    Route::middleware('can:export_audit_logs')->group(function () {
+        Route::get('audit-export/csv', [AuditLogController::class, 'export'])->name('audit.export');
     });
 });
 

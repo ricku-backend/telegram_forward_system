@@ -27,7 +27,7 @@ class TelegramBot extends Model
     protected static function boot()
     {
         parent::boot();
-        
+
         static::creating(function ($bot) {
             if (empty($bot->webhook_token)) {
                 $bot->webhook_token = Str::random(64);
@@ -35,7 +35,6 @@ class TelegramBot extends Model
         });
     }
 
-    // Relationships
     public function company()
     {
         return $this->belongsTo(Company::class);
@@ -59,5 +58,10 @@ class TelegramBot extends Model
     public function scheduledForwards()
     {
         return $this->hasMany(ScheduledForward::class);
+    }
+
+    public function detectedChats()
+    {
+        return $this->hasMany(TelegramDetectedChat::class);
     }
 }

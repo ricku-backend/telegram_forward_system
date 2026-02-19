@@ -20,7 +20,6 @@ class TelegramWebhookController extends Controller
     public function handle(Request $request, $webhook_token)
     {
         try {
-            // Find bot by webhook token
             $bot = TelegramBot::where('webhook_token', $webhook_token)
                 ->where('is_active', true)
                 ->first();
@@ -30,12 +29,13 @@ class TelegramWebhookController extends Controller
                 return response()->json(['error' => 'Invalid webhook token'], 404);
             }
 
-            // Parse webhook update
             $telegram = new Api($bot->bot_token);
             $update = $telegram->getWebhookUpdate();
 
-            // Process the update
-            $this->telegramService->processWebhook($update, $bot);
+            // Pass the RAW request data so we can read message_thread_id
+            $rawData = $request->all();
+
+            $this->telegramService->processWebhook($update, $bot, $rawData);
 
             return response()->json(['ok' => true]);
 

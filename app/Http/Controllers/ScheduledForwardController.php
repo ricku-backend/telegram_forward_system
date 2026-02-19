@@ -6,34 +6,38 @@ use App\Models\ScheduledForward;
 use App\Models\TelegramBot;
 use App\Models\TelegramGroup;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ScheduledForwardController extends Controller
 {
-    
-
     public function index(Request $request)
     {
         $user = $request->user();
-        
+        $botIds = $user->accessibleBotIds();
+
         $scheduled = ScheduledForward::with('telegramBot')
-            ->whereHas('telegramBot', function($q) use ($user) {
-                if (!$user->isSuperAdmin()) {
-                    $q->where('company_id', $user->company_id);
-                }
-            })
-            ->when($request->filled('status'), function($q) use ($request) {
+            ->whereIn('telegram_bot_id', $botIds)
+            ->when($request->filled('status'), function ($q) use ($request) {
                 if ($request->status === 'pending') {
                     $q->where('is_sent', false)->where('scheduled_at', '>', now());
                 } elseif ($request->status === 'sent') {
                     $q->where('is_sent', true);
-                } elseif ($request->status === 'failed') {
+                } elseif ($request->status === 'overdue') {
                     $q->where('is_sent', false)->where('scheduled_at', '<=', now());
                 }
+            })
+            ->when($request->filled('bot_id'), function ($q) use ($request) {
+                $q->where('telegram_bot_id', $request->bot_id);
+            })
+            ->when($request->filled('type'), function ($q) use ($request) {
+                $q->where('message_type', $request->type);
             })
             ->latest('scheduled_at')
             ->paginate(15);
 
-        return view('scheduled.index', compact('scheduled'));
+        $bots = TelegramBot::whereIn('id', $botIds)->where('is_active', true)->get();
+
+        return view('scheduled.index', compact('scheduled', 'bots'));
     }
 
     public function create()
@@ -46,54 +50,142 @@ class ScheduledForwardController extends Controller
     {
         $validated = $request->validate([
             'telegram_bot_id' => 'required|exists:telegram_bots,id',
-            'message_content' => 'required|string',
-            'target_group_ids' => 'required|array',
+            'message_content' => 'nullable|string|max:4096',
+            'message_type' => 'required|in:text,photo,video,document,audio,animation',
+            'media_file' => 'nullable|file|max:51200', // 50MB max
+            'target_group_ids' => 'required|array|min:1',
             'target_group_ids.*' => 'exists:telegram_groups,id',
             'scheduled_at' => 'required|date|after:now',
         ]);
 
-        $validated['keyword'] = '#schedule';
-        $validated['created_by_username'] = auth()->user()->name;
+        // For text messages, content is required
+        if ($validated['message_type'] === 'text' && empty($validated['message_content'])) {
+            return back()->withErrors(['message_content' => 'Message content is required for text messages.'])->withInput();
+        }
 
-        ScheduledForward::create($validated);
+        // For media messages, file is required
+        if ($validated['message_type'] !== 'text' && !$request->hasFile('media_file')) {
+            return back()->withErrors(['media_file' => 'Please upload a file for media messages.'])->withInput();
+        }
+
+        $data = [
+            'telegram_bot_id' => $validated['telegram_bot_id'],
+            'keyword' => '/schedule',
+            'message_content' => $validated['message_content'] ?? '',
+            'message_type' => $validated['message_type'],
+            'target_group_ids' => $validated['target_group_ids'],
+            'created_by_user_id' => auth()->id(),
+            'created_by_username' => auth()->user()->name,
+            'scheduled_at' => $validated['scheduled_at'],
+        ];
+
+        // Handle media upload — store locally, we'll send via Telegram when the scheduled time arrives
+        if ($request->hasFile('media_file')) {
+            $file = $request->file('media_file');
+            $path = $file->store('scheduled_media', 'public');
+
+            $data['media_local_path'] = $path;
+            $data['media_mime_type'] = $file->getMimeType();
+            $data['media_file_name'] = $file->getClientOriginalName();
+            $data['media_file_size'] = $file->getSize();
+        }
+
+        ScheduledForward::create($data);
 
         return redirect()->route('scheduled.index')
-            ->with('success', 'Scheduled message created successfully.');
+            ->with('success', 'Message scheduled successfully.');
     }
 
     public function show(ScheduledForward $scheduled)
     {
+        $user = auth()->user();
+        if (!in_array($scheduled->telegram_bot_id, $user->accessibleBotIds())) {
+            abort(403);
+        }
+
         $scheduled->load('telegramBot');
         return view('scheduled.show', compact('scheduled'));
     }
 
     public function edit(ScheduledForward $scheduled)
     {
+        $user = auth()->user();
+        if (!in_array($scheduled->telegram_bot_id, $user->accessibleBotIds())) {
+            abort(403);
+        }
+
         if ($scheduled->is_sent) {
             return back()->with('error', 'Cannot edit sent messages.');
         }
 
         $bots = $this->getUserBots();
-        $groups = TelegramGroup::where('telegram_bot_id', $scheduled->telegram_bot_id)->get();
-        
-        return view('scheduled.edit', compact('scheduled', 'bots', 'groups'));
+
+        return view('scheduled.edit', compact('scheduled', 'bots'));
     }
 
     public function update(Request $request, ScheduledForward $scheduled)
     {
+        $user = auth()->user();
+        if (!in_array($scheduled->telegram_bot_id, $user->accessibleBotIds())) {
+            abort(403);
+        }
+
         if ($scheduled->is_sent) {
             return back()->with('error', 'Cannot edit sent messages.');
         }
 
         $validated = $request->validate([
             'telegram_bot_id' => 'required|exists:telegram_bots,id',
-            'message_content' => 'required|string',
-            'target_group_ids' => 'required|array',
+            'message_content' => 'nullable|string|max:4096',
+            'message_type' => 'required|in:text,photo,video,document,audio,animation',
+            'media_file' => 'nullable|file|max:51200',
+            'target_group_ids' => 'required|array|min:1',
             'target_group_ids.*' => 'exists:telegram_groups,id',
             'scheduled_at' => 'required|date|after:now',
         ]);
 
-        $scheduled->update($validated);
+        if ($validated['message_type'] === 'text' && empty($validated['message_content'])) {
+            return back()->withErrors(['message_content' => 'Message content is required for text messages.'])->withInput();
+        }
+
+        $data = [
+            'telegram_bot_id' => $validated['telegram_bot_id'],
+            'message_content' => $validated['message_content'] ?? '',
+            'message_type' => $validated['message_type'],
+            'target_group_ids' => $validated['target_group_ids'],
+            'scheduled_at' => $validated['scheduled_at'],
+        ];
+
+        // Handle new media file upload
+        if ($request->hasFile('media_file')) {
+            // Delete old file
+            if ($scheduled->media_local_path && Storage::disk('public')->exists($scheduled->media_local_path)) {
+                Storage::disk('public')->delete($scheduled->media_local_path);
+            }
+
+            $file = $request->file('media_file');
+            $path = $file->store('scheduled_media', 'public');
+
+            $data['media_local_path'] = $path;
+            $data['media_mime_type'] = $file->getMimeType();
+            $data['media_file_name'] = $file->getClientOriginalName();
+            $data['media_file_size'] = $file->getSize();
+            $data['media_file_id'] = null; // Clear old Telegram file_id
+        }
+
+        // If changing from media to text, clear media
+        if ($validated['message_type'] === 'text' && $scheduled->message_type !== 'text') {
+            if ($scheduled->media_local_path && Storage::disk('public')->exists($scheduled->media_local_path)) {
+                Storage::disk('public')->delete($scheduled->media_local_path);
+            }
+            $data['media_local_path'] = null;
+            $data['media_file_id'] = null;
+            $data['media_mime_type'] = null;
+            $data['media_file_name'] = null;
+            $data['media_file_size'] = null;
+        }
+
+        $scheduled->update($data);
 
         return redirect()->route('scheduled.index')
             ->with('success', 'Scheduled message updated successfully.');
@@ -101,8 +193,14 @@ class ScheduledForwardController extends Controller
 
     public function destroy(ScheduledForward $scheduled)
     {
-        if ($scheduled->is_sent) {
-            return back()->with('error', 'Cannot delete sent messages.');
+        $user = auth()->user();
+        if (!in_array($scheduled->telegram_bot_id, $user->accessibleBotIds())) {
+            abort(403);
+        }
+
+        // Clean up local media file
+        if ($scheduled->media_local_path && Storage::disk('public')->exists($scheduled->media_local_path)) {
+            Storage::disk('public')->delete($scheduled->media_local_path);
         }
 
         $scheduled->delete();
@@ -114,9 +212,8 @@ class ScheduledForwardController extends Controller
     protected function getUserBots()
     {
         $user = auth()->user();
-        
         return TelegramBot::with('company')
-            ->when(!$user->isSuperAdmin(), fn($q) => $q->where('company_id', $user->company_id))
+            ->whereIn('id', $user->accessibleBotIds())
             ->where('is_active', true)
             ->get();
     }

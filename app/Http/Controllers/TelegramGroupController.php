@@ -8,18 +8,13 @@ use Illuminate\Http\Request;
 
 class TelegramGroupController extends Controller
 {
-    
-
     public function index(Request $request)
     {
         $user = $request->user();
-        
+
         $groups = TelegramGroup::with('telegramBot.company')
-            ->whereHas('telegramBot', function($q) use ($user) {
-                if (!$user->isSuperAdmin()) {
-                    $q->where('company_id', $user->company_id);
-                }
-            })
+            ->whereIn('telegram_bot_id', $user->accessibleBotIds())
+            ->when($user->isUser(), fn($q) => $q->whereIn('id', $user->accessibleGroupIds()))
             ->latest()
             ->paginate(15);
 
@@ -38,9 +33,16 @@ class TelegramGroupController extends Controller
             'telegram_bot_id' => 'required|exists:telegram_bots,id',
             'group_name' => 'required|string|max:255',
             'group_chat_id' => 'required|string',
+            'message_thread_id' => 'nullable|string',
+            'topic_name' => 'nullable|string|max:255',
             'department' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
+
+        // If topic name provided, append to group name
+        if (!empty($validated['message_thread_id']) && !empty($validated['topic_name'])) {
+            $validated['is_forum'] = true;
+        }
 
         TelegramGroup::create($validated);
 
@@ -60,9 +62,15 @@ class TelegramGroupController extends Controller
             'telegram_bot_id' => 'required|exists:telegram_bots,id',
             'group_name' => 'required|string|max:255',
             'group_chat_id' => 'required|string',
+            'message_thread_id' => 'nullable|string',
+            'topic_name' => 'nullable|string|max:255',
             'department' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
+
+        if (!empty($validated['message_thread_id'])) {
+            $validated['is_forum'] = true;
+        }
 
         $group->update($validated);
 
@@ -81,9 +89,8 @@ class TelegramGroupController extends Controller
     protected function getUserBots()
     {
         $user = auth()->user();
-        
         return TelegramBot::with('company')
-            ->when(!$user->isSuperAdmin(), fn($q) => $q->where('company_id', $user->company_id))
+            ->whereIn('id', $user->accessibleBotIds())
             ->where('is_active', true)
             ->get();
     }

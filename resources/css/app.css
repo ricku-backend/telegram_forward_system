@@ -2,23 +2,283 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Additional optimizations */
+[x-cloak] {
+    display: none !important;
+}
+
+/* ========================================
+   Base Styles
+   ======================================== */
 @layer base {
-    /* Ensure consistent rendering */
     html {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
     }
-    
-    /* Prevent flash on form elements */
+
+    body {
+        font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        overflow-x: hidden;
+    }
+
     input, select, textarea, button {
         font-family: inherit;
     }
 }
 
-/* Custom utility for smooth transitions */
-@layer utilities {
-    .transition-page {
-        transition: opacity 0.15s ease-in-out;
+/* ========================================
+   Glass Morphism
+   ======================================== */
+@layer components {
+    .glass {
+        background-color: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .dark .glass {
+        background-color: rgba(17, 24, 39, 0.7);
+        border-color: rgba(59, 130, 246, 0.2);
+    }
+
+    .glass-card {
+        background-color: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 1rem;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    .dark .glass-card {
+        background-color: rgba(17, 24, 39, 0.7);
+        border-color: rgba(59, 130, 246, 0.2);
+    }
+
+    .sidebar-glass {
+        background-color: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-right: 1px solid rgba(191, 219, 254, 0.3);
+    }
+    .dark .sidebar-glass {
+        background-color: rgba(17, 24, 39, 0.9);
+        border-right-color: rgba(59, 130, 246, 0.2);
+    }
+
+    .gradient-animated-light {
+        background: linear-gradient(-45deg, #3b82f6, #60a5fa, #93c5fd, #bfdbfe);
+        background-size: 400% 400%;
+        animation: gradient 15s ease infinite;
+    }
+    .gradient-animated-dark {
+        background: linear-gradient(-45deg, #0c1e3d, #1a4166, #1e40af, #2563eb);
+        background-size: 400% 400%;
+        animation: gradient 15s ease infinite;
     }
 }
+
+@layer utilities {
+    .transition-theme {
+        transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 300ms;
+    }
+}
+
+/* ========================================
+   Animations
+   ======================================== */
+@keyframes gradient {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+}
+@keyframes fade-in {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+}
+
+/* ========================================
+   CRITICAL LAYOUT FIX
+   The main content area must not exceed
+   (viewport width - sidebar width).
+   margin-left pushes it right, but we also
+   need max-width or overflow containment.
+   ======================================== */
+
+/* On mobile: no margin, full width */
+@media (max-width: 1023px) {
+    body > div:not(.fixed) > div[x-data],
+    body > div[x-data] {
+        margin-left: 0 !important;
+    }
+}
+
+/* Sidebar GPU acceleration */
+.sidebar-glass {
+    will-change: width, transform;
+}
+
+/* ========================================
+   Scrollbar
+   ======================================== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background-color: #93c5fd; border-radius: 9999px; }
+.dark ::-webkit-scrollbar-thumb { background-color: #2563eb; }
+::-webkit-scrollbar-thumb:hover { background-color: #60a5fa; }
+.dark ::-webkit-scrollbar-thumb:hover { background-color: #3b82f6; }
+
+/* ========================================
+   Selection
+   ======================================== */
+::selection { background-color: #bfdbfe; color: #111827; }
+.dark ::selection { background-color: #2563eb; color: #ffffff; }
+
+/* ========================================
+   Focus
+   ======================================== */
+*:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #3b82f6;
+}
+.dark *:focus-visible {
+    box-shadow: 0 0 0 2px #111827, 0 0 0 4px #60a5fa;
+}
+
+/* ========================================
+   Form Elements
+   ======================================== */
+input[type="text"], input[type="email"], input[type="password"],
+input[type="number"], input[type="date"], input[type="datetime-local"],
+select, textarea {
+    background-color: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(4px);
+    border-color: #bfdbfe;
+}
+.dark input[type="text"], .dark input[type="email"], .dark input[type="password"],
+.dark input[type="number"], .dark input[type="date"], .dark input[type="datetime-local"],
+.dark select, .dark textarea {
+    background-color: rgba(31, 41, 55, 0.5);
+    border-color: rgba(37, 99, 235, 0.5);
+}
+input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus,
+input[type="number"]:focus, input[type="date"]:focus, input[type="datetime-local"]:focus,
+select:focus, textarea:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.dark input[type="text"]:focus, .dark input[type="email"]:focus, .dark input[type="password"]:focus,
+.dark input[type="number"]:focus, .dark input[type="date"]:focus, .dark input[type="datetime-local"]:focus,
+.dark select:focus, .dark textarea:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+}
+
+/* ========================================
+   Loading & Skeleton
+   ======================================== */
+@keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.loading-pulse { animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+@keyframes skeleton-loading { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.skeleton {
+    background: linear-gradient(90deg, #dbeafe 0%, #bfdbfe 50%, #dbeafe 100%);
+    background-size: 200% 100%; border-radius: 0.375rem;
+    animation: skeleton-loading 1.5s ease-in-out infinite;
+}
+.dark .skeleton {
+    background: linear-gradient(90deg, #1f2937 0%, #374151 50%, #1f2937 100%);
+}
+
+/* ========================================
+   Table
+   ======================================== */
+.table-glass {
+    background-color: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 1rem; overflow: hidden;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+.dark .table-glass { background-color: rgba(17, 24, 39, 0.7); border-color: rgba(59, 130, 246, 0.2); }
+.table-glass thead { background-color: rgba(239, 246, 255, 0.5); }
+.dark .table-glass thead { background-color: rgba(30, 64, 175, 0.2); }
+.table-glass tbody tr { transition: background-color 0.2s ease; }
+.table-glass tbody tr:hover { background-color: rgba(239, 246, 255, 0.3); }
+.dark .table-glass tbody tr:hover { background-color: rgba(30, 64, 175, 0.1); }
+
+/* ========================================
+   Badges
+   ======================================== */
+.badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; }
+.badge-blue { background-color: #dbeafe; color: #1e40af; }
+.dark .badge-blue { background-color: rgba(37, 99, 235, 0.3); color: #93c5fd; }
+.badge-green { background-color: #d1fae5; color: #065f46; }
+.dark .badge-green { background-color: rgba(16, 185, 129, 0.3); color: #6ee7b7; }
+.badge-red { background-color: #fee2e2; color: #991b1b; }
+.dark .badge-red { background-color: rgba(239, 68, 68, 0.3); color: #fca5a5; }
+.badge-yellow { background-color: #fef3c7; color: #92400e; }
+.dark .badge-yellow { background-color: rgba(245, 158, 11, 0.3); color: #fcd34d; }
+
+/* ========================================
+   Buttons
+   ======================================== */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500;
+    border-radius: 0.75rem; transition: all 0.2s ease; cursor: pointer;
+}
+.btn-primary {
+    background: linear-gradient(to right, #3b82f6, #2563eb, #06b6d4);
+    color: white; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+}
+.btn-primary:hover { box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.4); transform: translateY(-1px); }
+.dark .btn-primary { background: linear-gradient(to right, #2563eb, #1e40af, #0891b2); box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
+.dark .btn-primary:hover { box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.4); }
+
+.card-hover { transition: all 0.3s ease; }
+.card-hover:hover { transform: translateY(-4px); box-shadow: 0 25px 50px -12px rgba(59, 130, 246, 0.25); }
+
+/* ========================================
+   Mobile
+   ======================================== */
+@media (max-width: 640px) {
+    .glass-card { border-radius: 0.75rem; }
+    button, a, input, select, textarea { min-height: 44px; }
+    body { font-size: 16px; }
+}
+
+/* ========================================
+   Print
+   ======================================== */
+@media print {
+    .sidebar-glass, header, button, .no-print { display: none !important; }
+    body { background: white !important; }
+    .glass-card { border: 1px solid #e5e7eb; box-shadow: none; }
+}
+
+/* ========================================
+   Accessibility
+   ======================================== */
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;
+}
+@media (prefers-contrast: high) {
+    .glass, .glass-card, .sidebar-glass { background-color: white; border-width: 2px; }
+    .dark .glass, .dark .glass-card, .dark .sidebar-glass { background-color: #111827; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ========================================
+   Dark Mode
+   ======================================== */
+html.dark { color-scheme: dark; }
+html { color-scheme: light; }

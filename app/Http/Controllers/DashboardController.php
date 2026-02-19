@@ -14,39 +14,42 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $companyId = $user->isSuperAdmin() ? null : $user->company_id;
+        $botIds = $user->accessibleBotIds();
+        $groupChatIds = $user->accessibleGroupChatIds();
 
         $stats = [
-            'total_bots' => TelegramBot::when($companyId, fn($q) => $q->where('company_id', $companyId))->count(),
-            'active_bots' => TelegramBot::when($companyId, fn($q) => $q->where('company_id', $companyId))
-                ->where('is_active', true)->count(),
-            'total_groups' => TelegramGroup::whereHas('telegramBot', function($q) use ($companyId) {
-                if ($companyId) $q->where('company_id', $companyId);
-            })->count(),
-            'total_forwards_today' => ForwardLog::whereHas('telegramBot', function($q) use ($companyId) {
-                if ($companyId) $q->where('company_id', $companyId);
-            })->whereDate('forwarded_at', today())->count(),
+            'total_bots' => TelegramBot::whereIn('id', $botIds)->count(),
+            'active_bots' => TelegramBot::whereIn('id', $botIds)->where('is_active', true)->count(),
+            'total_groups' => TelegramGroup::whereIn('telegram_bot_id', $botIds)
+                ->when($user->isUser(), fn($q) => $q->whereIn('id', $user->accessibleGroupIds()))
+                ->count(),
+            'total_forwards_today' => ForwardLog::whereIn('telegram_bot_id', $botIds)
+                ->when($user->isUser(), function ($q) use ($groupChatIds) {
+                    $q->where(function ($sub) use ($groupChatIds) {
+                        $sub->whereIn('from_chat_id', $groupChatIds);
+                    });
+                })
+                ->whereDate('forwarded_at', today())->count(),
         ];
 
-        // Get recent forwards with group information
-$recentForwards = ForwardLog::with('telegramBot')
-    ->whereHas('telegramBot', function($q) use ($companyId) {
-        if ($companyId) $q->where('company_id', $companyId);
-    })
-    ->latest('forwarded_at')
-    ->limit(10)
-    ->get()
-    ->map(function($log) {
-        // Add group names to each log
-        $log->source_group = $log->source_group_name;
-        $log->target_groups = $log->target_group_names;
-        $log->type_icon = $log->message_type_icon;
-        return $log;
-    });
+        $recentForwards = ForwardLog::with('telegramBot')
+            ->whereIn('telegram_bot_id', $botIds)
+            ->when($user->isUser(), function ($q) use ($groupChatIds) {
+                $q->whereIn('from_chat_id', $groupChatIds);
+            })
+            ->latest('forwarded_at')
+            ->limit(10)
+            ->get()
+            ->map(function($log) {
+                $log->source_group = $log->source_group_name;
+                $log->target_groups = $log->target_group_names;
+                $log->type_icon = $log->message_type_icon;
+                return $log;
+            });
 
-
-        $forwardsChart = ForwardLog::whereHas('telegramBot', function($q) use ($companyId) {
-                if ($companyId) $q->where('company_id', $companyId);
+        $forwardsChart = ForwardLog::whereIn('telegram_bot_id', $botIds)
+            ->when($user->isUser(), function ($q) use ($groupChatIds) {
+                $q->whereIn('from_chat_id', $groupChatIds);
             })
             ->where('forwarded_at', '>=', now()->subDays(7))
             ->select(DB::raw('DATE(forwarded_at) as date'), DB::raw('count(*) as count'))
@@ -55,9 +58,7 @@ $recentForwards = ForwardLog::with('telegramBot')
             ->get();
 
         $pendingScheduled = ScheduledForward::with('telegramBot')
-            ->whereHas('telegramBot', function($q) use ($companyId) {
-                if ($companyId) $q->where('company_id', $companyId);
-            })
+            ->whereIn('telegram_bot_id', $botIds)
             ->where('is_sent', false)
             ->where('scheduled_at', '>', now())
             ->orderBy('scheduled_at')
@@ -66,4 +67,4 @@ $recentForwards = ForwardLog::with('telegramBot')
 
         return view('dashboard', compact('stats', 'recentForwards', 'forwardsChart', 'pendingScheduled'));
     }
-}
+} 

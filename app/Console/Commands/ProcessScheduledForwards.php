@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Models\ScheduledForward;
 use App\Jobs\ProcessScheduledForward;
 use Illuminate\Console\Command;
-use Carbon\Carbon;
 
 class ProcessScheduledForwards extends Command
 {
@@ -25,7 +24,7 @@ class ProcessScheduledForwards extends Command
 
         foreach ($pending as $scheduled) {
             ProcessScheduledForward::dispatch($scheduled);
-            $this->info("Queued scheduled forward #{$scheduled->id}");
+            $this->info("Queued scheduled forward #{$scheduled->id} ({$scheduled->message_type})");
         }
 
         $this->info("Processed {$pending->count()} scheduled forwards.");

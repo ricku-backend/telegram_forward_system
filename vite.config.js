@@ -10,26 +10,18 @@ export default defineConfig({
     ],
 
     build: {
-        // Optimize for production
-        cssCodeSplit: false, // Single CSS file - faster load
-        minify: "terser",
+        minify: "esbuild", // Changed from "terser"
 
         rollupOptions: {
             output: {
-                // Smaller chunk sizes
                 manualChunks: undefined,
             },
         },
 
-        // Asset optimization
-        assetsInlineLimit: 4096, // Inline small assets
+        assetsInlineLimit: 4096,
         chunkSizeWarningLimit: 1000,
-
-        // Better caching
-        cssMinify: true,
     },
 
-    // Server config for local development
     server: {
         hmr: {
             host: "localhost",
