@@ -9,14 +9,17 @@ class Kernel extends ConsoleKernel
 {
     protected function schedule(Schedule $schedule): void
     {
-        $schedule->command('logs:clean')->daily()->at('03:00');
-        $schedule->command('scheduled:process')->everyMinute();
+        // Existing subscription check (keep as-is)
         $schedule->command('subscriptions:check-expiry')->dailyAt('08:00');
+
+        // ★ New: Process reminder bot messages
+        $schedule->command('reminders:process')->dailyAt('09:00');
     }
 
     protected function commands(): void
     {
         $this->load(__DIR__.'/Commands');
+
         require base_path('routes/console.php');
     }
 }

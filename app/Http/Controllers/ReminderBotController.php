@@ -1,0 +1,706 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\ReminderBot;
+use App\Models\ReminderGroup;
+use App\Models\ReminderDetectedChat;
+use App\Models\Reminder;
+use App\Models\ReminderLog;
+use App\Models\Company;
+use App\Services\ReminderBotService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class ReminderBotController extends Controller
+{
+    protected ReminderBotService $service;
+
+    public function __construct(ReminderBotService $service)
+    {
+        $this->service = $service;
+    }
+
+    // ═══════════════════════════════════════
+    // DASHBOARD / MAIN PAGE
+    // ═══════════════════════════════════════
+
+    public function index()
+    {
+        $user = auth()->user();
+        $botIds = $this->accessibleBotIds($user);
+
+        $bots = ReminderBot::with(['company', 'groups'])
+            ->withCount('reminders')
+            ->whereIn('id', $botIds)
+            ->get();
+
+        $groups = ReminderGroup::with('reminderBot')
+            ->whereIn('reminder_bot_id', $botIds)
+            ->whereNull('message_thread_id')
+            ->get();
+
+        $stats = [
+            'total_bots' => $bots->count(),
+            'total_groups' => $groups->count(),
+            'total_reminders' => Reminder::whereIn('reminder_bot_id', $botIds)->count(),
+            'active_reminders' => Reminder::whereIn('reminder_bot_id', $botIds)->active()->count(),
+            'expiring_7d' => Reminder::whereIn('reminder_bot_id', $botIds)->active()
+                ->whereNotNull('expires_at')
+                ->whereBetween('expires_at', [now(), now()->addDays(7)])->count(),
+            'expired' => Reminder::whereIn('reminder_bot_id', $botIds)->active()
+                ->whereNotNull('expires_at')
+                ->where('expires_at', '<', now())->count(),
+        ];
+
+        return view('reminder-bot.index', compact('bots', 'groups', 'stats'));
+    }
+
+    // ═══════════════════════════════════════
+    // BOTS CRUD
+    // ═══════════════════════════════════════
+
+    public function botsCreate()
+    {
+        $companies = auth()->user()->isSuperAdmin()
+            ? Company::all()
+            : Company::where('id', auth()->user()->company_id)->get();
+
+        return view('reminder-bot.bots.create', compact('companies'));
+    }
+
+    public function botsStore(Request $request)
+    {
+        $validated = $request->validate([
+            'company_id' => 'required|exists:companies,id',
+            'name' => 'required|string|max:255',
+            'bot_token' => 'required|string',
+        ]);
+
+        $tgResponse = Http::get("https://api.telegram.org/bot{$validated['bot_token']}/getMe");
+        if (!$tgResponse->successful() || !($tgResponse->json('ok') ?? false)) {
+            return back()->withInput()->withErrors(['bot_token' => 'Invalid bot token.']);
+        }
+
+        $botUsername = $tgResponse->json('result.username');
+
+        $bot = ReminderBot::create([
+            'company_id' => $validated['company_id'],
+            'name' => $validated['name'],
+            'bot_token' => $validated['bot_token'],
+            'bot_username' => $botUsername,
+            'webhook_token' => Str::random(64),
+            'is_active' => true,
+        ]);
+
+        $result = $this->service->setWebhook($bot);
+
+        $msg = "Bot created successfully!";
+        if ($result['success']) {
+            $msg .= " Webhook configured.";
+        } else {
+            $msg .= " Webhook setup note: " . $result['message'];
+        }
+
+        return redirect()->route('reminder-bot.index')->with('success', $msg);
+    }
+
+    public function botsEdit(ReminderBot $bot)
+    {
+        $this->authorizeBot($bot);
+        $companies = auth()->user()->isSuperAdmin()
+            ? Company::all()
+            : Company::where('id', auth()->user()->company_id)->get();
+
+        return view('reminder-bot.bots.edit', compact('bot', 'companies'));
+    }
+
+    public function botsUpdate(Request $request, ReminderBot $bot)
+    {
+        $this->authorizeBot($bot);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'is_active' => 'boolean',
+        ]);
+
+        $bot->update([
+            'name' => $validated['name'],
+            'is_active' => $request->boolean('is_active', true),
+        ]);
+
+        return redirect()->route('reminder-bot.index')->with('success', 'Bot updated.');
+    }
+
+    public function botsDestroy(ReminderBot $bot)
+    {
+        $this->authorizeBot($bot);
+        $this->service->removeWebhook($bot);
+        $bot->delete();
+
+        return redirect()->route('reminder-bot.index')->with('success', 'Bot deleted.');
+    }
+
+    public function botsSetWebhook(ReminderBot $bot)
+    {
+        $this->authorizeBot($bot);
+        $result = $this->service->setWebhook($bot);
+
+        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
+    }
+
+    // ═══════════════════════════════════════
+    // REMINDERS CRUD
+    // ═══════════════════════════════════════
+
+    public function remindersIndex(Request $request)
+    {
+        $user = auth()->user();
+        $botIds = $this->accessibleBotIds($user);
+
+        $query = Reminder::with(['reminderBot', 'reminderGroup', 'creator'])
+            ->whereIn('reminder_bot_id', $botIds);
+
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(function ($q) use ($s) {
+                $q->where('customer_name', 'like', "%{$s}%")
+                  ->orWhere('telegram_username', 'like', "%{$s}%")
+                  ->orWhere('subject', 'like', "%{$s}%");
+            });
+        }
+
+        if ($request->filled('status')) $query->where('status', $request->status);
+        if ($request->filled('type')) $query->where('type', $request->type);
+        if ($request->filled('bot_id')) $query->where('reminder_bot_id', $request->bot_id);
+        if ($request->filled('group_id')) $query->where('reminder_group_id', $request->group_id);
+
+        $reminders = $query->latest()->paginate(20);
+
+        $bots = ReminderBot::whereIn('id', $botIds)->get();
+        $groups = ReminderGroup::whereIn('reminder_bot_id', $botIds)->get();
+
+        $stats = [
+            'total' => Reminder::whereIn('reminder_bot_id', $botIds)->count(),
+            'active' => Reminder::whereIn('reminder_bot_id', $botIds)->active()->count(),
+            'expiring' => Reminder::whereIn('reminder_bot_id', $botIds)->active()
+                ->whereNotNull('expires_at')
+                ->whereBetween('expires_at', [now(), now()->addDays(7)])->count(),
+            'expired' => Reminder::whereIn('reminder_bot_id', $botIds)->active()
+                ->whereNotNull('expires_at')
+                ->where('expires_at', '<', now())->count(),
+        ];
+
+        return view('reminder-bot.reminders.index', compact('reminders', 'bots', 'groups', 'stats'));
+    }
+
+    public function remindersCreate(Request $request)
+    {
+        $user = auth()->user();
+        $botIds = $this->accessibleBotIds($user);
+
+        $bots = ReminderBot::whereIn('id', $botIds)->where('is_active', true)->get();
+        $groups = ReminderGroup::whereIn('reminder_bot_id', $botIds)->get();
+
+        $selectedBotId = $request->get('bot_id', $bots->first()?->id);
+        $detectedUsers = $selectedBotId
+            ? ReminderDetectedChat::where('reminder_bot_id', $selectedBotId)->where('chat_type', 'private')->get()
+            : collect();
+
+        return view('reminder-bot.reminders.create', compact('bots', 'groups', 'detectedUsers', 'selectedBotId'));
+    }
+
+    public function remindersStore(Request $request)
+    {
+        $validated = $request->validate([
+            'reminder_bot_id' => 'required|exists:reminder_bots,id',
+            'reminder_group_id' => 'required|exists:reminder_groups,id',
+            'target_thread_id' => 'nullable|string',
+            'telegram_user_id' => 'required|string',
+            'customer_name' => 'required|string|max:255',
+            'telegram_username' => 'nullable|string|max:255',
+            'profile_photo_url' => 'nullable|string',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string',
+            'type' => 'required|in:subscription,expiry,payment,custom,general',
+            'priority' => 'required|in:low,normal,high,urgent',
+            'expires_at' => 'nullable|date',
+            'remind_days_before' => 'nullable|string',
+            'send_on_expiry' => 'boolean',
+            'notes' => 'nullable|string',
+        ]);
+
+        $group = ReminderGroup::findOrFail($validated['reminder_group_id']);
+        $bot = ReminderBot::findOrFail($validated['reminder_bot_id']);
+        $this->authorizeBot($bot);
+
+        $remindDays = null;
+        if (!empty($validated['remind_days_before'])) {
+            $remindDays = array_map('intval', array_filter(explode(',', $validated['remind_days_before'])));
+            rsort($remindDays);
+        }
+
+        $reminder = Reminder::create([
+            'company_id' => $bot->company_id,
+            'reminder_bot_id' => $bot->id,
+            'created_by' => auth()->id(),
+            'reminder_group_id' => $group->id,
+            'target_group_chat_id' => $group->group_chat_id,
+            'target_thread_id' => $validated['target_thread_id'] ?? $group->message_thread_id,
+            'customer_name' => $validated['customer_name'],
+            'telegram_username' => $validated['telegram_username'],
+            'telegram_user_id' => $validated['telegram_user_id'],
+            'profile_photo_url' => $validated['profile_photo_url'],
+            'subject' => $validated['subject'],
+            'message' => $validated['message'],
+            'type' => $validated['type'],
+            'priority' => $validated['priority'],
+            'expires_at' => $validated['expires_at'] ?? null,
+            'remind_days_before' => $remindDays,
+            'send_on_expiry' => $request->boolean('send_on_expiry', true),
+            'status' => 'active',
+        ]);
+
+        ReminderLog::create([
+            'reminder_id' => $reminder->id,
+            'reminder_bot_id' => $bot->id,
+            'action' => 'created',
+            'target_chat_id' => $group->group_chat_id,
+            'target_thread_id' => $validated['target_thread_id'] ?? $group->message_thread_id,
+            'customer_name' => $validated['customer_name'],
+            'telegram_username' => $validated['telegram_username'],
+            'triggered_by' => 'manual',
+            'triggered_by_user_id' => auth()->id(),
+        ]);
+
+        if ($request->boolean('is_instant')) {
+            $this->service->sendReminder($reminder, 'instant', auth()->id());
+        }
+
+        return redirect()->route('reminder-bot.reminders.index')->with('success', 'Reminder created!');
+    }
+
+    public function remindersShow(Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+        $reminder->load(['reminderBot', 'reminderGroup', 'creator', 'logs' => function ($q) {
+            $q->latest()->limit(50);
+        }, 'logs.triggeredByUser']);
+
+        return view('reminder-bot.reminders.show', compact('reminder'));
+    }
+
+    public function remindersEdit(Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+
+        $user = auth()->user();
+        $botIds = $this->accessibleBotIds($user);
+        $bots = ReminderBot::whereIn('id', $botIds)->where('is_active', true)->get();
+        $groups = ReminderGroup::whereIn('reminder_bot_id', $botIds)->get();
+        $detectedUsers = ReminderDetectedChat::where('reminder_bot_id', $reminder->reminder_bot_id)->where('chat_type', 'private')->get();
+
+        return view('reminder-bot.reminders.edit', compact('reminder', 'bots', 'groups', 'detectedUsers'));
+    }
+
+    public function remindersUpdate(Request $request, Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+
+        $validated = $request->validate([
+            'reminder_group_id' => 'required|exists:reminder_groups,id',
+            'target_thread_id' => 'nullable|string',
+            'telegram_user_id' => 'required|string',
+            'customer_name' => 'required|string|max:255',
+            'telegram_username' => 'nullable|string|max:255',
+            'subject' => 'required|string|max:255',
+            'message' => 'required|string',
+            'type' => 'required|in:subscription,expiry,payment,custom,general',
+            'priority' => 'required|in:low,normal,high,urgent',
+            'expires_at' => 'nullable|date',
+            'remind_days_before' => 'nullable|string',
+            'send_on_expiry' => 'boolean',
+            'status' => 'required|in:active,paused,completed,cancelled',
+            'notes' => 'nullable|string',
+        ]);
+
+        $group = ReminderGroup::findOrFail($validated['reminder_group_id']);
+
+        $remindDays = null;
+        if (!empty($validated['remind_days_before'])) {
+            $remindDays = array_map('intval', array_filter(explode(',', $validated['remind_days_before'])));
+            rsort($remindDays);
+        }
+
+        $reminder->update([
+            'reminder_group_id' => $group->id,
+            'target_group_chat_id' => $group->group_chat_id,
+            'target_thread_id' => $validated['target_thread_id'] ?? $group->message_thread_id,
+            'customer_name' => $validated['customer_name'],
+            'telegram_username' => $validated['telegram_username'],
+            'telegram_user_id' => $validated['telegram_user_id'],
+            'subject' => $validated['subject'],
+            'message' => $validated['message'],
+            'type' => $validated['type'],
+            'priority' => $validated['priority'],
+            'expires_at' => $validated['expires_at'],
+            'remind_days_before' => $remindDays,
+            'send_on_expiry' => $request->boolean('send_on_expiry', true),
+            'status' => $validated['status'],
+            'notes' => $validated['notes'],
+        ]);
+
+        return redirect()->route('reminder-bot.reminders.index')->with('success', 'Reminder updated.');
+    }
+
+    public function remindersDestroy(Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+        $reminder->delete();
+
+        return redirect()->route('reminder-bot.reminders.index')->with('success', 'Reminder deleted.');
+    }
+
+    // ═══════════════════════════════════════
+    // ACTIONS
+    // ═══════════════════════════════════════
+
+    public function sendNow(Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+        $result = $this->service->sendReminder($reminder, 'instant', auth()->id());
+
+        return back()->with($result['success'] ? 'success' : 'error',
+            $result['success'] ? 'Reminder sent!' : 'Send failed: ' . $result['message']);
+    }
+
+    public function sendAll(Request $request)
+    {
+        $botId = $request->input('bot_id');
+        $bot = ReminderBot::findOrFail($botId);
+        $this->authorizeBot($bot);
+
+        $result = $this->service->sendAllReminders($bot, auth()->id());
+
+        return back()->with('success', "Sent: {$result['sent']}, Failed: {$result['failed']}, Total: {$result['total']}");
+    }
+
+    public function renew(Request $request, Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+
+        $validated = $request->validate([
+            'new_expires_at' => 'required|date|after:today',
+            'renewal_notes' => 'nullable|string',
+        ]);
+
+        $reminder->update([
+            'original_expires_at' => $reminder->expires_at,
+            'expires_at' => $validated['new_expires_at'],
+            'renewed_at' => now(),
+            'status' => 'active',
+            'days_sent' => null,
+            'notes' => trim(($reminder->notes ?? '') . "\n🔄 Renewed: " . ($validated['renewal_notes'] ?? 'Subscription renewed')),
+        ]);
+
+        ReminderLog::create([
+            'reminder_id' => $reminder->id,
+            'reminder_bot_id' => $reminder->reminder_bot_id,
+            'action' => 'renewed',
+            'target_chat_id' => $reminder->target_group_chat_id,
+            'target_thread_id' => $reminder->target_thread_id,
+            'customer_name' => $reminder->customer_name,
+            'telegram_username' => $reminder->telegram_username,
+            'message_sent' => "Renewed until " . $validated['new_expires_at'] . ". " . ($validated['renewal_notes'] ?? ''),
+            'triggered_by' => 'manual',
+            'triggered_by_user_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Subscription renewed until ' . $validated['new_expires_at']);
+    }
+
+    // ═══════════════════════════════════════
+    // LOGS
+    // ═══════════════════════════════════════
+
+    public function logsIndex(Request $request)
+    {
+        $user = auth()->user();
+        $botIds = $this->accessibleBotIds($user);
+
+        $query = ReminderLog::with(['reminder', 'reminderBot', 'triggeredByUser'])
+            ->whereIn('reminder_bot_id', $botIds);
+
+        if ($request->filled('action')) $query->where('action', $request->action);
+        if ($request->filled('search')) {
+            $s = $request->search;
+            $query->where(function ($q) use ($s) {
+                $q->where('customer_name', 'like', "%{$s}%")
+                  ->orWhere('telegram_username', 'like', "%{$s}%")
+                  ->orWhere('message_sent', 'like', "%{$s}%");
+            });
+        }
+
+        $logs = $query->latest()->paginate(30);
+
+        return view('reminder-bot.logs.index', compact('logs'));
+    }
+
+    public function logsDestroy(ReminderLog $log)
+    {
+        $log->delete();
+        return back()->with('success', 'Log deleted.');
+    }
+
+    public function logsBulkDelete(Request $request)
+    {
+        $ids = $request->input('ids', []);
+        if (!empty($ids)) {
+            ReminderLog::whereIn('id', $ids)->delete();
+        }
+        return back()->with('success', count($ids) . ' log(s) deleted.');
+    }
+
+    // ═══════════════════════════════════════
+    // API / AJAX ENDPOINTS
+    // ═══════════════════════════════════════
+
+    public function apiGetGroups(Request $request)
+    {
+        $botId = $request->input('bot_id');
+        $groups = ReminderGroup::where('reminder_bot_id', $botId)
+            ->where('is_active', true)
+            ->get(['id', 'group_name', 'group_chat_id', 'message_thread_id', 'topic_name', 'is_forum']);
+
+        return response()->json($groups);
+    }
+
+    public function apiGetUsers(Request $request)
+    {
+        $botId = $request->input('bot_id');
+        $search = $request->input('search', '');
+
+        $query = ReminderDetectedChat::where('reminder_bot_id', $botId)
+            ->where('chat_type', 'private');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('username', 'like', "%{$search}%")
+                  ->orWhere('first_name', 'like', "%{$search}%")
+                  ->orWhere('last_name', 'like', "%{$search}%");
+            });
+        }
+
+        $users = $query->latest('last_seen_at')->get()->map(function ($u) {
+            return [
+                'chat_id' => $u->chat_id,
+                'username' => $u->username,
+                'first_name' => $u->first_name,
+                'last_name' => $u->last_name,
+                'display_name' => $u->display_name,
+                'profile_photo_url' => $u->profile_photo_full_url,
+                'initials' => $u->initials,
+                'last_seen_at' => $u->last_seen_at?->diffForHumans(),
+            ];
+        });
+
+        return response()->json($users);
+    }
+
+    // ═══════════════════════════════════════
+    // WEBHOOK ENDPOINT (public, no auth)
+    // ═══════════════════════════════════════
+
+        /**
+     * Handle incoming Telegram webhook for reminder bots.
+     * This is called by Telegram when messages arrive.
+     * NO auth required — public endpoint.
+     */
+    public function handleWebhook(string $webhook_token)
+    {
+        $bot = ReminderBot::where('webhook_token', $webhook_token)
+            ->where('is_active', true)
+            ->first();
+
+        if (!$bot) {
+            return response()->json(['ok' => false], 404);
+        }
+
+        $update = json_decode(file_get_contents('php://input'), true);
+
+        if (!$update) {
+            return response()->json(['ok' => true]);
+        }
+
+        // Extract message (could be message, edited_message, etc.)
+        $message = $update['message']
+            ?? $update['edited_message']
+            ?? $update['channel_post']
+            ?? $update['my_chat_member']
+            ?? null;
+
+        if (!$message) {
+            return response()->json(['ok' => true]);
+        }
+
+        // Handle "my_chat_member" — bot added/removed from group
+        if (isset($update['my_chat_member'])) {
+            $chatMember = $update['my_chat_member'];
+            $chat = $chatMember['chat'] ?? null;
+
+            if ($chat && in_array($chat['type'] ?? '', ['group', 'supergroup'])) {
+                $newStatus = $chatMember['new_chat_member']['status'] ?? '';
+
+                if (in_array($newStatus, ['member', 'administrator'])) {
+                    // Bot was ADDED to group → auto-detect group
+                    ReminderGroup::updateOrCreate(
+                        [
+                            'reminder_bot_id' => $bot->id,
+                            'telegram_chat_id' => (string) $chat['id'],
+                        ],
+                        [
+                            'company_id' => $bot->company_id,
+                            'group_name' => $chat['title'] ?? 'Unknown Group',
+                            'group_type' => $chat['type'] ?? 'group',
+                            'is_forum' => $chat['is_forum'] ?? false,
+                            'is_active' => true,
+                        ]
+                    );
+                } elseif (in_array($newStatus, ['left', 'kicked'])) {
+                    // Bot was REMOVED from group
+                    ReminderGroup::where('reminder_bot_id', $bot->id)
+                        ->where('telegram_chat_id', (string) $chat['id'])
+                        ->update(['is_active' => false]);
+                }
+            }
+
+            return response()->json(['ok' => true]);
+        }
+
+        // Regular message — detect group + user
+        $chat = $message['chat'] ?? null;
+        $from = $message['from'] ?? null;
+
+        if (!$chat || !$from) {
+            return response()->json(['ok' => true]);
+        }
+
+        // Only process group/supergroup messages
+        if (!in_array($chat['type'] ?? '', ['group', 'supergroup'])) {
+            return response()->json(['ok' => true]);
+        }
+
+        // Auto-detect/update group
+        $group = ReminderGroup::updateOrCreate(
+            [
+                'reminder_bot_id' => $bot->id,
+                'telegram_chat_id' => (string) $chat['id'],
+            ],
+            [
+                'company_id' => $bot->company_id,
+                'group_name' => $chat['title'] ?? 'Unknown Group',
+                'group_type' => $chat['type'] ?? 'group',
+                'is_forum' => $chat['is_forum'] ?? false,
+                'is_active' => true,
+            ]
+        );
+
+        // Handle topic/thread
+        if (isset($message['message_thread_id'])) {
+            $group->update([
+                'topic_id' => $message['message_thread_id'],
+                'topic_name' => $message['reply_to_message']['forum_topic_created']['name'] ?? null,
+            ]);
+        }
+
+        // Auto-detect user (skip bots)
+        if (!($from['is_bot'] ?? false)) {
+            $firstName = $from['first_name'] ?? '';
+            $lastName = $from['last_name'] ?? '';
+
+            // Try to fetch profile photo
+            $profilePhotoPath = null;
+            try {
+                $response = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getUserProfilePhotos", [
+                    'user_id' => $from['id'],
+                    'limit' => 1,
+                ]);
+                $photoData = $response->json();
+
+                if (($photoData['ok'] ?? false) && !empty($photoData['result']['photos'])) {
+                    $fileId = $photoData['result']['photos'][0][0]['file_id'] ?? null;
+
+                    if ($fileId) {
+                        $fileResponse = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getFile", [
+                            'file_id' => $fileId,
+                        ]);
+                        $fileData = $fileResponse->json();
+
+                        if (($fileData['ok'] ?? false) && isset($fileData['result']['file_path'])) {
+                            $filePath = $fileData['result']['file_path'];
+                            $photoContent = Http::get("https://api.telegram.org/file/bot{$bot->bot_token}/{$filePath}")->body();
+
+                            $storagePath = "reminder-bot/avatars/{$from['id']}.jpg";
+                            Storage::disk('public')->put($storagePath, $photoContent);
+                            $profilePhotoPath = $storagePath;
+                        }
+                    }
+                }
+            } catch (\Exception $e) {
+                // Silently fail — profile photo is optional
+            }
+
+            $updateData = [
+                'company_id' => $bot->company_id,
+                'reminder_group_id' => $group->id,
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+                'username' => $from['username'] ?? null,
+                'last_seen_at' => now(),
+            ];
+
+            if ($profilePhotoPath) {
+                $updateData['profile_photo_path'] = $profilePhotoPath;
+            }
+
+            ReminderDetectedChat::updateOrCreate(
+                [
+                    'reminder_bot_id' => $bot->id,
+                    'chat_id' => (string) $from['id'],
+                ],
+                $updateData
+            );
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    // ═══════════════════════════════════════
+    // AUTHORIZATION HELPERS
+    // ═══════════════════════════════════════
+
+    protected function accessibleBotIds($user): array
+    {
+        if ($user->isSuperAdmin()) {
+            return ReminderBot::pluck('id')->toArray();
+        }
+        return ReminderBot::where('company_id', $user->company_id)->pluck('id')->toArray();
+    }
+
+    protected function authorizeBot(ReminderBot $bot): void
+    {
+        $user = auth()->user();
+        if (!$user->isSuperAdmin() && $bot->company_id !== $user->company_id) {
+            abort(403);
+        }
+    }
+
+    protected function authorizeReminder(Reminder $reminder): void
+    {
+        $user = auth()->user();
+        if (!$user->isSuperAdmin() && $reminder->company_id !== $user->company_id) {
+            abort(403);
+        }
+    }
+}

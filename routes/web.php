@@ -18,7 +18,15 @@ use App\Http\Controllers\LandingSettingsController;
 use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\SubscriptionPlanController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ReminderBotController;
 use Illuminate\Support\Facades\Route;
+
+// ══════════════════════════════════════
+// PUBLIC — Reminder Bot Webhook (no auth, no CSRF)
+// ══════════════════════════════════════
+Route::post('/reminder-bot/webhook/{webhook_token}', [ReminderBotController::class, 'handleWebhook'])
+    ->name('reminder-bot.webhook')
+    ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
 
 // Landing Page (public)
 Route::get('/', [LandingPageController::class, 'index'])->name('landing');
@@ -42,7 +50,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // Notifications API
-    // ══════════════════════════════════════
+    // ══════════════════════���═══════════════
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
@@ -52,6 +60,43 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::delete('/clear/{type}', [NotificationController::class, 'clearByType'])->name('clear-type');
         Route::get('/settings', [NotificationController::class, 'getSettings'])->name('settings');
         Route::patch('/settings', [NotificationController::class, 'updateSettings'])->name('settings.update');
+    });
+
+    // ══════════════════════════════════════
+    // REMINDER BOT SYSTEM
+    // ══════════════════════════════════════
+    Route::prefix('reminder-bot')->name('reminder-bot.')->group(function () {
+
+        // Overview
+        Route::get('/', [ReminderBotController::class, 'index'])->name('index');
+
+        // API endpoints (AJAX)
+        Route::get('/api/groups', [ReminderBotController::class, 'apiGroups'])->name('api.groups');
+        Route::get('/api/users', [ReminderBotController::class, 'apiUsers'])->name('api.users');
+
+        // Bots CRUD
+        Route::get('/bots/create', [ReminderBotController::class, 'createBot'])->name('bots.create');
+        Route::post('/bots', [ReminderBotController::class, 'storeBot'])->name('bots.store');
+        Route::get('/bots/{bot}/edit', [ReminderBotController::class, 'editBot'])->name('bots.edit');
+        Route::put('/bots/{bot}', [ReminderBotController::class, 'updateBot'])->name('bots.update');
+        Route::delete('/bots/{bot}', [ReminderBotController::class, 'destroyBot'])->name('bots.destroy');
+        Route::post('/bots/{bot}/set-webhook', [ReminderBotController::class, 'setWebhook'])->name('bots.set-webhook');
+
+        // Reminders CRUD
+        Route::get('/reminders', [ReminderBotController::class, 'remindersIndex'])->name('reminders.index');
+        Route::get('/reminders/create', [ReminderBotController::class, 'createReminder'])->name('reminders.create');
+        Route::post('/reminders', [ReminderBotController::class, 'storeReminder'])->name('reminders.store');
+        Route::get('/reminders/{reminder}', [ReminderBotController::class, 'showReminder'])->name('reminders.show');
+        Route::get('/reminders/{reminder}/edit', [ReminderBotController::class, 'editReminder'])->name('reminders.edit');
+        Route::put('/reminders/{reminder}', [ReminderBotController::class, 'updateReminder'])->name('reminders.update');
+        Route::delete('/reminders/{reminder}', [ReminderBotController::class, 'destroyReminder'])->name('reminders.destroy');
+        Route::post('/reminders/{reminder}/send-now', [ReminderBotController::class, 'sendNow'])->name('reminders.send-now');
+        Route::post('/reminders/{reminder}/renew', [ReminderBotController::class, 'renewReminder'])->name('reminders.renew');
+        Route::post('/reminders/send-all', [ReminderBotController::class, 'sendAll'])->name('reminders.send-all');
+
+        // Logs
+        Route::get('/logs', [ReminderBotController::class, 'logsIndex'])->name('logs.index');
+        Route::delete('/logs/{log}', [ReminderBotController::class, 'destroyLog'])->name('logs.destroy');
     });
 
     // ★ Subscription Plans — VIEW accessible by ALL authenticated users
@@ -67,7 +112,6 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::put('plans/{plan}', [SubscriptionPlanController::class, 'update'])->name('plans.update');
         Route::delete('plans/{plan}', [SubscriptionPlanController::class, 'destroy'])->name('plans.destroy');
 
-        // Subscription management
         Route::get('plans/subscriptions/manage', [SubscriptionPlanController::class, 'subscriptions'])->name('plans.subscriptions');
         Route::post('plans/subscriptions/assign', [SubscriptionPlanController::class, 'assignPlan'])->name('plans.assign');
         Route::patch('plans/subscriptions/{subscription}/cancel', [SubscriptionPlanController::class, 'cancelSubscription'])->name('plans.cancel-subscription');
@@ -84,26 +128,21 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::patch('settings/smtp', [SiteSettingsController::class, 'updateSmtp'])->name('settings.smtp.update');
         Route::post('settings/smtp/test', [SiteSettingsController::class, 'testEmail'])->name('settings.smtp.test');
 
-        // Legal Documents
         Route::patch('settings/terms', [SiteSettingsController::class, 'updateTerms'])->name('settings.terms.update');
         Route::patch('settings/privacy', [SiteSettingsController::class, 'updatePrivacy'])->name('settings.privacy.update');
         Route::patch('settings/legal', [SiteSettingsController::class, 'updateLegalSettings'])->name('settings.legal.update');
 
-        // Notification Templates
         Route::patch('settings/notification-templates', [SiteSettingsController::class, 'updateNotificationTemplates'])->name('settings.notification-templates.update');
 
-        // Landing Page Settings
         Route::get('settings/landing', [LandingSettingsController::class, 'index'])->name('settings.landing');
         Route::patch('settings/landing', [LandingSettingsController::class, 'updateSettings'])->name('settings.landing.update');
 
-        // Landing Page — Pricing Plans
         Route::get('settings/landing/plans/create', [LandingSettingsController::class, 'createPlan'])->name('settings.landing.plans.create');
         Route::post('settings/landing/plans', [LandingSettingsController::class, 'storePlan'])->name('settings.landing.plans.store');
         Route::get('settings/landing/plans/{plan}/edit', [LandingSettingsController::class, 'editPlan'])->name('settings.landing.plans.edit');
         Route::put('settings/landing/plans/{plan}', [LandingSettingsController::class, 'updatePlan'])->name('settings.landing.plans.update');
         Route::delete('settings/landing/plans/{plan}', [LandingSettingsController::class, 'destroyPlan'])->name('settings.landing.plans.destroy');
 
-        // Landing Page — Section Cards
         Route::get('settings/landing/sections/create', [LandingSettingsController::class, 'createSection'])->name('settings.landing.sections.create');
         Route::post('settings/landing/sections', [LandingSettingsController::class, 'storeSection'])->name('settings.landing.sections.store');
         Route::get('settings/landing/sections/{section}/edit', [LandingSettingsController::class, 'editSection'])->name('settings.landing.sections.edit');
@@ -138,7 +177,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::post('chat-lookup/{chat}/refresh', [ChatLookupController::class, 'refreshChat'])->name('chat-lookup.refresh');
     });
 
-    // Telegram Bots — with plan limit check on creation
+    // Telegram Bots
     Route::middleware('can:view_bots')->group(function () {
         Route::get('bots', [TelegramBotController::class, 'index'])->name('bots.index');
         Route::get('bots/{bot}', [TelegramBotController::class, 'show'])->name('bots.show');
@@ -179,7 +218,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::delete('keywords/{keyword}', [ForwardKeywordController::class, 'destroy'])->name('keywords.destroy');
     });
 
-    // Scheduled Forwards — with plan feature check
+    // Scheduled Forwards
     Route::middleware(['can:view_scheduled', 'plan.feature:can_schedule_messages'])->group(function () {
         Route::get('scheduled', [ScheduledForwardController::class, 'index'])->name('scheduled.index');
         Route::get('scheduled/{scheduled}', [ScheduledForwardController::class, 'show'])->name('scheduled.show');

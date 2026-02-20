@@ -42,6 +42,16 @@ class Company extends Model
         return $this->hasMany(TelegramBot::class);
     }
 
+    public function reminderBots()
+    {
+        return $this->hasMany(ReminderBot::class);
+    }
+
+    public function reminders()
+    {
+        return $this->hasMany(Reminder::class);
+    }
+
     public function subscriptions()
     {
         return $this->hasMany(Subscription::class);

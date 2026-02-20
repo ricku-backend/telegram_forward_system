@@ -85,6 +85,63 @@
             </a>
             @endif
         @endforeach
+
+        {{-- ═══ Separator ═══ --}}
+        <div class="pt-2 pb-1 px-2" :class="$store.sidebar.collapsed ? 'hidden' : ''">
+            <div class="border-t border-blue-200/30 dark:border-blue-500/20"></div>
+            <p class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-wider mt-2">Reminder Bot</p>
+        </div>
+
+        {{-- ═══ Reminder Bot — Dropdown in Sidebar ═══ --}}
+        <div x-data="{ open: {{ request()->routeIs('reminder-bot.*') ? 'true' : 'false' }} }">
+            <button @click="open = !open"
+                    class="sidebar-nav-item group relative flex items-center w-full text-sm font-medium rounded-xl px-4 py-3
+                           {{ request()->routeIs('reminder-bot.*')
+                               ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 dark:from-amber-600 dark:via-orange-600 dark:to-red-600 text-white shadow-lg shadow-amber-500/30'
+                               : 'text-gray-700 dark:text-gray-300 hover:bg-amber-50/50 dark:hover:bg-amber-900/20' }}"
+                    :class="$store.sidebar.collapsed ? 'justify-center !p-3' : ''">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span class="sidebar-label ml-3 truncate whitespace-nowrap"
+                      :class="$store.sidebar.collapsed ? 'opacity-0 w-0 !ml-0 overflow-hidden absolute' : 'opacity-100'">Reminder Bot</span>
+                <svg class="sidebar-chevron w-4 h-4 ml-auto flex-shrink-0 transition-transform duration-200"
+                     :class="[open ? 'rotate-180' : '', $store.sidebar.collapsed ? 'opacity-0 w-0 !ml-0 overflow-hidden absolute' : 'opacity-100']"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+
+                <div x-show="$store.sidebar.collapsed" x-cloak
+                     class="absolute left-full ml-3 px-3 py-2 bg-gray-900 dark:bg-gray-700 text-white text-sm rounded-lg whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible pointer-events-none z-[60]">
+                    Reminder Bot
+                    <div class="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900 dark:border-r-gray-700"></div>
+                </div>
+            </button>
+
+            {{-- Sub-items --}}
+            <div x-show="open && !$store.sidebar.collapsed" x-cloak x-collapse class="ml-4 mt-1 space-y-0.5">
+                @php
+                    $reminderSubItems = [
+                        ['route' => 'reminder-bot.index', 'routeIs' => 'reminder-bot.index', 'label' => 'Overview', 'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'],
+                        ['route' => 'reminder-bot.reminders.index', 'routeIs' => 'reminder-bot.reminders.*', 'label' => 'Reminders', 'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'],
+                        ['route' => 'reminder-bot.logs.index', 'routeIs' => 'reminder-bot.logs.*', 'label' => 'Logs', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                    ];
+                @endphp
+
+                @foreach($reminderSubItems as $sub)
+                    <a href="{{ route($sub['route']) }}"
+                       class="group relative flex items-center text-[13px] font-medium rounded-lg px-3 py-2
+                              {{ request()->routeIs($sub['routeIs'])
+                                  ? 'bg-amber-100/60 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400'
+                                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/50 dark:hover:bg-gray-700/30' }}">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $sub['icon'] }}"/>
+                        </svg>
+                        <span class="ml-2.5 truncate">{{ $sub['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </nav>
 
     <!-- ★ Notification Settings Toggle — ALL USERS -->

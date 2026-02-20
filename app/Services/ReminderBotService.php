@@ -1,0 +1,434 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ReminderBot;
+use App\Models\ReminderDetectedChat;
+use App\Models\ReminderGroup;
+use App\Models\Reminder;
+use App\Models\ReminderLog;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class ReminderBotService
+{
+    /**
+     * Set webhook for a reminder bot.
+     */
+    public function setWebhook(ReminderBot $bot): array
+    {
+        $url = route('reminder-bot.webhook', ['webhook_token' => $bot->webhook_token]);
+
+        $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/setWebhook", [
+            'url' => $url,
+            'allowed_updates' => ['message', 'edited_message', 'my_chat_member', 'chat_member'],
+        ]);
+
+        if ($response->successful() && ($response->json('ok') ?? false)) {
+            return ['success' => true, 'message' => 'Webhook set successfully'];
+        }
+
+        return ['success' => false, 'message' => $response->json('description') ?? 'Unknown error'];
+    }
+
+    /**
+     * Remove webhook for a reminder bot.
+     */
+    public function removeWebhook(ReminderBot $bot): array
+    {
+        $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/removeWebhook");
+
+        return [
+            'success' => $response->successful() && ($response->json('ok') ?? false),
+            'message' => $response->json('description') ?? 'Done',
+        ];
+    }
+
+    /**
+     * Process incoming webhook update.
+     */
+    public function processWebhook(array $data, ReminderBot $bot): void
+    {
+        try {
+            // Handle bot added/removed from group
+            if (isset($data['my_chat_member'])) {
+                $this->handleMyChatMember($data['my_chat_member'], $bot);
+                return;
+            }
+
+            $message = $data['message'] ?? null;
+            if (!$message) return;
+
+            $chat = $message['chat'] ?? [];
+            $from = $message['from'] ?? [];
+            $chatId = (string) ($chat['id'] ?? '');
+            $chatType = $chat['type'] ?? 'unknown';
+            $threadId = $message['message_thread_id'] ?? null;
+            $isTopicMessage = $message['is_topic_message'] ?? false;
+            $isForum = $chat['is_forum'] ?? false;
+            $forumTopicCreated = $message['forum_topic_created'] ?? null;
+
+            // Auto-detect group
+            if (in_array($chatType, ['group', 'supergroup'])) {
+                $this->autoDetectGroup($chat, $bot, $threadId, $isTopicMessage, $isForum, $forumTopicCreated);
+            }
+
+            // Auto-detect user who sent the message
+            if (!empty($from['id'])) {
+                $this->autoDetectUser($from, $bot);
+            }
+
+            // Handle /getid command
+            $text = $message['text'] ?? '';
+            if (str_starts_with(strtolower(trim($text)), '/getid')) {
+                $this->handleGetIdCommand($message, $bot, $threadId, $isForum);
+            }
+
+        } catch (\Exception $e) {
+            Log::error("ReminderBot webhook error: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Send a reminder message to a group, mentioning the user.
+     */
+    public function sendReminder(Reminder $reminder, string $triggeredBy = 'system', ?int $userId = null): array
+    {
+        $bot = $reminder->reminderBot;
+        if (!$bot || !$bot->is_active) {
+            return ['success' => false, 'message' => 'Bot is inactive or missing'];
+        }
+
+        $text = $reminder->buildGroupMessage();
+
+        $params = [
+            'chat_id' => $reminder->target_group_chat_id,
+            'text' => $text,
+            'parse_mode' => 'Markdown',
+        ];
+
+        if ($reminder->target_thread_id) {
+            $params['message_thread_id'] = (int) $reminder->target_thread_id;
+        }
+
+        try {
+            $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+
+            $ok = $response->successful() && ($response->json('ok') ?? false);
+
+            ReminderLog::create([
+                'reminder_id' => $reminder->id,
+                'reminder_bot_id' => $bot->id,
+                'action' => $ok ? ($triggeredBy === 'instant' ? 'instant_sent' : 'sent') : 'send_failed',
+                'target_chat_id' => $reminder->target_group_chat_id,
+                'target_thread_id' => $reminder->target_thread_id,
+                'customer_name' => $reminder->customer_name,
+                'telegram_username' => $reminder->telegram_username,
+                'message_sent' => $text,
+                'error_message' => $ok ? null : ($response->json('description') ?? 'Unknown'),
+                'triggered_by' => $triggeredBy,
+                'triggered_by_user_id' => $userId,
+            ]);
+
+            if ($ok) {
+                $reminder->update(['last_sent_at' => now()]);
+
+                // Track which day was sent
+                if ($reminder->expires_at) {
+                    $daysLeft = $reminder->days_until_expiry;
+                    $daysSent = $reminder->days_sent ?? [];
+                    $daysSent[] = ['day' => $daysLeft, 'sent_at' => now()->toIsoString()];
+                    $reminder->update(['days_sent' => $daysSent]);
+                }
+            }
+
+            return [
+                'success' => $ok,
+                'message' => $ok ? 'Sent successfully' : ($response->json('description') ?? 'Failed'),
+            ];
+        } catch (\Exception $e) {
+            ReminderLog::create([
+                'reminder_id' => $reminder->id,
+                'reminder_bot_id' => $bot->id,
+                'action' => 'send_failed',
+                'target_chat_id' => $reminder->target_group_chat_id,
+                'target_thread_id' => $reminder->target_thread_id,
+                'customer_name' => $reminder->customer_name,
+                'telegram_username' => $reminder->telegram_username,
+                'error_message' => $e->getMessage(),
+                'triggered_by' => $triggeredBy,
+                'triggered_by_user_id' => $userId,
+            ]);
+
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send reminder to ALL active reminders for a bot (bulk instant).
+     */
+    public function sendAllReminders(ReminderBot $bot, ?int $userId = null): array
+    {
+        $reminders = Reminder::where('reminder_bot_id', $bot->id)->active()->get();
+        $sent = 0;
+        $failed = 0;
+
+        foreach ($reminders as $reminder) {
+            $result = $this->sendReminder($reminder, 'instant', $userId);
+            $result['success'] ? $sent++ : $failed++;
+            usleep(100000); // 100ms between messages to avoid rate limit
+        }
+
+        return ['sent' => $sent, 'failed' => $failed, 'total' => $reminders->count()];
+    }
+
+    // ─── Webhook Handlers ───
+
+    protected function handleMyChatMember(array $myChatMember, ReminderBot $bot): void
+    {
+        $chat = $myChatMember['chat'] ?? [];
+        $newStatus = $myChatMember['new_chat_member']['status'] ?? '';
+        $chatId = (string) ($chat['id'] ?? '');
+        $chatType = $chat['type'] ?? 'unknown';
+        $chatTitle = $chat['title'] ?? null;
+        $isForum = $chat['is_forum'] ?? false;
+
+        if (in_array($newStatus, ['member', 'administrator'])) {
+            ReminderDetectedChat::updateOrCreate(
+                ['reminder_bot_id' => $bot->id, 'chat_id' => $chatId],
+                [
+                    'chat_type' => $chatType,
+                    'chat_title' => $chatTitle,
+                    'username' => $chat['username'] ?? null,
+                    'is_forum' => $isForum,
+                    'last_seen_at' => now(),
+                ]
+            );
+
+            if (in_array($chatType, ['group', 'supergroup'])) {
+                $existing = ReminderGroup::where('reminder_bot_id', $bot->id)
+                    ->where('group_chat_id', $chatId)
+                    ->whereNull('message_thread_id')
+                    ->first();
+
+                if (!$existing) {
+                    ReminderGroup::create([
+                        'reminder_bot_id' => $bot->id,
+                        'group_name' => $chatTitle ?? 'Group ' . $chatId,
+                        'group_chat_id' => $chatId,
+                        'is_forum' => $isForum,
+                        'group_type' => $chatType,
+                        'is_active' => true,
+                        'auto_detected' => true,
+                        'last_activity_at' => now(),
+                    ]);
+                }
+            }
+
+            Log::info("ReminderBot added to chat: {$chatTitle} ({$chatId})");
+        } elseif (in_array($newStatus, ['left', 'kicked'])) {
+            ReminderDetectedChat::where('reminder_bot_id', $bot->id)
+                ->where('chat_id', $chatId)
+                ->delete();
+            Log::info("ReminderBot removed from chat: {$chatId}");
+        }
+    }
+
+    protected function autoDetectGroup(array $chat, ReminderBot $bot, $threadId, $isTopicMessage, $isForum, $forumTopicCreated): void
+    {
+        $chatId = (string) $chat['id'];
+        $chatType = $chat['type'] ?? 'unknown';
+
+        $detectedChat = ReminderDetectedChat::updateOrCreate(
+            ['reminder_bot_id' => $bot->id, 'chat_id' => $chatId],
+            [
+                'chat_type' => $chatType,
+                'chat_title' => $chat['title'] ?? null,
+                'username' => $chat['username'] ?? null,
+                'is_forum' => $isForum,
+                'last_seen_at' => now(),
+            ]
+        );
+
+        // Auto-create group entry
+        $existing = ReminderGroup::where('reminder_bot_id', $bot->id)
+            ->where('group_chat_id', $chatId)
+            ->whereNull('message_thread_id')
+            ->first();
+
+        if (!$existing) {
+            ReminderGroup::create([
+                'reminder_bot_id' => $bot->id,
+                'group_name' => $chat['title'] ?? 'Group ' . $chatId,
+                'group_chat_id' => $chatId,
+                'is_forum' => $isForum,
+                'group_type' => $chatType,
+                'is_active' => true,
+                'auto_detected' => true,
+                'last_activity_at' => now(),
+            ]);
+        } else {
+            $existing->update(['last_activity_at' => now(), 'is_forum' => $isForum]);
+        }
+
+        // Handle topics
+        if ($isTopicMessage && $threadId) {
+            $topics = $detectedChat->topics ?? [];
+            $topicName = $forumTopicCreated['name'] ?? null;
+
+            $topicExists = false;
+            foreach ($topics as &$topic) {
+                if ($topic['id'] == $threadId) {
+                    $topicExists = true;
+                    if ($topicName) $topic['name'] = $topicName;
+                    $topic['last_seen_at'] = now()->toIsoString();
+                    break;
+                }
+            }
+            unset($topic);
+
+            if (!$topicExists) {
+                $topics[] = [
+                    'id' => $threadId,
+                    'name' => $topicName ?? "Topic #{$threadId}",
+                    'last_seen_at' => now()->toIsoString(),
+                ];
+            }
+            $detectedChat->update(['topics' => $topics]);
+
+            // Auto-create topic group
+            $existingTopic = ReminderGroup::where('reminder_bot_id', $bot->id)
+                ->where('group_chat_id', $chatId)
+                ->where('message_thread_id', (string) $threadId)
+                ->first();
+
+            if (!$existingTopic) {
+                $groupTitle = $chat['title'] ?? 'Group';
+                $tName = $topicName ?? "Topic #{$threadId}";
+
+                ReminderGroup::create([
+                    'reminder_bot_id' => $bot->id,
+                    'group_name' => "{$groupTitle} → {$tName}",
+                    'group_chat_id' => $chatId,
+                    'message_thread_id' => (string) $threadId,
+                    'topic_name' => $tName,
+                    'is_forum' => true,
+                    'group_type' => $chatType,
+                    'is_active' => true,
+                    'auto_detected' => true,
+                    'last_activity_at' => now(),
+                ]);
+            }
+        }
+    }
+
+    protected function autoDetectUser(array $from, ReminderBot $bot): void
+    {
+        $userId = (string) $from['id'];
+
+        $detected = ReminderDetectedChat::updateOrCreate(
+            ['reminder_bot_id' => $bot->id, 'chat_id' => $userId],
+            [
+                'chat_type' => 'private',
+                'username' => $from['username'] ?? null,
+                'first_name' => $from['first_name'] ?? null,
+                'last_name' => $from['last_name'] ?? null,
+                'is_forum' => false,
+                'last_seen_at' => now(),
+            ]
+        );
+
+        $this->fetchProfilePhoto($bot, $userId, $detected);
+    }
+
+    protected function fetchProfilePhoto(ReminderBot $bot, string $userId, ReminderDetectedChat $detected): void
+    {
+        try {
+            if ($detected->profile_photo_url && $detected->updated_at && $detected->updated_at->diffInHours(now()) < 24) {
+                return;
+            }
+
+            $response = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getUserProfilePhotos", [
+                'user_id' => $userId,
+                'limit' => 1,
+            ]);
+
+            if (!$response->successful()) return;
+
+            $result = $response->json('result') ?? [];
+            $totalCount = $result['total_count'] ?? 0;
+            $photos = $result['photos'] ?? [];
+
+            if ($totalCount > 0 && !empty($photos)) {
+                $photoSizes = $photos[0];
+                $photoSize = $photoSizes[min(1, count($photoSizes) - 1)] ?? $photoSizes[0];
+                $fileId = $photoSize['file_id'] ?? null;
+
+                if (!$fileId) return;
+                if ($detected->profile_photo_file_id === $fileId) {
+                    $detected->touch();
+                    return;
+                }
+
+                $fileResponse = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getFile", ['file_id' => $fileId]);
+                $filePath = $fileResponse->json('result.file_path');
+
+                if ($filePath) {
+                    $photoUrl = "https://api.telegram.org/file/bot{$bot->bot_token}/{$filePath}";
+                    $contents = @file_get_contents($photoUrl);
+
+                    if ($contents) {
+                        if ($detected->profile_photo_url && Storage::disk('public')->exists($detected->profile_photo_url)) {
+                            Storage::disk('public')->delete($detected->profile_photo_url);
+                        }
+
+                        $filename = "reminder_avatars/{$userId}_" . time() . '.jpg';
+                        Storage::disk('public')->put($filename, $contents);
+
+                        $detected->update([
+                            'profile_photo_url' => $filename,
+                            'profile_photo_file_id' => $fileId,
+                        ]);
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::warning("ReminderBot: Failed to fetch profile photo for {$userId}: " . $e->getMessage());
+        }
+    }
+
+    protected function handleGetIdCommand(array $message, ReminderBot $bot, $threadId, $isForum): void
+    {
+        $chat = $message['chat'] ?? [];
+        $from = $message['from'] ?? [];
+
+        $info = "📋 *Reminder Bot — ID Info*\n\n";
+        $info .= "👤 *Your User ID:* `{$from['id']}`\n";
+        if (!empty($from['username'])) {
+            $info .= "👤 *Username:* @{$from['username']}\n";
+        }
+        $info .= "💬 *Chat ID:* `{$chat['id']}`\n";
+        $info .= "📝 *Chat Type:* `{$chat['type']}`\n";
+        if (!empty($chat['title'])) {
+            $info .= "📌 *Chat Title:* {$chat['title']}\n";
+        }
+        if ($isForum) {
+            $info .= "🏷️ *Forum Group:* Yes\n";
+        }
+        if ($threadId) {
+            $info .= "🧵 *Topic/Thread ID:* `{$threadId}`\n";
+        }
+
+        $params = [
+            'chat_id' => $chat['id'],
+            'text' => $info,
+            'parse_mode' => 'Markdown',
+        ];
+        if ($threadId) {
+            $params['message_thread_id'] = (int) $threadId;
+        }
+
+        Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+    }
+}
