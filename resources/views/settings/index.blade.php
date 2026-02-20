@@ -351,7 +351,11 @@
             <p class="mt-3 text-xs text-gray-400 dark:text-gray-500">Or run manual cleanup via command: <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-xs font-mono">php artisan logs:clean</code></p>
         </div>
     </section>
-        @include('settings.partials.legal-settings')
+
+    @include('settings.partials.legal-settings')
+
+    {{-- ★ NEW: Notification Templates Section --}}
+    @include('settings.partials.notification-templates')
 </div>
 
 <script>

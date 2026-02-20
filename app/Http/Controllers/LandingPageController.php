@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\LandingSection;
-use App\Models\PricingPlan;
 use App\Models\SiteSetting;
+use App\Models\SubscriptionPlan;
 
 class LandingPageController extends Controller
 {
@@ -16,7 +16,11 @@ class LandingPageController extends Controller
             return redirect()->route('login');
         }
 
-        $plans = PricingPlan::active()->get();
+        // ★ NOW uses SubscriptionPlan instead of PricingPlan
+        $plans = SubscriptionPlan::where('is_active', true)
+            ->orderBy('price')
+            ->get();
+
         $features = LandingSection::active()->ofType('feature')->get();
         $aboutCards = LandingSection::active()->ofType('about')->get();
         $privacyCards = LandingSection::active()->ofType('privacy')->get();

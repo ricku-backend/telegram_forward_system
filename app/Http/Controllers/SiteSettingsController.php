@@ -10,20 +10,56 @@ use Illuminate\Support\Facades\Storage;
 
 class SiteSettingsController extends Controller
 {
+    /**
+     * All notification template keys with their defaults.
+     */
+    private static array $notiTemplateKeys = [
+        // Subscription Reminders
+        'noti_reminder_days_before'     => '3,7',
+        'noti_reminder_title'           => 'Subscription expiring in {days_left} days',
+        'noti_reminder_body'            => 'Your {plan_name} plan expires on {expires_at}. Please renew to continue using all features.',
+        'noti_reminder_email_subject'   => '{site_name} — Your subscription expires in {days_left} days',
+        'noti_reminder_email_body'      => "Hi {company_name},\n\nYour {plan_name} subscription expires on {expires_at}.\n\nPlease log in and renew your plan to avoid service interruption.\n\nThank you,\n{site_name}",
+
+        // Scheduled Messages
+        'noti_schedule_success_title'   => 'Scheduled message sent successfully',
+        'noti_schedule_success_body'    => 'Your scheduled {message_type} message was sent to {group_count} group(s) via {bot_name}.',
+        'noti_schedule_fail_title'      => 'Scheduled message failed',
+        'noti_schedule_fail_body'       => 'Failed to send scheduled message via {bot_name}. Please check bot status and try again.',
+        'noti_schedule_email_subject'   => '{site_name} — Scheduled message delivered',
+        'noti_schedule_email_body'      => "Hi {user_name},\n\nYour scheduled {message_type} message was successfully sent to {group_count} group(s) via {bot_name}.\n\nThank you,\n{site_name}",
+
+        // General Email
+        'noti_email_footer'             => 'This is an automated message from {site_name}. Please do not reply.',
+        'noti_new_bot_title'            => 'New bot added: {bot_name}',
+        'noti_new_bot_body'             => 'A new bot "{bot_name}" (@{bot_username}) has been added to your company.',
+        'noti_plan_change_title'        => 'Plan changed to {plan_name}',
+        'noti_plan_change_body'         => 'Your company has switched to the {plan_name} plan. Changes are effective immediately.',
+        'noti_sub_cancelled_title'      => 'Subscription cancelled',
+        'noti_sub_cancelled_body'       => 'Your {plan_name} subscription has been cancelled. It will remain active until {expires_at}.',
+    ];
+
     public function index()
     {
         $smtp = SiteSetting::smtpSettings();
 
+        // Load notification templates
+        $notiTemplates = [];
+        foreach (self::$notiTemplateKeys as $key => $default) {
+            $notiTemplates[$key] = SiteSetting::get($key, $default);
+        }
+
         return view('settings.index', [
-            'siteName' => SiteSetting::siteName(),
-            'logoUrl' => SiteSetting::logoUrl(),
-            'hasLogo' => !is_null(SiteSetting::get('site_logo')),
+            'siteName'       => SiteSetting::siteName(),
+            'logoUrl'        => SiteSetting::logoUrl(),
+            'hasLogo'        => !is_null(SiteSetting::get('site_logo')),
             'autoDeleteDays' => SiteSetting::get('auto_delete_logs_days'),
-            'smtp' => $smtp,
-            'currentFont' => SiteSetting::globalFont(),
-            'termsContent' => SiteSetting::get('legal_terms_content', ''),
+            'smtp'           => $smtp,
+            'currentFont'    => SiteSetting::globalFont(),
+            'termsContent'   => SiteSetting::get('legal_terms_content', ''),
             'privacyContent' => SiteSetting::get('legal_privacy_content', ''),
             'requireAgreement' => SiteSetting::get('legal_require_agreement', '1'),
+            'notiTemplates'  => $notiTemplates,
         ]);
     }
 
@@ -143,14 +179,14 @@ class SiteSettingsController extends Controller
     public function updateSmtp(Request $request)
     {
         $request->validate([
-            'mail_mailer' => 'required|in:smtp,sendmail,log',
-            'mail_host' => 'required|string|max:255',
-            'mail_port' => 'required|integer|min:1|max:65535',
-            'mail_username' => 'required|string|max:255',
-            'mail_password' => 'nullable|string|max:255',
-            'mail_encryption' => 'required|in:tls,ssl,null',
+            'mail_mailer'       => 'required|in:smtp,sendmail,log',
+            'mail_host'         => 'required|string|max:255',
+            'mail_port'         => 'required|integer|min:1|max:65535',
+            'mail_username'     => 'required|string|max:255',
+            'mail_password'     => 'nullable|string|max:255',
+            'mail_encryption'   => 'required|in:tls,ssl,null',
             'mail_from_address' => 'required|email|max:255',
-            'mail_from_name' => 'required|string|max:100',
+            'mail_from_name'    => 'required|string|max:100',
         ]);
 
         SiteSetting::set('mail_mailer', $request->mail_mailer);
@@ -193,6 +229,45 @@ class SiteSettingsController extends Controller
         } catch (\Exception $e) {
             return back()->with('error', 'Failed to send test email: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * ★ Update Notification Templates
+     */
+    public function updateNotificationTemplates(Request $request)
+    {
+        $request->validate([
+            'noti_reminder_days_before'     => 'nullable|string|max:50',
+            'noti_reminder_title'           => 'nullable|string|max:255',
+            'noti_reminder_body'            => 'nullable|string|max:1000',
+            'noti_reminder_email_subject'   => 'nullable|string|max:255',
+            'noti_reminder_email_body'      => 'nullable|string|max:5000',
+            'noti_schedule_success_title'   => 'nullable|string|max:255',
+            'noti_schedule_success_body'    => 'nullable|string|max:1000',
+            'noti_schedule_fail_title'      => 'nullable|string|max:255',
+            'noti_schedule_fail_body'       => 'nullable|string|max:1000',
+            'noti_schedule_email_subject'   => 'nullable|string|max:255',
+            'noti_schedule_email_body'      => 'nullable|string|max:5000',
+            'noti_email_footer'             => 'nullable|string|max:500',
+            'noti_new_bot_title'            => 'nullable|string|max:255',
+            'noti_new_bot_body'             => 'nullable|string|max:1000',
+            'noti_plan_change_title'        => 'nullable|string|max:255',
+            'noti_plan_change_body'         => 'nullable|string|max:1000',
+            'noti_sub_cancelled_title'      => 'nullable|string|max:255',
+            'noti_sub_cancelled_body'       => 'nullable|string|max:1000',
+        ]);
+
+        foreach (self::$notiTemplateKeys as $key => $default) {
+            $value = $request->input($key);
+            if ($value !== null && $value !== '') {
+                SiteSetting::set($key, $value);
+            } else {
+                // Reset to default if cleared
+                SiteSetting::set($key, $default);
+            }
+        }
+
+        return back()->with('success', 'Notification templates updated successfully.');
     }
 
     protected function applySmtpConfig(): void

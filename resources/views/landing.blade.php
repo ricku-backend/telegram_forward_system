@@ -180,7 +180,7 @@
     </section>
     @endif
 
-    <!-- ═══════════════════════ PRICING ═══════════════════════ -->
+        <!-- ═══════════════════════ PRICING ═══════════════════════ -->
     @if($plans->count())
     <section class="py-24 sm:py-32 relative bg-gray-50/50 dark:bg-gray-900/30" id="pricing">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -190,35 +190,66 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-{{ min($plans->count(), 3) }} gap-8 max-w-5xl mx-auto">
                 @foreach($plans as $plan)
-                <div class="gsap-hidden {{ $plan->is_popular ? 'pricing-popular' : '' }}" data-anim="pricing">
-                    @if($plan->is_popular)
+                @php
+                    $isPopular = $plan->is_popular ?? false;
+                    $planFeatures = $plan->features ?? [];
+                    // Flatten the grouped registry into a single-level array
+                    $registry = [];
+                    foreach (\App\Services\FeatureRegistry::all() as $group => $groupFeatures) {
+                        foreach ($groupFeatures as $featureKey => $featureMeta) {
+                            $registry[$featureKey] = $featureMeta;
+                        }
+                    }
+                @endphp
+                <div class="gsap-hidden {{ $isPopular ? 'pricing-popular' : '' }}" data-anim="pricing">
+                    @if($isPopular)
                     <div class="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
                         <span class="inline-flex items-center px-4 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/30">⭐ Most Popular</span>
                     </div>
                     @endif
-                    <div class="h-full p-8 rounded-2xl bg-white dark:bg-gray-900/70 ring-1 {{ $plan->is_popular ? 'ring-transparent' : 'ring-gray-200/60 dark:ring-gray-800' }} flex flex-col">
+                    <div class="h-full p-8 rounded-2xl bg-white dark:bg-gray-900/70 ring-1 {{ $isPopular ? 'ring-transparent' : 'ring-gray-200/60 dark:ring-gray-800' }} flex flex-col">
                         <div class="mb-6">
                             <h3 class="text-xl font-bold text-gray-900 dark:text-white">{{ $plan->name }}</h3>
                             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ $plan->description }}</p>
                         </div>
                         <div class="mb-8">
                             <div class="flex items-baseline">
-                                <span class="text-4xl sm:text-5xl font-extrabold {{ $plan->is_popular ? 'gradient-text' : 'text-gray-900 dark:text-white' }}">{{ $plan->formatted_price }}</span>
+                                <span class="text-4xl sm:text-5xl font-extrabold {{ $isPopular ? 'gradient-text' : 'text-gray-900 dark:text-white' }}">{{ $plan->formatted_price }}</span>
                                 @if($plan->billing_label)<span class="ml-2 text-sm text-gray-500 dark:text-gray-400">{{ $plan->billing_label }}</span>@endif
                             </div>
                         </div>
                         <ul class="space-y-3 mb-8 flex-1">
-                            @foreach($plan->features ?? [] as $feat)
-                            <li class="flex items-start text-sm">
-                                <svg class="w-5 h-5 {{ $plan->is_popular ? 'text-blue-500' : 'text-green-500' }} flex-shrink-0 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                                <span class="text-gray-700 dark:text-gray-300">{{ $feat }}</span>
-                            </li>
+                            @foreach($registry as $key => $meta)
+                                @php
+                                    $value = $planFeatures[$key] ?? $meta['default'];
+                                    $type = $meta['type'];
+                                @endphp
+                                @if($type === 'boolean')
+                                    <li class="flex items-start text-sm {{ $value ? '' : 'opacity-40 line-through' }}">
+                                        @if($value)
+                                            <svg class="w-5 h-5 {{ $isPopular ? 'text-blue-500' : 'text-green-500' }} flex-shrink-0 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                        @else
+                                            <svg class="w-5 h-5 text-red-400 flex-shrink-0 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                        @endif
+                                        <span class="text-gray-700 dark:text-gray-300">{{ $meta['label'] }}</span>
+                                    </li>
+                                @elseif($type === 'limit')
+                                    <li class="flex items-start text-sm">
+                                        <svg class="w-5 h-5 {{ $isPopular ? 'text-blue-500' : 'text-green-500' }} flex-shrink-0 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                        <span class="text-gray-700 dark:text-gray-300">
+                                            {{ $meta['label'] }}:
+                                            <strong class="{{ $isPopular ? 'text-blue-600 dark:text-blue-400' : 'text-gray-900 dark:text-white' }}">
+                                                {{ $value == -1 ? 'Unlimited' : $value }}
+                                            </strong>
+                                        </span>
+                                    </li>
+                                @endif
                             @endforeach
                         </ul>
-                        <a href="{{ $plan->cta_url ?? route('register') }}"
+                        <a href="{{ route('register') }}?plan={{ $plan->id }}"
                            class="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl font-semibold text-sm transition-all duration-200
-                           {{ $plan->is_popular ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5' : 'ring-1 ring-gray-300 dark:ring-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
-                            {{ $plan->cta_text }}
+                           {{ $isPopular ? 'bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5' : 'ring-1 ring-gray-300 dark:ring-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                            {{ $plan->price == 0 ? 'Get Started Free' : 'Start ' . $plan->name }}
                         </a>
                     </div>
                 </div>

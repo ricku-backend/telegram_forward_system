@@ -10,6 +10,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule): void
     {
         $schedule->command('logs:clean')->daily()->at('03:00');
+        $schedule->command('scheduled:process')->everyMinute();
+        $schedule->command('subscriptions:check-expiry')->dailyAt('08:00');
     }
 
     protected function commands(): void

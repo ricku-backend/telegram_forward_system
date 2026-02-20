@@ -5,6 +5,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use App\Http\Middleware\TenantMiddleware;
 use App\Http\Middleware\TwoFactorMiddleware;
+use App\Http\Middleware\CheckPlanFeature;
+use App\Http\Middleware\CheckPlanLimit;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -14,22 +16,27 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->alias([
-            'tenant' => TenantMiddleware::class,
-            '2fa' => TwoFactorMiddleware::class,
-        ]);
 
-        // Add 2FA check to web middleware group
+        // ✅ Add 2FA check to web middleware group
         $middleware->web(append: [
             TwoFactorMiddleware::class,
         ]);
 
-        // Exclude webhook from CSRF verification
+        // ✅ Exclude webhook from CSRF verification
         $middleware->validateCsrfTokens(except: [
             'telegram/webhook/*',
             'api/*',
         ]);
+
+        // ✅ Register custom middleware aliases
+        $middleware->alias([
+            'tenant'       => TenantMiddleware::class,
+            'plan.feature' => CheckPlanFeature::class,
+            'plan.limit'   => CheckPlanLimit::class,
+        ]);
+
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
-    })->create();
+    })
+    ->create();

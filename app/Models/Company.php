@@ -23,7 +23,7 @@ class Company extends Model
     protected static function boot()
     {
         parent::boot();
-        
+
         static::creating(function ($company) {
             if (empty($company->slug)) {
                 $company->slug = Str::slug($company->name);
@@ -40,5 +40,41 @@ class Company extends Model
     public function telegramBots()
     {
         return $this->hasMany(TelegramBot::class);
+    }
+
+    public function subscriptions()
+    {
+        return $this->hasMany(Subscription::class);
+    }
+
+    public function activeSubscription()
+    {
+        return $this->hasOne(Subscription::class)
+            ->active()
+            ->latest('created_at');
+    }
+
+    public function currentPlan(): ?SubscriptionPlan
+    {
+        $sub = $this->activeSubscription;
+        return $sub?->plan;
+    }
+
+    public function notificationSettings()
+    {
+        return $this->hasOne(NotificationSetting::class);
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(AppNotification::class);
+    }
+
+    /**
+     * Get or create notification settings for this company.
+     */
+    public function getNotificationSettings(): NotificationSetting
+    {
+        return NotificationSetting::forCompany($this->id);
     }
 }

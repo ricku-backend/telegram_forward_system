@@ -16,6 +16,8 @@ use App\Http\Controllers\MediaProxyController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\LandingSettingsController;
 use App\Http\Controllers\LegalPageController;
+use App\Http\Controllers\SubscriptionPlanController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 // Landing Page (public)
@@ -38,6 +40,39 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::patch('/profile/font', [ProfileController::class, 'updateFont'])->name('profile.font');
 
+    // ══════════════════════════════════════
+    // Notifications API
+    // ══════════════════════════════════════
+    Route::prefix('notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
+        Route::patch('/{notification}/read', [NotificationController::class, 'markRead'])->name('mark-read');
+        Route::post('/mark-all-read', [NotificationController::class, 'markAllRead'])->name('mark-all-read');
+        Route::delete('/clear-all', [NotificationController::class, 'clearAll'])->name('clear-all');
+        Route::delete('/clear/{type}', [NotificationController::class, 'clearByType'])->name('clear-type');
+        Route::get('/settings', [NotificationController::class, 'getSettings'])->name('settings');
+        Route::patch('/settings', [NotificationController::class, 'updateSettings'])->name('settings.update');
+    });
+
+    // ★ Subscription Plans — VIEW accessible by ALL authenticated users
+    Route::get('plans', [SubscriptionPlanController::class, 'index'])->name('plans.index');
+    Route::post('plans/subscribe', [SubscriptionPlanController::class, 'subscribe'])->name('plans.subscribe');
+    Route::patch('plans/cancel', [SubscriptionPlanController::class, 'cancelMySubscription'])->name('plans.cancel');
+
+    // ★ Subscription Plans — MANAGEMENT by super admin only
+    Route::middleware('can:manage_settings')->group(function () {
+        Route::get('plans/create', [SubscriptionPlanController::class, 'create'])->name('plans.create');
+        Route::post('plans', [SubscriptionPlanController::class, 'store'])->name('plans.store');
+        Route::get('plans/{plan}/edit', [SubscriptionPlanController::class, 'edit'])->name('plans.edit');
+        Route::put('plans/{plan}', [SubscriptionPlanController::class, 'update'])->name('plans.update');
+        Route::delete('plans/{plan}', [SubscriptionPlanController::class, 'destroy'])->name('plans.destroy');
+
+        // Subscription management
+        Route::get('plans/subscriptions/manage', [SubscriptionPlanController::class, 'subscriptions'])->name('plans.subscriptions');
+        Route::post('plans/subscriptions/assign', [SubscriptionPlanController::class, 'assignPlan'])->name('plans.assign');
+        Route::patch('plans/subscriptions/{subscription}/cancel', [SubscriptionPlanController::class, 'cancelSubscription'])->name('plans.cancel-subscription');
+    });
+
     // Site Settings (Super Admin only)
     Route::middleware('can:manage_settings')->group(function () {
         Route::get('settings', [SiteSettingsController::class, 'index'])->name('settings.index');
@@ -53,6 +88,9 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::patch('settings/terms', [SiteSettingsController::class, 'updateTerms'])->name('settings.terms.update');
         Route::patch('settings/privacy', [SiteSettingsController::class, 'updatePrivacy'])->name('settings.privacy.update');
         Route::patch('settings/legal', [SiteSettingsController::class, 'updateLegalSettings'])->name('settings.legal.update');
+
+        // Notification Templates
+        Route::patch('settings/notification-templates', [SiteSettingsController::class, 'updateNotificationTemplates'])->name('settings.notification-templates.update');
 
         // Landing Page Settings
         Route::get('settings/landing', [LandingSettingsController::class, 'index'])->name('settings.landing');
@@ -100,15 +138,15 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::post('chat-lookup/{chat}/refresh', [ChatLookupController::class, 'refreshChat'])->name('chat-lookup.refresh');
     });
 
-    // Telegram Bots
+    // Telegram Bots — with plan limit check on creation
     Route::middleware('can:view_bots')->group(function () {
         Route::get('bots', [TelegramBotController::class, 'index'])->name('bots.index');
         Route::get('bots/{bot}', [TelegramBotController::class, 'show'])->name('bots.show');
         Route::get('bots/{bot}/webhook-info', [TelegramBotController::class, 'getWebhookInfo'])->name('bots.webhook-info');
     });
-    Route::middleware('can:manage_bots')->group(function () {
-        Route::get('bots-create', [TelegramBotController::class, 'create'])->name('bots.create');
-        Route::post('bots', [TelegramBotController::class, 'store'])->name('bots.store');
+    Route::middleware(['can:manage_bots'])->group(function () {
+        Route::get('bots-create', [TelegramBotController::class, 'create'])->name('bots.create')->middleware('plan.limit:max_bots');
+        Route::post('bots', [TelegramBotController::class, 'store'])->name('bots.store')->middleware('plan.limit:max_bots');
         Route::get('bots/{bot}/edit', [TelegramBotController::class, 'edit'])->name('bots.edit');
         Route::put('bots/{bot}', [TelegramBotController::class, 'update'])->name('bots.update');
         Route::delete('bots/{bot}', [TelegramBotController::class, 'destroy'])->name('bots.destroy');
@@ -141,12 +179,12 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::delete('keywords/{keyword}', [ForwardKeywordController::class, 'destroy'])->name('keywords.destroy');
     });
 
-    // Scheduled Forwards
-    Route::middleware('can:view_scheduled')->group(function () {
+    // Scheduled Forwards — with plan feature check
+    Route::middleware(['can:view_scheduled', 'plan.feature:can_schedule_messages'])->group(function () {
         Route::get('scheduled', [ScheduledForwardController::class, 'index'])->name('scheduled.index');
         Route::get('scheduled/{scheduled}', [ScheduledForwardController::class, 'show'])->name('scheduled.show');
     });
-    Route::middleware('can:manage_scheduled_forwards')->group(function () {
+    Route::middleware(['can:manage_scheduled_forwards', 'plan.feature:can_schedule_messages'])->group(function () {
         Route::get('scheduled-create', [ScheduledForwardController::class, 'create'])->name('scheduled.create');
         Route::post('scheduled', [ScheduledForwardController::class, 'store'])->name('scheduled.store');
         Route::get('scheduled/{scheduled}/edit', [ScheduledForwardController::class, 'edit'])->name('scheduled.edit');
@@ -167,7 +205,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::post('audit/delete-all', [AuditLogController::class, 'deleteAll'])->name('audit.delete-all');
     });
 
-    Route::middleware('can:export_audit_logs')->group(function () {
+    Route::middleware(['can:export_audit_logs', 'plan.feature:can_export_logs'])->group(function () {
         Route::get('audit-export/csv', [AuditLogController::class, 'export'])->name('audit.export');
     });
 });
