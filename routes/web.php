@@ -26,7 +26,10 @@ use Illuminate\Support\Facades\Route;
 // ══════════════════════════════════════
 Route::post('/reminder-bot/webhook/{webhook_token}', [ReminderBotController::class, 'handleWebhook'])
     ->name('reminder-bot.webhook')
-    ->withoutMiddleware([\App\Http\Middleware\VerifyCsrfToken::class]);
+    ->withoutMiddleware([
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \App\Http\Middleware\TwoFactorMiddleware::class,
+    ]);
 
 // Landing Page (public)
 Route::get('/', [LandingPageController::class, 'index'])->name('landing');
@@ -50,7 +53,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // Notifications API
-    // ══════════════════════���═══════════════
+    // ══════════════════════════════════════
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
@@ -64,39 +67,40 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // REMINDER BOT SYSTEM
-    // ══════════════════════════════════════
+    // ══════════════════���═══════════════════
     Route::prefix('reminder-bot')->name('reminder-bot.')->group(function () {
 
         // Overview
         Route::get('/', [ReminderBotController::class, 'index'])->name('index');
 
         // API endpoints (AJAX)
-        Route::get('/api/groups', [ReminderBotController::class, 'apiGroups'])->name('api.groups');
-        Route::get('/api/users', [ReminderBotController::class, 'apiUsers'])->name('api.users');
+        Route::get('/api/groups', [ReminderBotController::class, 'apiGetGroups'])->name('api.groups');
+        Route::get('/api/users', [ReminderBotController::class, 'apiGetUsers'])->name('api.users');
 
         // Bots CRUD
-        Route::get('/bots/create', [ReminderBotController::class, 'createBot'])->name('bots.create');
-        Route::post('/bots', [ReminderBotController::class, 'storeBot'])->name('bots.store');
-        Route::get('/bots/{bot}/edit', [ReminderBotController::class, 'editBot'])->name('bots.edit');
-        Route::put('/bots/{bot}', [ReminderBotController::class, 'updateBot'])->name('bots.update');
-        Route::delete('/bots/{bot}', [ReminderBotController::class, 'destroyBot'])->name('bots.destroy');
-        Route::post('/bots/{bot}/set-webhook', [ReminderBotController::class, 'setWebhook'])->name('bots.set-webhook');
+        Route::get('/bots/create', [ReminderBotController::class, 'botsCreate'])->name('bots.create');
+        Route::post('/bots', [ReminderBotController::class, 'botsStore'])->name('bots.store');
+        Route::get('/bots/{bot}/edit', [ReminderBotController::class, 'botsEdit'])->name('bots.edit');
+        Route::put('/bots/{bot}', [ReminderBotController::class, 'botsUpdate'])->name('bots.update');
+        Route::delete('/bots/{bot}', [ReminderBotController::class, 'botsDestroy'])->name('bots.destroy');
+        Route::post('/bots/{bot}/set-webhook', [ReminderBotController::class, 'botsSetWebhook'])->name('bots.set-webhook');
 
         // Reminders CRUD
         Route::get('/reminders', [ReminderBotController::class, 'remindersIndex'])->name('reminders.index');
-        Route::get('/reminders/create', [ReminderBotController::class, 'createReminder'])->name('reminders.create');
-        Route::post('/reminders', [ReminderBotController::class, 'storeReminder'])->name('reminders.store');
-        Route::get('/reminders/{reminder}', [ReminderBotController::class, 'showReminder'])->name('reminders.show');
-        Route::get('/reminders/{reminder}/edit', [ReminderBotController::class, 'editReminder'])->name('reminders.edit');
-        Route::put('/reminders/{reminder}', [ReminderBotController::class, 'updateReminder'])->name('reminders.update');
-        Route::delete('/reminders/{reminder}', [ReminderBotController::class, 'destroyReminder'])->name('reminders.destroy');
+        Route::get('/reminders/create', [ReminderBotController::class, 'remindersCreate'])->name('reminders.create');
+        Route::post('/reminders', [ReminderBotController::class, 'remindersStore'])->name('reminders.store');
+        Route::get('/reminders/{reminder}', [ReminderBotController::class, 'remindersShow'])->name('reminders.show');
+        Route::get('/reminders/{reminder}/edit', [ReminderBotController::class, 'remindersEdit'])->name('reminders.edit');
+        Route::put('/reminders/{reminder}', [ReminderBotController::class, 'remindersUpdate'])->name('reminders.update');
+        Route::delete('/reminders/{reminder}', [ReminderBotController::class, 'remindersDestroy'])->name('reminders.destroy');
         Route::post('/reminders/{reminder}/send-now', [ReminderBotController::class, 'sendNow'])->name('reminders.send-now');
-        Route::post('/reminders/{reminder}/renew', [ReminderBotController::class, 'renewReminder'])->name('reminders.renew');
+        Route::post('/reminders/{reminder}/renew', [ReminderBotController::class, 'renew'])->name('reminders.renew');
         Route::post('/reminders/send-all', [ReminderBotController::class, 'sendAll'])->name('reminders.send-all');
 
         // Logs
         Route::get('/logs', [ReminderBotController::class, 'logsIndex'])->name('logs.index');
-        Route::delete('/logs/{log}', [ReminderBotController::class, 'destroyLog'])->name('logs.destroy');
+        Route::delete('/logs/{log}', [ReminderBotController::class, 'logsDestroy'])->name('logs.destroy');
+        Route::post('/logs/bulk-delete', [ReminderBotController::class, 'logsBulkDelete'])->name('logs.bulk-delete');
     });
 
     // ★ Subscription Plans — VIEW accessible by ALL authenticated users

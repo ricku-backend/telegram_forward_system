@@ -156,15 +156,9 @@
 </div>
 @endsection
 
-@push('scripts')
-<script>
-function editReminderForm() {
-    return {
-        selectedUserId: '{{ $reminder->telegram_user_id }}',
-        selectedUsername: '{{ $reminder->telegram_username }}',
-        customerName: '{{ $reminder->customer_name }}',
-        userSearch: '',
-        users: @json($detectedUsers->map(fn($u) => [
+@php
+    $usersJson = $detectedUsers->map(function ($u) {
+        return [
             'chat_id' => $u->chat_id,
             'username' => $u->username,
             'first_name' => $u->first_name,
@@ -173,7 +167,19 @@ function editReminderForm() {
             'profile_photo_url' => $u->profile_photo_full_url,
             'initials' => $u->initials,
             'last_seen_at' => $u->last_seen_at?->diffForHumans(),
-        ])),
+        ];
+    })->values();
+@endphp
+
+@push('scripts')
+<script>
+function editReminderForm() {
+    return {
+        selectedUserId: '{{ $reminder->telegram_user_id }}',
+        selectedUsername: '{{ $reminder->telegram_username }}',
+        customerName: '{{ addslashes($reminder->customer_name) }}',
+        userSearch: '',
+        users: @json($usersJson),
 
         async searchUsers() {
             try {

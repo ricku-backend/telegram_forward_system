@@ -11,6 +11,7 @@ class ReminderGroup extends Model
 
     protected $fillable = [
         'reminder_bot_id',
+        'company_id',
         'group_name',
         'group_chat_id',
         'message_thread_id',

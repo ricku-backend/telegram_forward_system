@@ -1,170 +1,170 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex items-center space-x-3">
-            <a href="{{ route('reminder-bot.reminders.index') }}" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            </a>
-            <h2 class="text-xl font-bold text-gray-900 dark:text-white">Reminder #{{ $reminder->id }}</h2>
-        </div>
-    </x-slot>
+@extends('layouts.app')
 
-    <div class="py-6">
-        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+@section('title', 'Reminder #' . $reminder->id)
 
-            {{-- Customer & Status Card --}}
-            <div class="glass-card p-6">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center space-x-4">
-                        @if($reminder->profile_photo_url)
-                            <img src="{{ Storage::disk('public')->url($reminder->profile_photo_url) }}" class="w-14 h-14 rounded-xl object-cover" alt="">
-                        @else
-                            <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xl font-bold">
-                                {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
-                            </div>
-                        @endif
-                        <div>
-                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">{{ $reminder->customer_name }}</h3>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">{{ $reminder->telegram_username ? '@'.$reminder->telegram_username : 'ID: '.$reminder->telegram_user_id }}</p>
-                            <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Created by {{ $reminder->creator?->name ?? 'System' }} · {{ $reminder->created_at->diffForHumans() }}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center space-x-2">
-                        @php $sb = $reminder->status_badge; @endphp
-                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium {{ $sb['bg'] }} {{ $sb['text'] }}">{{ $sb['label'] }}</span>
-                        @php $pb = $reminder->priority_badge; @endphp
-                        <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium {{ $pb['bg'] }} {{ $pb['text'] }}">{{ $pb['label'] }}</span>
-                    </div>
-                </div>
-            </div>
+@section('content')
+<div class="max-w-4xl mx-auto space-y-6">
 
-            {{-- Details Grid --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="glass-card p-5 space-y-3">
-                    <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📋 Details</h4>
-                    <div class="space-y-2 text-sm">
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Subject</span><span class="font-medium text-gray-900 dark:text-white text-right">{{ $reminder->subject }}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Type</span><span>{{ $reminder->type_label }}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Bot</span><span>{{ $reminder->reminderBot?->name }}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Group</span><span class="text-right max-w-[200px] truncate">{{ $reminder->reminderGroup?->full_name ?? '-' }}</span></div>
-                    </div>
-                </div>
+    <div class="flex items-center space-x-3 mb-2">
+        <a href="{{ route('reminder-bot.reminders.index') }}" class="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        </a>
+        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Reminder #{{ $reminder->id }}</h2>
+    </div>
 
-                <div class="glass-card p-5 space-y-3">
-                    <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">⏰ Schedule</h4>
-                    <div class="space-y-2 text-sm">
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Expires</span>
-                            <span class="font-medium {{ $reminder->is_expired ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white' }}">
-                                {{ $reminder->expires_at ? $reminder->expires_at->format('M d, Y') : '—' }}
-                            </span>
-                        </div>
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Days Left</span>
-                            @if($reminder->expires_at)
-                                @php $d = $reminder->days_until_expiry; @endphp
-                                <span class="font-bold {{ $d > 7 ? 'text-green-600' : ($d > 0 ? 'text-amber-600' : 'text-red-600') }}">
-                                    {{ $d > 0 ? $d . ' days' : ($d === 0 ? 'TODAY' : abs($d) . ' days ago') }}
-                                </span>
-                            @else <span>—</span> @endif
-                        </div>
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Remind Days</span><span>{{ $reminder->remind_days_before ? implode(', ', $reminder->remind_days_before) : '—' }}</span></div>
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Last Sent</span><span>{{ $reminder->last_sent_at?->diffForHumans() ?? 'Never' }}</span></div>
-                        @if($reminder->renewed_at)
-                        <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Renewed</span><span class="text-emerald-600">{{ $reminder->renewed_at->diffForHumans() }}</span></div>
-                        @endif
-                    </div>
-                </div>
-            </div>
-
-            {{-- Message --}}
-            <div class="glass-card p-5">
-                <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-2">💬 Message</h4>
-                <div class="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{{ $reminder->message }}</div>
-            </div>
-
-            {{-- Notes --}}
-            @if($reminder->notes)
-            <div class="glass-card p-5">
-                <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-2">📝 Notes</h4>
-                <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{{ $reminder->notes }}</div>
-            </div>
-            @endif
-
-            {{-- Actions Bar --}}
-            <div class="flex flex-wrap gap-3">
-                <form action="{{ route('reminder-bot.reminders.send-now', $reminder) }}" method="POST">
-                    @csrf
-                    <button class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-amber-500/30 transition-all">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                        ⚡ Send Now
-                    </button>
-                </form>
-
-                {{-- Renew --}}
-                <div x-data="{ showRenew: false }" class="relative">
-                    <button @click="showRenew = !showRenew" class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-emerald-500/30 transition-all">
-                        🔄 Renew
-                    </button>
-                    <div x-show="showRenew" @click.away="showRenew = false" x-cloak x-transition
-                         class="absolute left-0 top-full mt-2 w-80 glass-card p-4 z-50 shadow-xl">
-                        <form action="{{ route('reminder-bot.reminders.renew', $reminder) }}" method="POST" class="space-y-3">
-                            @csrf
-                            <h5 class="text-sm font-semibold text-gray-900 dark:text-white">Renew Subscription</h5>
-                            <div>
-                                <label class="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">New Expiry Date</label>
-                                <input type="date" name="new_expires_at" required min="{{ now()->addDay()->format('Y-m-d') }}"
-                                       class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-emerald-500 focus:border-emerald-500">
-                            </div>
-                            <div>
-                                <label class="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">Notes</label>
-                                <input type="text" name="renewal_notes" placeholder="e.g. Customer paid via bank transfer"
-                                       class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-emerald-500 focus:border-emerald-500">
-                            </div>
-                            <button type="submit" class="w-full px-4 py-2 text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 rounded-lg transition">✅ Confirm Renewal</button>
-                        </form>
-                    </div>
-                </div>
-
-                <a href="{{ route('reminder-bot.reminders.edit', $reminder) }}" class="inline-flex items-center px-5 py-2.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-xl shadow border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
-                    ✏️ Edit
-                </a>
-                <form action="{{ route('reminder-bot.reminders.destroy', $reminder) }}" method="POST" onsubmit="return confirm('Delete this reminder?')">
-                    @csrf @method('DELETE')
-                    <button class="inline-flex items-center px-5 py-2.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-sm font-medium rounded-xl border border-red-200 dark:border-red-500/20 hover:bg-red-100 dark:hover:bg-red-500/20 transition-all">🗑️ Delete</button>
-                </form>
-            </div>
-
-            {{-- Activity Logs --}}
-            <div class="glass-card p-6">
-                <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">📊 Activity Log</h4>
-                @if($reminder->logs->isEmpty())
-                    <p class="text-sm text-gray-500 dark:text-gray-400">No activity yet.</p>
+    {{-- Customer & Status Card --}}
+    <div class="glass-card p-6">
+        <div class="flex items-start justify-between">
+            <div class="flex items-center space-x-4">
+                @if($reminder->profile_photo_url)
+                    <img src="{{ Storage::disk('public')->url($reminder->profile_photo_url) }}" class="w-14 h-14 rounded-xl object-cover" alt="">
                 @else
-                    <div class="space-y-3">
-                        @foreach($reminder->logs as $log)
-                        <div class="flex items-start space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-                            @php $ab = $log->action_badge; @endphp
-                            <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium {{ $ab['bg'] }} {{ $ab['text'] }} flex-shrink-0 mt-0.5">{{ $ab['label'] }}</span>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-sm text-gray-700 dark:text-gray-300">
-                                    <span class="font-medium">{{ $log->customer_name }}</span>
-                                    @if($log->telegram_username) <span class="text-gray-500">(@{{ $log->telegram_username }})</span> @endif
-                                </p>
-                                @if($log->message_sent)
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{{ Str::limit($log->message_sent, 120) }}</p>
-                                @endif
-                                @if($log->error_message)
-                                    <p class="text-xs text-red-500 mt-0.5">Error: {{ $log->error_message }}</p>
-                                @endif
-                                <p class="text-[10px] text-gray-400 dark:text-gray-500 mt-1">
-                                    {{ $log->created_at->diffForHumans() }}
-                                    · {{ $log->triggered_by }}
-                                    @if($log->triggeredByUser) · by {{ $log->triggeredByUser->name }} @endif
-                                </p>
-                            </div>
-                        </div>
-                        @endforeach
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xl font-bold">
+                        {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
                     </div>
+                @endif
+                <div>
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white">{{ $reminder->customer_name }}</h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">{{ $reminder->telegram_username ? '@'.$reminder->telegram_username : 'ID: '.$reminder->telegram_user_id }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">Created by {{ $reminder->creator?->name ?? 'System' }} · {{ $reminder->created_at->diffForHumans() }}</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2">
+                @php $sb = $reminder->status_badge; @endphp
+                <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium {{ $sb['bg'] }} {{ $sb['text'] }}">{{ $sb['label'] }}</span>
+                @php $pb = $reminder->priority_badge; @endphp
+                <span class="inline-flex px-3 py-1 rounded-full text-xs font-medium {{ $pb['bg'] }} {{ $pb['text'] }}">{{ $pb['label'] }}</span>
+            </div>
+        </div>
+    </div>
+
+    {{-- Details Grid --}}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="glass-card p-5 space-y-3">
+            <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📋 Details</h4>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Subject</span><span class="font-medium text-gray-900 dark:text-white text-right">{{ $reminder->subject }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Type</span><span>{{ $reminder->type_label }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Bot</span><span>{{ $reminder->reminderBot?->name }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Group</span><span class="text-right max-w-[200px] truncate">{{ $reminder->reminderGroup?->full_name ?? '-' }}</span></div>
+            </div>
+        </div>
+
+        <div class="glass-card p-5 space-y-3">
+            <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">⏰ Schedule</h4>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Expires</span>
+                    <span class="font-medium {{ $reminder->is_expired ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-white' }}">
+                        {{ $reminder->expires_at ? $reminder->expires_at->format('M d, Y') : '—' }}
+                    </span>
+                </div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Days Left</span>
+                    @if($reminder->expires_at)
+                        @php $d = $reminder->days_until_expiry; @endphp
+                        <span class="font-bold {{ $d > 7 ? 'text-green-600' : ($d > 0 ? 'text-amber-600' : 'text-red-600') }}">
+                            {{ $d > 0 ? $d . ' days' : ($d === 0 ? 'TODAY' : abs($d) . ' days ago') }}
+                        </span>
+                    @else <span>—</span> @endif
+                </div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Remind Days</span><span>{{ $reminder->remind_days_before ? implode(', ', $reminder->remind_days_before) : '—' }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Last Sent</span><span>{{ $reminder->last_sent_at?->diffForHumans() ?? 'Never' }}</span></div>
+                @if($reminder->renewed_at)
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Renewed</span><span class="text-emerald-600">{{ $reminder->renewed_at->diffForHumans() }}</span></div>
                 @endif
             </div>
         </div>
     </div>
-</x-app-layout>
+
+    {{-- Message --}}
+    <div class="glass-card p-5">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-2">💬 Message</h4>
+        <div class="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap">{{ $reminder->message }}</div>
+    </div>
+
+    {{-- Notes --}}
+    @if($reminder->notes)
+    <div class="glass-card p-5">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-2">📝 Notes</h4>
+        <div class="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap">{{ $reminder->notes }}</div>
+    </div>
+    @endif
+
+    {{-- Actions Bar --}}
+    <div class="flex flex-wrap gap-3">
+        <form action="{{ route('reminder-bot.reminders.send-now', $reminder) }}" method="POST">
+            @csrf
+            <button class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-amber-500/30 transition-all">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                ⚡ Send Now
+            </button>
+        </form>
+
+        {{-- Renew --}}
+        <div x-data="{ showRenew: false }" class="relative">
+            <button @click="showRenew = !showRenew" class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-emerald-500/30 transition-all">
+                🔄 Renew
+            </button>
+            <div x-show="showRenew" @click.away="showRenew = false" x-cloak x-transition
+                 class="absolute left-0 top-full mt-2 w-80 glass-card p-4 z-50 shadow-xl">
+                <form action="{{ route('reminder-bot.reminders.renew', $reminder) }}" method="POST" class="space-y-3">
+                    @csrf
+                    <h5 class="text-sm font-semibold text-gray-900 dark:text-white">Renew Subscription</h5>
+                    <div>
+                        <label class="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">New Expiry Date</label>
+                        <input type="date" name="new_expires_at" required min="{{ now()->addDay()->format('Y-m-d') }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-emerald-500 focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-700 dark:text-gray-300 mb-1 block">Notes</label>
+                        <input type="text" name="renewal_notes" placeholder="e.g. Customer paid via bank transfer"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-emerald-500 focus:border-emerald-500">
+                    </div>
+                    <button type="submit" class="w-full px-4 py-2 text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 rounded-lg transition">✅ Confirm Renewal</button>
+                </form>
+            </div>
+        </div>
+
+        <a href="{{ route('reminder-bot.reminders.edit', $reminder) }}" class="inline-flex items-center px-5 py-2.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-xl shadow border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+            ✏️ Edit
+        </a>
+        <form action="{{ route('reminder-bot.reminders.destroy', $reminder) }}" method="POST" onsubmit="return confirm('Delete this reminder?')">
+            @csrf @method('DELETE')
+            <button class="inline-flex items-center px-5 py-2.5 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-sm font-medium rounded-xl border border-red-200 dark:border-red-500/20 hover:bg-red-100 dark:hover:bg-red-500/20 transition-all">🗑️ Delete</button>
+        </form>
+    </div>
+
+    {{-- Activity Logs --}}
+    <div class="glass-card p-6">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-4">📊 Activity Log</h4>
+        @if($reminder->logs->isEmpty())
+            <p class="text-sm text-gray-500 dark:text-gray-400">No activity yet.</p>
+        @else
+            <div class="space-y-3">
+                @foreach($reminder->logs as $log)
+                <div class="flex items-start space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+                    @php $ab = $log->action_badge; @endphp
+                    <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium {{ $ab['bg'] }} {{ $ab['text'] }} flex-shrink-0 mt-0.5">{{ $ab['label'] }}</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm text-gray-700 dark:text-gray-300">
+                            <span class="font-medium">{{ $log->customer_name }}</span>
+                            @if($log->telegram_username) <span class="text-gray-500">({{ '@' . $log->telegram_username }})</span> @endif
+                        </p>
+                        @if($log->message_sent)
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{{ Str::limit($log->message_sent, 120) }}</p>
+                        @endif
+                        @if($log->error_message)
+                            <p class="text-xs text-red-500 mt-0.5">Error: {{ $log->error_message }}</p>
+                        @endif
+                        <p class="text-[10px] text-gray-400 dark:text-gray-500 mt-1">
+                            {{ $log->created_at->diffForHumans() }}
+                            · {{ $log->triggered_by }}
+                            @if($log->triggeredByUser) · by {{ $log->triggeredByUser->name }} @endif
+                        </p>
+                    </div>
+                </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</div>
+@endsection

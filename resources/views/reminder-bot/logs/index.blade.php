@@ -68,7 +68,7 @@
                             </td>
                             <td class="px-4 py-3">
                                 <p class="font-medium text-gray-900 dark:text-white text-sm">{{ $log->customer_name ?? '-' }}</p>
-                                @if($log->telegram_username)<p class="text-xs text-gray-500">@{{ $log->telegram_username }}</p>@endif
+                                @if($log->telegram_username)<p class="text-xs text-gray-500">{{ '@' . $log->telegram_username }}</p>@endif
                             </td>
                             <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">{{ $log->reminderBot?->name ?? '-' }}</td>
                             <td class="px-4 py-3">

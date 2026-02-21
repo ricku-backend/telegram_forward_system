@@ -36,33 +36,49 @@ class ReminderDetectedChat extends Model
         return $this->belongsTo(ReminderBot::class);
     }
 
+    /**
+     * Display name for the detected chat.
+     */
     public function getDisplayNameAttribute(): string
     {
-        if ($this->chat_title) {
-            return $this->chat_title;
+        if ($this->chat_type === 'private') {
+            $name = trim(($this->first_name ?? '') . ' ' . ($this->last_name ?? ''));
+            if ($name) return $name;
+            if ($this->username) return '@' . $this->username;
+            return 'User #' . $this->chat_id;
         }
-        $name = trim(($this->first_name ?? '') . ' ' . ($this->last_name ?? ''));
-        return $name ?: ($this->username ? '@' . $this->username : 'Unknown');
+        return $this->chat_title ?? $this->username ?? 'Chat #' . $this->chat_id;
     }
 
+    /**
+     * Get initials for avatar fallback.
+     */
+    public function getInitialsAttribute(): string
+    {
+        if ($this->first_name) {
+            $initials = strtoupper(substr($this->first_name, 0, 1));
+            if ($this->last_name) {
+                $initials .= strtoupper(substr($this->last_name, 0, 1));
+            }
+            return $initials;
+        }
+        if ($this->username) {
+            return strtoupper(substr($this->username, 0, 2));
+        }
+        return '??';
+    }
+
+    /**
+     * Get full URL for profile photo.
+     */
     public function getProfilePhotoFullUrlAttribute(): ?string
     {
-        if ($this->profile_photo_url && Storage::disk('public')->exists($this->profile_photo_url)) {
+        if ($this->profile_photo_url) {
+            if (str_starts_with($this->profile_photo_url, 'http')) {
+                return $this->profile_photo_url;
+            }
             return Storage::disk('public')->url($this->profile_photo_url);
         }
         return null;
-    }
-
-    public function getInitialsAttribute(): string
-    {
-        $name = trim(($this->first_name ?? '') . ' ' . ($this->last_name ?? ''));
-        if (!$name) {
-            $name = $this->username ?? $this->chat_title ?? '?';
-        }
-        $words = explode(' ', $name);
-        if (count($words) >= 2) {
-            return strtoupper(substr($words[0], 0, 1) . substr($words[1], 0, 1));
-        }
-        return strtoupper(substr($name, 0, 1));
     }
 }

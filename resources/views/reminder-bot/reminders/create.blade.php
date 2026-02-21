@@ -176,14 +176,9 @@
 </div>
 @endsection
 
-@push('scripts')
-<script>
-function reminderForm() {
-    return {
-        selectedBotId: '{{ $selectedBotId ?? '' }}',
-        selectedGroupId: '',
-        groups: @json($groups ?? []),
-        users: @json($detectedUsers->map(fn($u) => [
+@php
+    $usersJson = $detectedUsers->map(function ($u) {
+        return [
             'chat_id' => $u->chat_id,
             'username' => $u->username,
             'first_name' => $u->first_name,
@@ -192,7 +187,18 @@ function reminderForm() {
             'profile_photo_url' => $u->profile_photo_full_url,
             'initials' => $u->initials,
             'last_seen_at' => $u->last_seen_at?->diffForHumans(),
-        ]) ?? []),
+        ];
+    })->values();
+@endphp
+
+@push('scripts')
+<script>
+function reminderForm() {
+    return {
+        selectedBotId: '{{ $selectedBotId ?? '' }}',
+        selectedGroupId: '',
+        groups: @json($groups ?? []),
+        users: @json($usersJson),
         userSearch: '',
         loadingUsers: false,
         selectedUserId: '',

@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'telegram/webhook/*',
             'api/*',
+            'reminder-bot/webhook/*',
         ]);
 
         // ✅ Register custom middleware aliases
@@ -34,9 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'plan.feature' => CheckPlanFeature::class,
             'plan.limit'   => CheckPlanLimit::class,
         ]);
-
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
-    })
-    ->create();
+    })->create();

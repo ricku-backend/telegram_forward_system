@@ -11,6 +11,7 @@ use App\Models\Company;
 use App\Services\ReminderBotService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ReminderBotController extends Controller
@@ -59,7 +60,7 @@ class ReminderBotController extends Controller
 
     // ═══════════════════════════════════════
     // BOTS CRUD
-    // ═══════════════════════════════════════
+    // ══════════════════════���════════════════
 
     public function botsCreate()
     {
@@ -512,10 +513,13 @@ class ReminderBotController extends Controller
     // WEBHOOK ENDPOINT (public, no auth)
     // ═══════════════════════════════════════
 
-        /**
+    /**
      * Handle incoming Telegram webhook for reminder bots.
      * This is called by Telegram when messages arrive.
      * NO auth required — public endpoint.
+     *
+     * FIX: Now delegates to ReminderBotService->processWebhook()
+     * which uses the correct 'group_chat_id' column name.
      */
     public function handleWebhook(string $webhook_token)
     {
@@ -533,145 +537,16 @@ class ReminderBotController extends Controller
             return response()->json(['ok' => true]);
         }
 
-        // Extract message (could be message, edited_message, etc.)
-        $message = $update['message']
-            ?? $update['edited_message']
-            ?? $update['channel_post']
-            ?? $update['my_chat_member']
-            ?? null;
+        Log::info('ReminderBot webhook received', [
+            'bot_id' => $bot->id,
+            'bot_name' => $bot->name,
+            'update_id' => $update['update_id'] ?? null,
+            'has_my_chat_member' => isset($update['my_chat_member']),
+            'has_message' => isset($update['message']),
+        ]);
 
-        if (!$message) {
-            return response()->json(['ok' => true]);
-        }
-
-        // Handle "my_chat_member" — bot added/removed from group
-        if (isset($update['my_chat_member'])) {
-            $chatMember = $update['my_chat_member'];
-            $chat = $chatMember['chat'] ?? null;
-
-            if ($chat && in_array($chat['type'] ?? '', ['group', 'supergroup'])) {
-                $newStatus = $chatMember['new_chat_member']['status'] ?? '';
-
-                if (in_array($newStatus, ['member', 'administrator'])) {
-                    // Bot was ADDED to group → auto-detect group
-                    ReminderGroup::updateOrCreate(
-                        [
-                            'reminder_bot_id' => $bot->id,
-                            'telegram_chat_id' => (string) $chat['id'],
-                        ],
-                        [
-                            'company_id' => $bot->company_id,
-                            'group_name' => $chat['title'] ?? 'Unknown Group',
-                            'group_type' => $chat['type'] ?? 'group',
-                            'is_forum' => $chat['is_forum'] ?? false,
-                            'is_active' => true,
-                        ]
-                    );
-                } elseif (in_array($newStatus, ['left', 'kicked'])) {
-                    // Bot was REMOVED from group
-                    ReminderGroup::where('reminder_bot_id', $bot->id)
-                        ->where('telegram_chat_id', (string) $chat['id'])
-                        ->update(['is_active' => false]);
-                }
-            }
-
-            return response()->json(['ok' => true]);
-        }
-
-        // Regular message — detect group + user
-        $chat = $message['chat'] ?? null;
-        $from = $message['from'] ?? null;
-
-        if (!$chat || !$from) {
-            return response()->json(['ok' => true]);
-        }
-
-        // Only process group/supergroup messages
-        if (!in_array($chat['type'] ?? '', ['group', 'supergroup'])) {
-            return response()->json(['ok' => true]);
-        }
-
-        // Auto-detect/update group
-        $group = ReminderGroup::updateOrCreate(
-            [
-                'reminder_bot_id' => $bot->id,
-                'telegram_chat_id' => (string) $chat['id'],
-            ],
-            [
-                'company_id' => $bot->company_id,
-                'group_name' => $chat['title'] ?? 'Unknown Group',
-                'group_type' => $chat['type'] ?? 'group',
-                'is_forum' => $chat['is_forum'] ?? false,
-                'is_active' => true,
-            ]
-        );
-
-        // Handle topic/thread
-        if (isset($message['message_thread_id'])) {
-            $group->update([
-                'topic_id' => $message['message_thread_id'],
-                'topic_name' => $message['reply_to_message']['forum_topic_created']['name'] ?? null,
-            ]);
-        }
-
-        // Auto-detect user (skip bots)
-        if (!($from['is_bot'] ?? false)) {
-            $firstName = $from['first_name'] ?? '';
-            $lastName = $from['last_name'] ?? '';
-
-            // Try to fetch profile photo
-            $profilePhotoPath = null;
-            try {
-                $response = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getUserProfilePhotos", [
-                    'user_id' => $from['id'],
-                    'limit' => 1,
-                ]);
-                $photoData = $response->json();
-
-                if (($photoData['ok'] ?? false) && !empty($photoData['result']['photos'])) {
-                    $fileId = $photoData['result']['photos'][0][0]['file_id'] ?? null;
-
-                    if ($fileId) {
-                        $fileResponse = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getFile", [
-                            'file_id' => $fileId,
-                        ]);
-                        $fileData = $fileResponse->json();
-
-                        if (($fileData['ok'] ?? false) && isset($fileData['result']['file_path'])) {
-                            $filePath = $fileData['result']['file_path'];
-                            $photoContent = Http::get("https://api.telegram.org/file/bot{$bot->bot_token}/{$filePath}")->body();
-
-                            $storagePath = "reminder-bot/avatars/{$from['id']}.jpg";
-                            Storage::disk('public')->put($storagePath, $photoContent);
-                            $profilePhotoPath = $storagePath;
-                        }
-                    }
-                }
-            } catch (\Exception $e) {
-                // Silently fail — profile photo is optional
-            }
-
-            $updateData = [
-                'company_id' => $bot->company_id,
-                'reminder_group_id' => $group->id,
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'username' => $from['username'] ?? null,
-                'last_seen_at' => now(),
-            ];
-
-            if ($profilePhotoPath) {
-                $updateData['profile_photo_path'] = $profilePhotoPath;
-            }
-
-            ReminderDetectedChat::updateOrCreate(
-                [
-                    'reminder_bot_id' => $bot->id,
-                    'chat_id' => (string) $from['id'],
-                ],
-                $updateData
-            );
-        }
+        // Delegate ALL processing to the service (which has correct column names)
+        $this->service->processWebhook($update, $bot);
 
         return response()->json(['ok' => true]);
     }
