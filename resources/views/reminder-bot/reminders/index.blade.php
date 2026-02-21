@@ -109,9 +109,19 @@
                         <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors {{ $reminder->is_expired ? 'bg-red-50/30 dark:bg-red-500/5' : '' }}">
                             <td class="px-4 py-3">
                                 <div class="flex items-center space-x-3">
-                                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
-                                        {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
-                                    </div>
+                                    @php
+                                        $avatarUrl = $reminder->resolvedProfilePhotoUrl;
+                                    @endphp
+                                    @if($avatarUrl)
+                                        <img src="{{ $avatarUrl }}" class="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="{{ $reminder->customer_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 items-center justify-center text-white text-xs font-bold flex-shrink-0" style="display:none;">
+                                            {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
+                                        </div>
+                                    @else
+                                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                            {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
+                                        </div>
+                                    @endif
                                     <div class="min-w-0">
                                         <p class="font-medium text-gray-900 dark:text-white truncate text-sm">{{ $reminder->customer_name }}</p>
                                         <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ $reminder->telegram_username ? '@'.$reminder->telegram_username : $reminder->telegram_user_id }}</p>

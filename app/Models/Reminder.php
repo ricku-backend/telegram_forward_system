@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Reminder extends Model
 {
@@ -76,6 +77,17 @@ class Reminder extends Model
         return $this->hasMany(ReminderLog::class);
     }
 
+    /**
+     * Relationship to the detected chat entry for this user+bot combo.
+     * This gives us the latest Telegram profile photo.
+     */
+    public function detectedChat()
+    {
+        return $this->hasOne(ReminderDetectedChat::class, 'chat_id', 'telegram_user_id')
+            ->where('reminder_bot_id', $this->reminder_bot_id)
+            ->where('chat_type', 'private');
+    }
+
     // ─── Scopes ───
 
     public function scopeActive($query)
@@ -89,6 +101,36 @@ class Reminder extends Model
     }
 
     // ─── Accessors ───
+
+    /**
+     * Resolve the best profile photo URL available.
+     * Priority: detected chat (latest from Telegram) → reminder's own stored URL → null
+     */
+    public function getResolvedProfilePhotoUrlAttribute(): ?string
+    {
+        // 1. Try to get the latest photo from the detected chat (fetched via webhook)
+        $detected = ReminderDetectedChat::where('reminder_bot_id', $this->reminder_bot_id)
+            ->where('chat_id', $this->telegram_user_id)
+            ->where('chat_type', 'private')
+            ->first();
+
+        if ($detected && $detected->profile_photo_url) {
+            if (str_starts_with($detected->profile_photo_url, 'http')) {
+                return $detected->profile_photo_url;
+            }
+            return Storage::disk('public')->url($detected->profile_photo_url);
+        }
+
+        // 2. Fallback to the reminder's own stored profile_photo_url
+        if ($this->profile_photo_url) {
+            if (str_starts_with($this->profile_photo_url, 'http')) {
+                return $this->profile_photo_url;
+            }
+            return Storage::disk('public')->url($this->profile_photo_url);
+        }
+
+        return null;
+    }
 
     public function getDaysUntilExpiryAttribute(): ?int
     {

@@ -16,8 +16,14 @@
     <div class="glass-card p-6">
         <div class="flex items-start justify-between">
             <div class="flex items-center space-x-4">
-                @if($reminder->profile_photo_url)
-                    <img src="{{ Storage::disk('public')->url($reminder->profile_photo_url) }}" class="w-14 h-14 rounded-xl object-cover" alt="">
+                @php
+                    $avatarUrl = $reminder->resolvedProfilePhotoUrl;
+                @endphp
+                @if($avatarUrl)
+                    <img src="{{ $avatarUrl }}" class="w-14 h-14 rounded-xl object-cover" alt="{{ $reminder->customer_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                    <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 items-center justify-center text-white text-xl font-bold" style="display:none;">
+                        {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
+                    </div>
                 @else
                     <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xl font-bold">
                         {{ strtoupper(substr($reminder->customer_name, 0, 1)) }}
