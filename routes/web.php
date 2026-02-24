@@ -67,7 +67,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // REMINDER BOT SYSTEM
-    // ══════════════════���═══════════════════
+    // ══════════════════════════════════════
     Route::prefix('reminder-bot')->name('reminder-bot.')->group(function () {
 
         // Overview
@@ -93,9 +93,16 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::get('/reminders/{reminder}/edit', [ReminderBotController::class, 'remindersEdit'])->name('reminders.edit');
         Route::put('/reminders/{reminder}', [ReminderBotController::class, 'remindersUpdate'])->name('reminders.update');
         Route::delete('/reminders/{reminder}', [ReminderBotController::class, 'remindersDestroy'])->name('reminders.destroy');
+
+        // Reminder Actions
         Route::post('/reminders/{reminder}/send-now', [ReminderBotController::class, 'sendNow'])->name('reminders.send-now');
         Route::post('/reminders/{reminder}/renew', [ReminderBotController::class, 'renew'])->name('reminders.renew');
         Route::post('/reminders/send-all', [ReminderBotController::class, 'sendAll'])->name('reminders.send-all');
+
+        // Payment & Trial Actions
+        Route::post('/reminders/{reminder}/send-payment-info', [ReminderBotController::class, 'sendPaymentInfo'])->name('reminders.send-payment-info');
+        Route::post('/reminders/{reminder}/confirm-payment', [ReminderBotController::class, 'confirmPayment'])->name('reminders.confirm-payment');
+        Route::post('/reminders/{reminder}/start-trial', [ReminderBotController::class, 'startTrial'])->name('reminders.start-trial');
 
         // Logs
         Route::get('/logs', [ReminderBotController::class, 'logsIndex'])->name('logs.index');

@@ -1,293 +1,510 @@
 @extends('layouts.app')
 
-@section('title', 'Schedule Message')
+@section('title', 'New Reminder')
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-6">
-    <div>
-        <a href="{{ route('scheduled.index') }}" class="inline-flex items-center text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+<div class="max-w-3xl mx-auto" x-data="reminderForm()">
+    <div class="mb-6">
+        <a href="{{ route('reminder-bot.reminders.index') }}" class="inline-flex items-center text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Back to Scheduled
+            Back to Reminders
         </a>
     </div>
 
-    <div class="glass-card overflow-hidden">
-        <div class="px-6 sm:px-8 py-5 border-b border-blue-100/50 dark:border-blue-900/30 bg-gradient-to-r from-blue-50/50 to-cyan-50/30 dark:from-blue-900/20 dark:to-cyan-900/10">
-            <div class="flex items-center space-x-3">
-                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-100 dark:bg-blue-900/50">
-                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
+    <form action="{{ route('reminder-bot.reminders.store') }}" method="POST" class="space-y-6">
+        @csrf
+
+        {{-- Target --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📡 Target</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Reminder Bot</label>
+                    <select name="reminder_bot_id" x-model="selectedBotId" @change="loadGroups(); loadUsers();" required
+                            class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="">Select Bot...</option>
+                        @foreach($bots as $bot)
+                            <option value="{{ $bot->id }}" {{ $selectedBotId == $bot->id ? 'selected' : '' }}>{{ $bot->name }} ({{ $bot->bot_username ? '@'.$bot->bot_username : 'no username' }})</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Schedule Message</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Schedule a text, photo, video, or file to be sent at a specific time</p>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Group</label>
+                    <select name="reminder_group_id" x-model="selectedGroupId" required
+                            class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="">Select Group...</option>
+                        <template x-for="g in groups" :key="g.id">
+                            <option :value="g.id" x-text="g.group_name + (g.topic_name ? ' → ' + g.topic_name : '')"></option>
+                        </template>
+                    </select>
                 </div>
             </div>
         </div>
 
-        <form action="{{ route('scheduled.store') }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-6" x-data="scheduledForm()">
-            @csrf
-
-            {{-- Bot Selection --}}
+        {{-- Customer --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">👤 Customer</h3>
             <div>
-                <label for="telegram_bot_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Bot</label>
-                <select id="telegram_bot_id" name="telegram_bot_id" required @change="loadGroups($event.target.value)"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
-                    <option value="">Select Bot</option>
-                    @foreach($bots as $bot)
-                    <option value="{{ $bot->id }}" {{ old('telegram_bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
-                    @endforeach
-                </select>
-                @error('telegram_bot_id')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
-            </div>
-
-            {{-- Message Type --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Message Type</label>
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    <template x-for="type in messageTypes" :key="type.value">
-                        <label class="relative cursor-pointer">
-                            <input type="radio" name="message_type" :value="type.value" x-model="messageType" class="sr-only peer">
-                            <div class="flex flex-col items-center p-3 rounded-xl ring-1 ring-gray-200/60 dark:ring-gray-700/40 transition-all
-                                        peer-checked:ring-2 peer-checked:ring-blue-500 peer-checked:bg-blue-50 dark:peer-checked:bg-blue-900/30
-                                        hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                <span class="text-xl" x-text="type.icon"></span>
-                                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 mt-1" x-text="type.label"></span>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search User (detected from group)</label>
+                <div class="relative">
+                    <input type="text" x-model="userSearch" @input.debounce.300ms="searchUsers()" placeholder="Search by username..."
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 pl-10">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+                <div class="mt-3 max-h-60 overflow-y-auto space-y-1 rounded-xl border border-gray-200 dark:border-gray-700 p-2" x-show="users.length > 0">
+                    <template x-for="u in users" :key="u.chat_id">
+                        <button type="button" @click="selectUser(u)"
+                                class="w-full flex items-center space-x-3 p-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition cursor-pointer text-left"
+                                :class="selectedUserId === u.chat_id ? 'bg-amber-100 dark:bg-amber-500/15 ring-1 ring-amber-300 dark:ring-amber-500/40' : ''">
+                            <template x-if="u.profile_photo_url">
+                                <img :src="u.profile_photo_url" class="w-8 h-8 rounded-full object-cover flex-shrink-0">
+                            </template>
+                            <template x-if="!u.profile_photo_url">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0" x-text="u.initials"></div>
+                            </template>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate" x-text="u.display_name"></p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400 truncate" x-text="u.username ? '@' + u.username : 'ID: ' + u.chat_id"></p>
                             </div>
-                        </label>
+                        </button>
                     </template>
                 </div>
-                @error('message_type')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+            </div>
+            <input type="hidden" name="telegram_user_id" x-model="selectedUserId">
+            <input type="hidden" name="telegram_username" x-model="selectedUsername">
+            <input type="hidden" name="profile_photo_url" x-model="selectedPhotoUrl">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Customer Name</label>
+                <input type="text" name="customer_name" x-model="customerName" required placeholder="Customer's name"
+                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+            </div>
+            <div x-show="selectedUserId" class="flex items-center space-x-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20">
+                <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span class="text-sm text-emerald-700 dark:text-emerald-400">
+                    Selected: <strong x-text="customerName"></strong>
+                    <span x-show="selectedUsername" x-text="' (@' + selectedUsername + ')'"></span>
+                </span>
+            </div>
+        </div>
+
+        {{-- Content --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📝 Content</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
+                    <select name="type" x-model="reminderType" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="subscription">📋 Subscription</option>
+                        <option value="expiry">⏰ Expiry</option>
+                        <option value="payment">💰 Payment</option>
+                        <option value="custom">✏️ Custom</option>
+                        <option value="general">📢 General</option>
+                        <option value="forward_plan">🤖 Forward Plan</option>
+                        <option value="trial">🆓 Trial</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Priority</label>
+                    <select name="priority" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="low">🔵 Low</option>
+                        <option value="normal" selected>🟢 Normal</option>
+                        <option value="high">🟠 High</option>
+                        <option value="urgent">🔴 Urgent</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Source</label>
+                    <select name="source" x-model="reminderSource" class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="manual">📝 Manual / Custom</option>
+                        <option value="forward_plan">🤖 Forward Bot Plan</option>
+                        <option value="custom">✏️ Custom Reminder</option>
+                    </select>
+                </div>
+                <div x-show="reminderSource === 'forward_plan'">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Forward Plan</label>
+                    <select name="subscription_plan_id" class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="">Select Plan...</option>
+                        @foreach($plans ?? [] as $plan)
+                            <option value="{{ $plan->id }}">{{ $plan->name }} ({{ $plan->formatted_price }})</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject</label>
+                <input type="text" name="subject" required placeholder="e.g. Subscription Expiring Soon"
+                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Message</label>
+                <textarea name="message" rows="4" required placeholder="Your subscription is expiring soon. Please renew to continue accessing our services."
+                          class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+            </div>
+        </div>
+
+        {{-- Plan / Duration --}}
+        <div class="glass-card p-6 space-y-4" x-show="reminderSource === 'forward_plan' || reminderSource === 'custom'">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📅 Plan / Duration</h3>
+            <div x-show="reminderSource === 'forward_plan'" class="flex items-center space-x-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20">
+                <label class="flex items-center space-x-3">
+                    <input type="hidden" name="is_trial" value="0">
+                    <input type="checkbox" name="is_trial" value="1" x-model="isTrial"
+                           class="rounded border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500">
+                    <span class="text-sm font-medium text-blue-700 dark:text-blue-400">🆓 Start with 7-day free trial</span>
+                </label>
+                <span x-show="isTrial" class="text-xs text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-500/20 px-2 py-1 rounded-full">Expires {{ now()->addDays(7)->format('M d, Y') }}</span>
+            </div>
+            <div x-show="!isTrial">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration</label>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <template x-for="m in [1, 3, 6, 12]" :key="m">
+                        <button type="button" @click="planMonths = m"
+                                :class="planMonths === m ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
+                                class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
+                            <div class="text-lg font-bold text-gray-900 dark:text-white" x-text="m"></div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400" x-text="m === 1 ? 'Month' : 'Months'"></div>
+                        </button>
+                    </template>
+                </div>
+                <div class="mt-3">
+                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter custom months:</label>
+                    <input type="number" name="plan_months" x-model.number="planMonths" min="1" max="120" placeholder="e.g. 2"
+                           class="w-32 rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 text-sm">
+                </div>
+                <div class="mt-3 flex items-center space-x-3 text-sm text-gray-600 dark:text-gray-400">
+                    <span>📅 Expiry:</span>
+                    <span class="font-medium text-gray-900 dark:text-white" x-text="calculateExpiry()"></span>
+                </div>
+            </div>
+            <div x-show="!isTrial">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price (USD)</label>
+                <input type="number" step="0.01" name="plan_price" x-model="planPrice" min="0" placeholder="e.g. 14.99"
+                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+            </div>
+            <label class="flex items-center space-x-3">
+                <input type="hidden" name="auto_renew" value="0">
+                <input type="checkbox" name="auto_renew" value="1" x-model="autoRenew"
+                       class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
+                <span class="text-sm text-gray-700 dark:text-gray-300">🔄 Auto-renew when payment is confirmed</span>
+            </label>
+        </div>
+
+        {{-- Telegram Buttons & Payment Config --}}
+        <div class="glass-card p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">💳 Telegram Buttons & Payment</h3>
+                <button type="button" @click="showPayConfig = !showPayConfig"
+                        class="text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium">
+                    <span x-text="showPayConfig ? '▼ Hide Settings' : '▶ Customize Buttons'"></span>
+                </button>
             </div>
 
-            {{-- Media Upload (hidden for text) --}}
-            <div x-show="messageType !== 'text'" x-cloak>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Upload File</label>
-                <div class="relative"
-                     @dragover.prevent="dragging = true"
-                     @dragleave.prevent="dragging = false"
-                     @drop.prevent="dragging = false; handleDrop($event)">
+            {{-- Preview --}}
+            <div class="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">📱 Preview in Telegram:</p>
+                <div class="bg-[#1b2836] rounded-lg p-3 text-white text-sm space-y-1 max-w-xs">
+                    <p>🔔 <b>Reminder</b></p>
+                    <p class="text-gray-300 text-xs">Your message preview here...</p>
+                    <div class="flex gap-1 mt-2">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showPayBtn" x-text="payBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showSupportBtn" x-text="supportBtnText"></span>
+                    </div>
+                    <div class="flex gap-1" x-show="showCallBtn || showEmailBtn || showTelegramBtn">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showCallBtn" x-text="callBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showEmailBtn" x-text="emailBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showTelegramBtn" x-text="telegramBtnText"></span>
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <span class="block text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-text="detailsBtnText"></span>
+                    </div>
+                </div>
+            </div>
 
-                    <label :class="dragging ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-900/20' : 'border-gray-300 dark:border-gray-600 hover:border-blue-400'"
-                           class="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed rounded-2xl cursor-pointer transition-colors">
-
-                        <template x-if="filePreview">
-                            <div class="flex items-center space-x-4 px-4">
-                                <template x-if="isImageType() && filePreview !== 'file'">
-                                    <img :src="filePreview" class="w-20 h-20 rounded-xl object-cover ring-1 ring-gray-200 dark:ring-gray-700">
-                                </template>
-                                <template x-if="isVideoType()">
-                                    <div class="w-20 h-20 rounded-xl bg-purple-100 dark:bg-purple-500/15 flex items-center justify-center">
-                                        <svg class="w-8 h-8 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                    </div>
-                                </template>
-                                <template x-if="!isImageType() && !isVideoType()">
-                                    <div class="w-20 h-20 rounded-xl bg-orange-100 dark:bg-orange-500/15 flex items-center justify-center">
-                                        <svg class="w-8 h-8 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                    </div>
-                                </template>
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate" x-text="fileName"></p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400" x-text="fileSize"></p>
-                                    <button type="button" @click.prevent="clearFile()" class="text-xs text-red-500 hover:text-red-700 mt-1">Remove</button>
-                                </div>
-                            </div>
-                        </template>
-
-                        <template x-if="!filePreview">
-                            <div class="flex flex-col items-center">
-                                <svg class="w-8 h-8 text-gray-400 dark:text-gray-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                                </svg>
-                                <p class="text-sm text-gray-600 dark:text-gray-400"><span class="font-medium text-blue-600 dark:text-blue-400">Click to upload</span> or drag and drop</p>
-                                <p class="text-xs text-gray-400 dark:text-gray-500 mt-1" x-text="acceptHint"></p>
-                            </div>
-                        </template>
-
-                        <input type="file" name="media_file" class="hidden" :accept="acceptTypes" @change="handleFile($event)" x-ref="fileInput">
+            <div x-show="showPayConfig" x-cloak x-transition class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                {{-- Button toggles --}}
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_pay_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_pay_button]" value="1" x-model="showPayBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-amber-500 focus:ring-amber-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">💳 Pay Now</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_support_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_support_button]" value="1" x-model="showSupportBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📞 Support</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_details_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_details_button]" value="1" x-model="showDetailsBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📋 Details</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_call_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_call_button]" value="1" x-model="showCallBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-purple-500 focus:ring-purple-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📱 Call</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_email_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_email_button]" value="1" x-model="showEmailBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-pink-500 focus:ring-pink-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📧 Email</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_telegram_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_telegram_button]" value="1" x-model="showTelegramBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-cyan-500 focus:ring-cyan-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">✈️ Telegram</span>
                     </label>
                 </div>
-                @error('media_file')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
-            </div>
 
-            {{-- Message Content / Caption --}}
-            <div>
-                <label for="message_content" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    <span x-text="messageType === 'text' ? 'Message' : 'Caption (optional)'"></span>
-                </label>
-                <textarea name="message_content" id="message_content" rows="4"
-                    :required="messageType === 'text'"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 placeholder-gray-400 dark:placeholder-gray-500"
-                    placeholder="Enter your message here...">{{ old('message_content') }}</textarea>
-                @error('message_content')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
-            </div>
-
-            {{-- Target Groups & Topics --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Target Groups & Topics</label>
-
-                <div x-show="allGroups.length > 0" class="mb-3">
-                    <input type="text" x-model="searchQuery" placeholder="Search groups and topics..."
-                        class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
-                </div>
-
-                <div x-show="allGroups.length === 0" class="text-sm text-gray-500 dark:text-gray-400 py-8 text-center border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl">
-                    <svg class="w-8 h-8 text-gray-300 dark:text-gray-600 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-                    Select a bot first to see available groups
-                </div>
-
-                <div x-show="allGroups.length > 0" class="space-y-2 max-h-72 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl p-3">
-                    <template x-for="group in filteredGroups" :key="group.id">
-                        <div>
-                            {{-- Main Group --}}
-                            <template x-if="!group.is_topic">
-                                <label class="flex items-center p-3 rounded-xl cursor-pointer hover:bg-blue-50/50 dark:hover:bg-blue-900/20 ring-1 ring-gray-200/60 dark:ring-gray-700/40 transition-colors"
-                                       :class="isSelected(group.id) ? 'bg-blue-50 dark:bg-blue-900/30 ring-blue-300 dark:ring-blue-600' : ''">
-                                    <input type="checkbox" name="target_group_ids[]" :value="group.id" :checked="isSelected(group.id)" @change="toggleSelection(group.id)"
-                                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500">
-                                    <div class="ml-3 flex-1 min-w-0">
-                                        <div class="flex items-center space-x-2">
-                                            <svg class="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                            <span class="text-sm font-medium text-gray-900 dark:text-white" x-text="group.group_name"></span>
-                                            <span x-show="group.is_forum" class="text-xs px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 font-medium">Forum</span>
-                                        </div>
-                                        <span class="text-xs text-gray-400 font-mono" x-text="group.group_chat_id"></span>
-                                        <span x-show="group.department" class="text-xs text-gray-400 ml-2" x-text="'• ' + group.department"></span>
-                                    </div>
-                                </label>
-                            </template>
-
-                            {{-- Topic (child) --}}
-                            <template x-if="group.is_topic">
-                                <label class="flex items-center p-3 pl-6 rounded-xl cursor-pointer hover:bg-purple-50/50 dark:hover:bg-purple-900/20 ring-1 ring-purple-200/40 dark:ring-purple-700/30 ml-4 transition-colors"
-                                       :class="isSelected(group.id) ? 'bg-purple-50 dark:bg-purple-900/30 ring-purple-300 dark:ring-purple-600' : ''">
-                                    <input type="checkbox" name="target_group_ids[]" :value="group.id" :checked="isSelected(group.id)" @change="toggleSelection(group.id)"
-                                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-purple-600 focus:ring-purple-500">
-                                    <div class="ml-3 flex-1 min-w-0">
-                                        <div class="flex items-center space-x-2">
-                                            <span class="text-sm">🧵</span>
-                                            <span class="text-sm font-medium text-purple-700 dark:text-purple-400" x-text="group.topic_name || group.group_name"></span>
-                                        </div>
-                                        <div class="flex items-center space-x-2 mt-0.5">
-                                            <span class="text-xs text-gray-400 font-mono" x-text="'Thread: ' + group.message_thread_id"></span>
-                                            <span class="text-xs text-gray-400" x-text="'in ' + group.group_chat_id"></span>
-                                        </div>
-                                    </div>
-                                </label>
-                            </template>
-                        </div>
-                    </template>
-
-                    <div x-show="filteredGroups.length === 0 && searchQuery" class="py-4 text-center text-sm text-gray-400">
-                        No matches for "<span x-text="searchQuery"></span>"
+                {{-- Button text customization --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div x-show="showPayBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Pay Button Text</label>
+                        <input type="text" name="payment_config[pay_button_text]" x-model="payBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showSupportBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Button Text</label>
+                        <input type="text" name="payment_config[support_button_text]" x-model="supportBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Details Button Text</label>
+                        <input type="text" name="payment_config[details_button_text]" x-model="detailsBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showCallBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Call Button Text</label>
+                        <input type="text" name="payment_config[call_button_text]" x-model="callBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showEmailBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Email Button Text</label>
+                        <input type="text" name="payment_config[email_button_text]" x-model="emailBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showTelegramBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Telegram Button Text</label>
+                        <input type="text" name="payment_config[telegram_button_text]" x-model="telegramBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
                     </div>
                 </div>
 
-                <div x-show="selectedIds.length > 0" class="mt-2 text-xs text-blue-600 dark:text-blue-400 font-medium">
-                    <span x-text="selectedIds.length"></span> target(s) selected
+                {{-- Payment amount --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Amount</label>
+                        <div class="flex">
+                            <select name="payment_config[payment_currency]"
+                                    class="rounded-l-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm w-20 focus:ring-amber-500 focus:border-amber-500">
+                                @foreach(['USD', 'KHR', 'THB'] as $cur)
+                                    <option value="{{ $cur }}">{{ $cur }}</option>
+                                @endforeach
+                            </select>
+                            <input type="number" name="payment_config[payment_amount]" step="0.01"
+                                   class="flex-1 text-sm rounded-r-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 border-l-0">
+                        </div>
+                    </div>
                 </div>
-                @error('target_group_ids')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
-            </div>
 
-            {{-- Schedule Date & Time --}}
-            <div>
-                <label for="scheduled_at" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Schedule Date & Time</label>
-                <input type="datetime-local" name="scheduled_at" id="scheduled_at"
-                    value="{{ old('scheduled_at') }}" required min="{{ now()->format('Y-m-d\TH:i') }}"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
-                @error('scheduled_at')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
-            </div>
+                {{-- Payment methods --}}
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Methods</label>
+                    <textarea name="payment_config[payment_methods]" rows="3" placeholder="🏦 Bank Transfer: XXXX-XXXX-XXXX&#10;💳 ABA: XXXX XXXX&#10;🏧 Wing: XXX-XXX-XXXX"
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+                </div>
 
-            {{-- Actions --}}
-            <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200/60 dark:border-gray-700/40">
-                <a href="{{ route('scheduled.index') }}" class="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700">Cancel</a>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium text-sm shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
-                    <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Schedule Message
+                {{-- Payment instructions --}}
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Instructions</label>
+                    <textarea name="payment_config[payment_instructions]" rows="2" placeholder="After payment, please send your receipt/screenshot here."
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+                </div>
+
+                {{-- Support contacts --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Telegram</label>
+                        <input type="text" name="payment_config[support_telegram]" placeholder="@username"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Email</label>
+                        <input type="email" name="payment_config[support_email]" placeholder="support@example.com"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Phone</label>
+                        <input type="text" name="payment_config[support_phone]" placeholder="+855 12 345 678"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Scheduling --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">⏰ Scheduling</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Expiry Date</label>
+                    <input type="date" name="expires_at" x-model="expiresAt"
+                           :disabled="isTrial || planMonths > 0"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"
+                           :class="(isTrial || planMonths > 0) ? 'opacity-50 cursor-not-allowed' : ''">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1" x-show="!isTrial && !planMonths">Leave empty for no expiry</p>
+                    <p class="text-xs text-blue-500 dark:text-blue-400 mt-1" x-show="isTrial">Auto-set: 7 days from now</p>
+                    <p class="text-xs text-amber-500 dark:text-amber-400 mt-1" x-show="planMonths > 0 && !isTrial">Auto-calculated from duration</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Remind Days Before Expiry</label>
+                    <input type="text" name="remind_days_before" placeholder="e.g. 30,14,7,3,1"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Comma-separated days before expiry</p>
+                </div>
+            </div>
+            <label class="flex items-center space-x-3">
+                <input type="hidden" name="send_on_expiry" value="0">
+                <input type="checkbox" name="send_on_expiry" value="1" checked
+                       class="rounded border-gray-300 dark:border-gray-600 text-amber-500 focus:ring-amber-500">
+                <span class="text-sm text-gray-700 dark:text-gray-300">Also send on expiry day</span>
+            </label>
+        </div>
+
+        {{-- Notes --}}
+        <div class="glass-card p-6">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes (internal)</label>
+            <textarea name="notes" rows="2" placeholder="Optional internal notes..."
+                      class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+        </div>
+
+        {{-- Actions --}}
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <label class="flex items-center space-x-3 glass-card px-4 py-3">
+                <input type="checkbox" name="is_instant" value="1"
+                       class="rounded border-gray-300 dark:border-gray-600 text-red-500 focus:ring-red-500">
+                <span class="text-sm font-medium text-gray-700 dark:text-gray-300">⚡ Send instantly after creating</span>
+            </label>
+            <div class="flex space-x-3">
+                <a href="{{ route('reminder-bot.reminders.index') }}" class="px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Cancel</a>
+                <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-600 hover:to-green-600 rounded-xl shadow-lg shadow-emerald-500/30 transition-all">
+                    Create Reminder
                 </button>
             </div>
-        </form>
-    </div>
+        </div>
+    </form>
 </div>
+@endsection
 
+@php
+    $usersJson = $detectedUsers->map(function ($u) {
+        return [
+            'chat_id' => $u->chat_id,
+            'username' => $u->username,
+            'first_name' => $u->first_name,
+            'last_name' => $u->last_name,
+            'display_name' => $u->display_name,
+            'profile_photo_url' => $u->profile_photo_full_url,
+            'initials' => $u->initials,
+            'last_seen_at' => $u->last_seen_at?->diffForHumans(),
+        ];
+    })->values();
+@endphp
+
+@push('scripts')
 <script>
-function scheduledForm() {
+function reminderForm() {
     return {
-        messageType: '{{ old("message_type", "text") }}',
-        messageTypes: [
-            { value: 'text', label: 'Text', icon: '💬' },
-            { value: 'photo', label: 'Photo', icon: '📷' },
-            { value: 'video', label: 'Video', icon: '🎥' },
-            { value: 'document', label: 'File', icon: '📄' },
-            { value: 'audio', label: 'Audio', icon: '🎵' },
-            { value: 'animation', label: 'GIF', icon: '🎞️' },
-        ],
-        allGroups: [],
-        selectedIds: [],
-        searchQuery: '',
-        dragging: false,
-        filePreview: null,
-        fileName: '',
-        fileSize: '',
+        selectedBotId: '{{ $selectedBotId ?? '' }}',
+        selectedGroupId: '',
+        groups: @json($groups ?? []),
+        users: @json($usersJson),
+        userSearch: '',
+        loadingUsers: false,
+        selectedUserId: '',
+        selectedUsername: '',
+        selectedPhotoUrl: '',
+        customerName: '',
+        reminderType: 'subscription',
+        reminderSource: 'manual',
+        isTrial: false,
+        planMonths: 0,
+        planPrice: '',
+        autoRenew: false,
+        expiresAt: '',
+        showPayConfig: false,
 
-        get filteredGroups() {
-            if (!this.searchQuery) return this.allGroups;
-            const q = this.searchQuery.toLowerCase();
-            return this.allGroups.filter(g =>
-                (g.group_name || '').toLowerCase().includes(q)
-                || (g.topic_name || '').toLowerCase().includes(q)
-                || (g.department || '').toLowerCase().includes(q)
-                || (g.group_chat_id || '').includes(q)
-            );
-        },
-        get acceptTypes() {
-            return { photo: 'image/*', video: 'video/*', audio: 'audio/*', animation: 'image/gif,video/mp4', document: '*/*' }[this.messageType] || '*/*';
-        },
-        get acceptHint() {
-            return { photo: 'JPG, PNG, WebP (max 10MB)', video: 'MP4, MOV (max 50MB)', audio: 'MP3, OGG (max 50MB)', animation: 'GIF, MP4 (max 50MB)', document: 'Any file (max 50MB)' }[this.messageType] || '';
+        // Button defaults
+        showPayBtn: true,
+        showSupportBtn: false,
+        showDetailsBtn: false,
+        showCallBtn: false,
+        showEmailBtn: false,
+        showTelegramBtn: false,
+        payBtnText: '💳 Pay Now',
+        supportBtnText: '📞 Contact Support',
+        detailsBtnText: '📋 View Details',
+        callBtnText: '📱 Call Us',
+        emailBtnText: '📧 Send Email',
+        telegramBtnText: '✈️ Telegram',
+
+        async loadGroups() {
+            if (!this.selectedBotId) { this.groups = []; return; }
+            try {
+                const res = await fetch(`/reminder-bot/api/groups?bot_id=${this.selectedBotId}`);
+                this.groups = await res.json();
+                this.selectedGroupId = '';
+            } catch (e) { console.warn(e); }
         },
 
-        isSelected(id) { return this.selectedIds.includes(id); },
-        toggleSelection(id) {
-            if (this.isSelected(id)) { this.selectedIds = this.selectedIds.filter(i => i !== id); }
-            else { this.selectedIds.push(id); }
+        async loadUsers() {
+            if (!this.selectedBotId) { this.users = []; return; }
+            this.loadingUsers = true;
+            try {
+                const res = await fetch(`/reminder-bot/api/users?bot_id=${this.selectedBotId}`);
+                this.users = await res.json();
+            } catch (e) { console.warn(e); }
+            this.loadingUsers = false;
         },
-        isImageType() { return this.messageType === 'photo' || this.messageType === 'animation'; },
-        isVideoType() { return this.messageType === 'video'; },
-        handleFile(event) {
-            const file = event.target.files[0];
-            if (file) this.processFile(file);
+
+        async searchUsers() {
+            if (!this.selectedBotId) return;
+            this.loadingUsers = true;
+            try {
+                const res = await fetch(`/reminder-bot/api/users?bot_id=${this.selectedBotId}&search=${encodeURIComponent(this.userSearch)}`);
+                this.users = await res.json();
+            } catch (e) { console.warn(e); }
+            this.loadingUsers = false;
         },
-        handleDrop(event) {
-            const file = event.dataTransfer.files[0];
-            if (file) {
-                this.processFile(file);
-                this.$refs.fileInput.files = event.dataTransfer.files;
+
+        selectUser(u) {
+            this.selectedUserId = u.chat_id;
+            this.selectedUsername = u.username || '';
+            this.selectedPhotoUrl = u.profile_photo_url || '';
+            this.customerName = u.display_name;
+        },
+
+        calculateExpiry() {
+            if (this.isTrial) {
+                const d = new Date();
+                d.setDate(d.getDate() + 7);
+                return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
             }
-        },
-        processFile(file) {
-            if (file.size > 50 * 1024 * 1024) { alert('File too large. Max 50MB.'); return; }
-            this.fileName = file.name;
-            this.fileSize = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : (file.size / 1024).toFixed(1) + ' KB';
-            if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = (e) => { this.filePreview = e.target.result; };
-                reader.readAsDataURL(file);
-            } else {
-                this.filePreview = 'file';
+            if (this.planMonths > 0) {
+                const d = new Date();
+                d.setMonth(d.getMonth() + this.planMonths);
+                return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
             }
-        },
-        clearFile() {
-            this.filePreview = null; this.fileName = ''; this.fileSize = '';
-            this.$refs.fileInput.value = '';
-        },
-        async loadGroups(botId) {
-            if (!botId) { this.allGroups = []; return; }
-            const response = await fetch(`/keywords/get-groups?bot_id=${botId}`);
-            this.allGroups = await response.json();
+            return 'N/A';
         }
     }
 }
 </script>
-@endsection
+@endpush

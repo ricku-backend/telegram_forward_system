@@ -22,7 +22,7 @@ class ReminderBotService
 
         $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/setWebhook", [
             'url' => $url,
-            'allowed_updates' => ['message', 'edited_message', 'my_chat_member', 'chat_member'],
+            'allowed_updates' => ['message', 'edited_message', 'my_chat_member', 'chat_member', 'callback_query'],
         ]);
 
         if ($response->successful() && ($response->json('ok') ?? false)) {
@@ -54,6 +54,12 @@ class ReminderBotService
             // Handle bot added/removed from group
             if (isset($data['my_chat_member'])) {
                 $this->handleMyChatMember($data['my_chat_member'], $bot);
+                return;
+            }
+
+            // Handle callback queries (button clicks like Pay Now)
+            if (isset($data['callback_query'])) {
+                $this->handleCallbackQuery($data['callback_query'], $bot);
                 return;
             }
 
@@ -91,7 +97,158 @@ class ReminderBotService
     }
 
     /**
-     * Send a reminder message to a group, mentioning the user.
+     * Handle callback query (inline button press).
+     */
+    protected function handleCallbackQuery(array $callback, ReminderBot $bot): void
+    {
+        $data = $callback['data'] ?? '';
+        $callbackId = $callback['id'] ?? '';
+        $from = $callback['from'] ?? [];
+        $userId = (string) ($from['id'] ?? '');
+        $username = $from['username'] ?? null;
+
+        // pay_{reminder_id}
+        if (preg_match('/^pay_(\d+)$/', $data, $matches)) {
+            $reminderId = (int) $matches[1];
+            $reminder = Reminder::find($reminderId);
+
+            if ($reminder && $reminder->reminder_bot_id === $bot->id) {
+                // Send payment info to the group
+                $this->sendPaymentInfo($reminder);
+
+                // Mark payment as pending
+                $reminder->update(['payment_status' => 'pending']);
+
+                // Send confirmation callback
+                $confirmMsg = "✅ *Payment Confirmation Received*\n\n";
+                $confirmMsg .= "👤 @{$username} has confirmed payment for:\n";
+                $confirmMsg .= "📌 *{$reminder->subject}*\n\n";
+                $confirmMsg .= "⏳ _Please wait while our team verifies your payment._\n";
+                $confirmMsg .= "_You will be notified once your subscription is renewed._\n\n";
+                $confirmMsg .= "📎 Reference: REM-{$reminder->id}";
+
+                $params = [
+                    'chat_id' => $reminder->target_group_chat_id,
+                    'text' => $confirmMsg,
+                    'parse_mode' => 'Markdown',
+                ];
+                if ($reminder->target_thread_id) {
+                    $params['message_thread_id'] = (int) $reminder->target_thread_id;
+                }
+
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+
+                ReminderLog::create([
+                    'reminder_id' => $reminder->id,
+                    'reminder_bot_id' => $bot->id,
+                    'action' => 'payment_clicked',
+                    'target_chat_id' => $reminder->target_group_chat_id,
+                    'target_thread_id' => $reminder->target_thread_id,
+                    'customer_name' => $reminder->customer_name,
+                    'telegram_username' => $username,
+                    'message_sent' => "Pay Now clicked by @{$username}",
+                    'triggered_by' => 'callback',
+                ]);
+            }
+
+            // Answer callback to remove loading spinner
+            Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                'callback_query_id' => $callbackId,
+                'text' => '💳 Payment info sent!',
+            ]);
+        }
+
+        // details_{reminder_id}
+        if (preg_match('/^details_(\d+)$/', $data, $matches)) {
+            $reminderId = (int) $matches[1];
+            $reminder = Reminder::find($reminderId);
+
+            if ($reminder && $reminder->reminder_bot_id === $bot->id) {
+                $pc = $reminder->payment_settings;
+                $currency = $pc['payment_currency'] ?? 'USD';
+
+                $details = "📋 *Subscription Details*\n\n";
+                $details .= "👤 Customer: " . ($reminder->telegram_username ? "@{$reminder->telegram_username}" : $reminder->customer_name) . "\n";
+                $details .= "📌 Subject: *{$reminder->subject}*\n";
+                $details .= "📝 Type: {$reminder->type_label}\n";
+
+                if ($reminder->plan_months) {
+                    $details .= "📅 Duration: *{$reminder->plan_months} month(s)*\n";
+                }
+                if ($reminder->plan_price) {
+                    $details .= "💰 Price: *{$currency} " . number_format((float)$reminder->plan_price, 2) . "*\n";
+                }
+                if ($reminder->expires_at) {
+                    $details .= "📅 Expires: *{$reminder->expires_at->format('M d, Y')}*\n";
+                    $daysLeft = $reminder->days_until_expiry;
+                    if ($daysLeft !== null) {
+                        $details .= $daysLeft > 0
+                            ? "⏰ Days Left: *{$daysLeft}*\n"
+                            : "❌ Expired *" . abs($daysLeft) . " day(s) ago*\n";
+                    }
+                }
+                if ($reminder->is_trial) {
+                    $details .= "\n🆓 *Trial Plan* — 7 days free";
+                }
+                if ($reminder->auto_renew) {
+                    $details .= "\n🔄 Auto-renew: *Enabled*";
+                }
+
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackId,
+                    'text' => 'Loading details...',
+                ]);
+
+                $params = [
+                    'chat_id' => $reminder->target_group_chat_id,
+                    'text' => $details,
+                    'parse_mode' => 'Markdown',
+                ];
+                if ($reminder->target_thread_id) {
+                    $params['message_thread_id'] = (int) $reminder->target_thread_id;
+                }
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            }
+        }
+
+        // support_{reminder_id}
+        if (preg_match('/^support_(\d+)$/', $data, $matches)) {
+            $reminderId = (int) $matches[1];
+            $reminder = Reminder::find($reminderId);
+
+            if ($reminder) {
+                $pc = $reminder->payment_settings;
+                $supportMsg = "📞 *Contact Support*\n\n";
+                if (!empty($pc['support_telegram'])) {
+                    $supportMsg .= "✈️ Telegram: @" . ltrim($pc['support_telegram'], '@') . "\n";
+                }
+                if (!empty($pc['support_email'])) {
+                    $supportMsg .= "📧 Email: {$pc['support_email']}\n";
+                }
+                if (!empty($pc['support_phone'])) {
+                    $supportMsg .= "📱 Phone: {$pc['support_phone']}\n";
+                }
+
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackId,
+                    'text' => 'Support info sent!',
+                ]);
+
+                $params = [
+                    'chat_id' => $reminder->target_group_chat_id,
+                    'text' => $supportMsg,
+                    'parse_mode' => 'Markdown',
+                ];
+                if ($reminder->target_thread_id) {
+                    $params['message_thread_id'] = (int) $reminder->target_thread_id;
+                }
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            }
+        }
+    }
+
+    /**
+     * Send a reminder message to a group with inline keyboard buttons.
      */
     public function sendReminder(Reminder $reminder, string $triggeredBy = 'system', ?int $userId = null): array
     {
@@ -110,6 +267,12 @@ class ReminderBotService
 
         if ($reminder->target_thread_id) {
             $params['message_thread_id'] = (int) $reminder->target_thread_id;
+        }
+
+        // Add inline keyboard buttons
+        $keyboard = $reminder->buildInlineKeyboard();
+        if ($keyboard) {
+            $params['reply_markup'] = json_encode($keyboard);
         }
 
         try {
@@ -134,7 +297,6 @@ class ReminderBotService
             if ($ok) {
                 $reminder->update(['last_sent_at' => now()]);
 
-                // Track which day was sent
                 if ($reminder->expires_at) {
                     $daysLeft = $reminder->days_until_expiry;
                     $daysSent = $reminder->days_sent ?? [];
@@ -166,6 +328,141 @@ class ReminderBotService
     }
 
     /**
+     * Send payment info with inline buttons.
+     */
+    public function sendPaymentInfo(Reminder $reminder): array
+    {
+        $bot = $reminder->reminderBot;
+        if (!$bot || !$bot->is_active) {
+            return ['success' => false, 'message' => 'Bot is inactive or missing'];
+        }
+
+        $text = $reminder->buildPaymentMessage();
+
+        $params = [
+            'chat_id' => $reminder->target_group_chat_id,
+            'text' => $text,
+            'parse_mode' => 'Markdown',
+        ];
+
+        if ($reminder->target_thread_id) {
+            $params['message_thread_id'] = (int) $reminder->target_thread_id;
+        }
+
+        $keyboard = $reminder->buildInlineKeyboard();
+        if ($keyboard) {
+            $params['reply_markup'] = json_encode($keyboard);
+        }
+
+        try {
+            $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            $ok = $response->successful() && ($response->json('ok') ?? false);
+
+            ReminderLog::create([
+                'reminder_id' => $reminder->id,
+                'reminder_bot_id' => $bot->id,
+                'action' => $ok ? 'payment_info_sent' : 'send_failed',
+                'target_chat_id' => $reminder->target_group_chat_id,
+                'target_thread_id' => $reminder->target_thread_id,
+                'customer_name' => $reminder->customer_name,
+                'telegram_username' => $reminder->telegram_username,
+                'message_sent' => $text,
+                'error_message' => $ok ? null : ($response->json('description') ?? 'Unknown'),
+                'triggered_by' => 'manual',
+            ]);
+
+            return ['success' => $ok, 'message' => $ok ? 'Payment info sent' : ($response->json('description') ?? 'Failed')];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send renewal confirmation to group.
+     */
+    public function sendRenewalConfirmation(Reminder $reminder): array
+    {
+        $bot = $reminder->reminderBot;
+        if (!$bot || !$bot->is_active) {
+            return ['success' => false, 'message' => 'Bot is inactive'];
+        }
+
+        $mention = $reminder->telegram_username
+            ? '@' . $reminder->telegram_username
+            : $reminder->customer_name;
+
+        $months = (int) ($reminder->plan_months ?? 1);
+
+        $msg = "✅ *Subscription Renewed!*\n\n";
+        $msg .= "👤 Customer: {$mention}\n";
+        $msg .= "📌 Subject: *{$reminder->subject}*\n";
+        $msg .= "📅 Renewed for: *{$months} month(s)*\n";
+        $msg .= "📅 New Expiry: *{$reminder->expires_at->format('M d, Y')}*\n\n";
+        $msg .= "🎉 _Thank you for your continued subscription!_";
+
+        $params = [
+            'chat_id' => $reminder->target_group_chat_id,
+            'text' => $msg,
+            'parse_mode' => 'Markdown',
+        ];
+
+        if ($reminder->target_thread_id) {
+            $params['message_thread_id'] = (int) $reminder->target_thread_id;
+        }
+
+        try {
+            $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            return ['success' => $response->successful() && ($response->json('ok') ?? false), 'message' => 'Renewal confirmation sent'];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send trial started notification to group.
+     */
+    public function sendTrialNotification(Reminder $reminder): array
+    {
+        $bot = $reminder->reminderBot;
+        if (!$bot || !$bot->is_active) {
+            return ['success' => false, 'message' => 'Bot is inactive'];
+        }
+
+        $mention = $reminder->telegram_username
+            ? '@' . $reminder->telegram_username
+            : $reminder->customer_name;
+
+        $msg = "🆓 *Free Trial Started!*\n\n";
+        $msg .= "👤 Customer: {$mention}\n";
+        $msg .= "📌 Subject: *{$reminder->subject}*\n";
+        $msg .= "📅 Trial Ends: *{$reminder->trial_ends_at->format('M d, Y')}*\n";
+        $msg .= "⏰ Duration: *7 days*\n\n";
+        $msg .= "💡 _Your trial will expire in 7 days. Subscribe to continue using our services!_";
+
+        $params = [
+            'chat_id' => $reminder->target_group_chat_id,
+            'text' => $msg,
+            'parse_mode' => 'Markdown',
+        ];
+
+        if ($reminder->target_thread_id) {
+            $params['message_thread_id'] = (int) $reminder->target_thread_id;
+        }
+
+        $keyboard = $reminder->buildInlineKeyboard();
+        if ($keyboard) {
+            $params['reply_markup'] = json_encode($keyboard);
+        }
+
+        try {
+            $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            return ['success' => $response->successful() && ($response->json('ok') ?? false), 'message' => 'Trial notification sent'];
+        } catch (\Exception $e) {
+            return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
      * Send reminder to ALL active reminders for a bot (bulk instant).
      */
     public function sendAllReminders(ReminderBot $bot, ?int $userId = null): array
@@ -177,7 +474,7 @@ class ReminderBotService
         foreach ($reminders as $reminder) {
             $result = $this->sendReminder($reminder, 'instant', $userId);
             $result['success'] ? $sent++ : $failed++;
-            usleep(100000); // 100ms between messages to avoid rate limit
+            usleep(100000);
         }
 
         return ['sent' => $sent, 'failed' => $failed, 'total' => $reminders->count()];
@@ -251,7 +548,6 @@ class ReminderBotService
             ]
         );
 
-        // Auto-create group entry
         $existing = ReminderGroup::where('reminder_bot_id', $bot->id)
             ->where('group_chat_id', $chatId)
             ->whereNull('message_thread_id')
@@ -272,7 +568,6 @@ class ReminderBotService
             $existing->update(['last_activity_at' => now(), 'is_forum' => $isForum]);
         }
 
-        // Handle topics
         if ($isTopicMessage && $threadId) {
             $topics = $detectedChat->topics ?? [];
             $topicName = $forumTopicCreated['name'] ?? null;
@@ -297,7 +592,6 @@ class ReminderBotService
             }
             $detectedChat->update(['topics' => $topics]);
 
-            // Auto-create topic group
             $existingTopic = ReminderGroup::where('reminder_bot_id', $bot->id)
                 ->where('group_chat_id', $chatId)
                 ->where('message_thread_id', (string) $threadId)

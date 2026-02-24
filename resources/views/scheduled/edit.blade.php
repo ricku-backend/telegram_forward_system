@@ -1,298 +1,365 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Scheduled Message')
+@section('title', 'Edit Reminder #' . $reminder->id)
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-6">
-    <div>
-        <a href="{{ route('scheduled.index') }}" class="inline-flex items-center text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+<div class="max-w-3xl mx-auto" x-data="editReminderForm()">
+    <div class="mb-6">
+        <a href="{{ route('reminder-bot.reminders.index') }}" class="inline-flex items-center text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-            Back to Scheduled
+            Back to Reminders
         </a>
     </div>
 
-    <div class="glass-card overflow-hidden">
-        <div class="px-6 sm:px-8 py-5 border-b border-blue-100/50 dark:border-blue-900/30 bg-gradient-to-r from-amber-50/50 to-yellow-50/30 dark:from-amber-900/20 dark:to-yellow-900/10">
-            <div class="flex items-center space-x-3">
-                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50">
-                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                    </svg>
+    <form action="{{ route('reminder-bot.reminders.update', $reminder) }}" method="POST" class="space-y-6">
+        @csrf @method('PUT')
+
+        {{-- Target --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📡 Target</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Group</label>
+                    <select name="reminder_group_id" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        @foreach($groups as $group)
+                            <option value="{{ $group->id }}" {{ $reminder->reminder_group_id == $group->id ? 'selected' : '' }}>
+                                {{ $group->group_name }}{{ $group->topic_name ? ' → '.$group->topic_name : '' }}
+                            </option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
-                    <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Edit Scheduled Message</h3>
-                    <p class="text-sm text-gray-500 dark:text-gray-400">Scheduled for {{ $scheduled->scheduled_at->format('M d, Y H:i') }}</p>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Thread/Topic ID</label>
+                    <input type="text" name="target_thread_id" value="{{ old('target_thread_id', $reminder->target_thread_id) }}"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
                 </div>
             </div>
         </div>
 
-        <form action="{{ route('scheduled.update', $scheduled) }}" method="POST" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-6"
-              x-data="scheduledEditForm({{ $scheduled->telegram_bot_id }}, {{ json_encode($scheduled->target_group_ids ?? []) }}, '{{ $scheduled->message_type }}')">
-            @csrf
-            @method('PUT')
-
-            {{-- Bot Selection --}}
+        {{-- Customer --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">👤 Customer</h3>
             <div>
-                <label for="telegram_bot_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Bot</label>
-                <select id="telegram_bot_id" name="telegram_bot_id" required @change="loadGroups($event.target.value)"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
-                    @foreach($bots as $bot)
-                    <option value="{{ $bot->id }}" {{ $scheduled->telegram_bot_id == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            {{-- Message Type --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Message Type</label>
-                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    <template x-for="type in messageTypes" :key="type.value">
-                        <label class="relative cursor-pointer">
-                            <input type="radio" name="message_type" :value="type.value" x-model="messageType" class="sr-only peer">
-                            <div class="flex flex-col items-center p-3 rounded-xl ring-1 ring-gray-200/60 dark:ring-gray-700/40 transition-all
-                                        peer-checked:ring-2 peer-checked:ring-blue-500 peer-checked:bg-blue-50 dark:peer-checked:bg-blue-900/30
-                                        hover:bg-gray-50 dark:hover:bg-gray-800/50">
-                                <span class="text-xl" x-text="type.icon"></span>
-                                <span class="text-xs font-medium text-gray-600 dark:text-gray-400 mt-1" x-text="type.label"></span>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Search User</label>
+                <div class="relative">
+                    <input type="text" x-model="userSearch" @input.debounce.300ms="searchUsers()" placeholder="Search by username..."
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 pl-10">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+                <div class="mt-2 max-h-48 overflow-y-auto space-y-1 rounded-xl border border-gray-200 dark:border-gray-700 p-2" x-show="users.length > 0">
+                    <template x-for="u in users" :key="u.chat_id">
+                        <button type="button" @click="selectUser(u)"
+                                class="w-full flex items-center space-x-3 p-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition cursor-pointer text-left"
+                                :class="selectedUserId === u.chat_id ? 'bg-amber-100 dark:bg-amber-500/15 ring-1 ring-amber-300' : ''">
+                            <template x-if="u.profile_photo_url">
+                                <img :src="u.profile_photo_url" class="w-7 h-7 rounded-full object-cover flex-shrink-0">
+                            </template>
+                            <template x-if="!u.profile_photo_url">
+                                <div class="w-7 h-7 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0" x-text="u.initials"></div>
+                            </template>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white truncate" x-text="u.display_name"></p>
+                                <p class="text-xs text-gray-500 truncate" x-text="u.username ? '@' + u.username : 'ID: ' + u.chat_id"></p>
                             </div>
-                        </label>
+                        </button>
                     </template>
                 </div>
             </div>
-
-            {{-- Current Media Info --}}
-            @if($scheduled->has_media)
-            <div x-show="messageType !== 'text' && !newFileSelected" class="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                <div class="flex items-center space-x-3">
-                    <span class="text-2xl">{{ $scheduled->type_icon }}</span>
-                    <div class="flex-1 min-w-0">
-                        <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $scheduled->media_file_name ?? 'Media file' }}</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">{{ $scheduled->media_file_size_human }} • {{ $scheduled->media_mime_type }}</p>
-                    </div>
-                    <span class="text-xs text-green-600 dark:text-green-400 font-medium">Current file</span>
-                </div>
-            </div>
-            @endif
-
-            {{-- Media Upload --}}
-            <div x-show="messageType !== 'text'" x-cloak>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    {{ $scheduled->has_media ? 'Replace File (optional)' : 'Upload File' }}
-                </label>
-                <div class="relative"
-                     @dragover.prevent="dragging = true"
-                     @dragleave.prevent="dragging = false"
-                     @drop.prevent="dragging = false; handleDrop($event)">
-
-                    <label :class="dragging ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-900/20' : 'border-gray-300 dark:border-gray-600 hover:border-blue-400'"
-                           class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-2xl cursor-pointer transition-colors">
-
-                        <template x-if="filePreview">
-                            <div class="flex items-center space-x-4 px-4">
-                                <template x-if="isImageType() && filePreview !== 'file'">
-                                    <img :src="filePreview" class="w-16 h-16 rounded-xl object-cover ring-1 ring-gray-200 dark:ring-gray-700">
-                                </template>
-                                <template x-if="!isImageType() || filePreview === 'file'">
-                                    <div class="w-16 h-16 rounded-xl bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center">
-                                        <span class="text-2xl" x-text="messageTypes.find(t => t.value === messageType)?.icon || '📄'"></span>
-                                    </div>
-                                </template>
-                                <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate" x-text="fileName"></p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400" x-text="fileSize"></p>
-                                    <button type="button" @click.prevent="clearFile()" class="text-xs text-red-500 hover:text-red-700 mt-1">Remove</button>
-                                </div>
-                            </div>
-                        </template>
-
-                        <template x-if="!filePreview">
-                            <div class="flex flex-col items-center">
-                                <svg class="w-6 h-6 text-gray-400 dark:text-gray-500 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                                </svg>
-                                <p class="text-sm text-gray-600 dark:text-gray-400"><span class="font-medium text-blue-600 dark:text-blue-400">Click to upload</span> or drag and drop</p>
-                            </div>
-                        </template>
-
-                        <input type="file" name="media_file" class="hidden" @change="handleFile($event)" x-ref="fileInput">
-                    </label>
-                </div>
-                @error('media_file')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
-            </div>
-
-            {{-- Message Content / Caption --}}
+            <input type="hidden" name="telegram_user_id" x-model="selectedUserId">
+            <input type="hidden" name="telegram_username" x-model="selectedUsername">
             <div>
-                <label for="message_content" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
-                    <span x-text="messageType === 'text' ? 'Message' : 'Caption (optional)'"></span>
-                </label>
-                <textarea name="message_content" id="message_content" rows="4"
-                    :required="messageType === 'text'"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 placeholder-gray-400 dark:placeholder-gray-500"
-                    placeholder="Enter your message here...">{{ old('message_content', $scheduled->message_content) }}</textarea>
-                @error('message_content')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Customer Name</label>
+                <input type="text" name="customer_name" x-model="customerName" required
+                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
             </div>
+        </div>
 
-            {{-- Target Groups & Topics --}}
+        {{-- Content --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📝 Content</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
+                    <select name="type" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        @foreach(['subscription' => '📋 Subscription', 'expiry' => '⏰ Expiry', 'payment' => '💰 Payment', 'custom' => '✏️ Custom', 'general' => '📢 General', 'forward_plan' => '🤖 Forward Plan', 'trial' => '🆓 Trial'] as $val => $lbl)
+                            <option value="{{ $val }}" {{ $reminder->type === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Priority</label>
+                    <select name="priority" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        @foreach(['low' => '🔵 Low', 'normal' => '🟢 Normal', 'high' => '🟠 High', 'urgent' => '🔴 Urgent'] as $val => $lbl)
+                            <option value="{{ $val }}" {{ $reminder->priority === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
+                    <select name="status" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        @foreach(['active' => '✅ Active', 'paused' => '⏸️ Paused', 'completed' => '✔️ Completed', 'cancelled' => '❌ Cancelled', 'trial_expired' => '🕐 Trial Expired'] as $val => $lbl)
+                            <option value="{{ $val }}" {{ $reminder->status === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Target Groups & Topics</label>
-
-                <div x-show="allGroups.length > 0" class="mb-3">
-                    <input type="text" x-model="searchQuery" placeholder="Search groups and topics..."
-                        class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
-                </div>
-
-                <div x-show="allGroups.length === 0" class="text-sm text-gray-500 dark:text-gray-400 py-4 text-center border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl">
-                    Loading groups...
-                </div>
-
-                <div x-show="allGroups.length > 0" class="space-y-2 max-h-72 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl p-3">
-                    <template x-for="group in filteredGroups" :key="group.id">
-                        <div>
-                            {{-- Main Group --}}
-                            <template x-if="!group.is_topic">
-                                <label class="flex items-center p-3 rounded-xl cursor-pointer hover:bg-blue-50/50 dark:hover:bg-blue-900/20 ring-1 ring-gray-200/60 dark:ring-gray-700/40 transition-colors"
-                                       :class="isSelected(group.id) ? 'bg-blue-50 dark:bg-blue-900/30 ring-blue-300 dark:ring-blue-600' : ''">
-                                    <input type="checkbox" name="target_group_ids[]" :value="group.id" :checked="isSelected(group.id)" @change="toggleSelection(group.id)"
-                                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500">
-                                    <div class="ml-3 flex-1 min-w-0">
-                                        <div class="flex items-center space-x-2">
-                                            <svg class="w-4 h-4 text-blue-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                                            <span class="text-sm font-medium text-gray-900 dark:text-white" x-text="group.group_name"></span>
-                                            <span x-show="group.is_forum" class="text-xs px-1.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 font-medium">Forum</span>
-                                        </div>
-                                        <span class="text-xs text-gray-400 font-mono" x-text="group.group_chat_id"></span>
-                                        <span x-show="group.department" class="text-xs text-gray-400 ml-2" x-text="'• ' + group.department"></span>
-                                    </div>
-                                </label>
-                            </template>
-
-                            {{-- Topic (child) --}}
-                            <template x-if="group.is_topic">
-                                <label class="flex items-center p-3 pl-6 rounded-xl cursor-pointer hover:bg-purple-50/50 dark:hover:bg-purple-900/20 ring-1 ring-purple-200/40 dark:ring-purple-700/30 ml-4 transition-colors"
-                                       :class="isSelected(group.id) ? 'bg-purple-50 dark:bg-purple-900/30 ring-purple-300 dark:ring-purple-600' : ''">
-                                    <input type="checkbox" name="target_group_ids[]" :value="group.id" :checked="isSelected(group.id)" @change="toggleSelection(group.id)"
-                                        class="h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-purple-600 focus:ring-purple-500">
-                                    <div class="ml-3 flex-1 min-w-0">
-                                        <div class="flex items-center space-x-2">
-                                            <span class="text-sm">🧵</span>
-                                            <span class="text-sm font-medium text-purple-700 dark:text-purple-400" x-text="group.topic_name || group.group_name"></span>
-                                        </div>
-                                        <div class="flex items-center space-x-2 mt-0.5">
-                                            <span class="text-xs text-gray-400 font-mono" x-text="'Thread: ' + group.message_thread_id"></span>
-                                            <span class="text-xs text-gray-400" x-text="'in ' + group.group_chat_id"></span>
-                                        </div>
-                                    </div>
-                                </label>
-                            </template>
-                        </div>
-                    </template>
-
-                    <div x-show="filteredGroups.length === 0 && searchQuery" class="py-4 text-center text-sm text-gray-400">
-                        No matches for "<span x-text="searchQuery"></span>"
-                    </div>
-                </div>
-
-                <div x-show="selectedIds.length > 0" class="mt-2 text-xs text-blue-600 dark:text-blue-400 font-medium">
-                    <span x-text="selectedIds.length"></span> target(s) selected
-                </div>
-                @error('target_group_ids')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject</label>
+                <input type="text" name="subject" value="{{ old('subject', $reminder->subject) }}" required
+                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
             </div>
-
-            {{-- Schedule Date & Time --}}
             <div>
-                <label for="scheduled_at" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Schedule Date & Time</label>
-                <input type="datetime-local" name="scheduled_at" id="scheduled_at"
-                    value="{{ old('scheduled_at', $scheduled->scheduled_at->format('Y-m-d\TH:i')) }}" required min="{{ now()->format('Y-m-d\TH:i') }}"
-                    class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
-                @error('scheduled_at')<p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Message</label>
+                <textarea name="message" rows="4" required
+                          class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ old('message', $reminder->message) }}</textarea>
             </div>
+        </div>
 
-            {{-- Actions --}}
-            <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200/60 dark:border-gray-700/40">
-                <a href="{{ route('scheduled.index') }}" class="px-5 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700">Cancel</a>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium text-sm shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
-                    Update Schedule
+        {{-- Plan / Duration --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📅 Plan / Duration</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Source</label>
+                    <select name="source" class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        @foreach(['manual' => '📝 Manual', 'forward_plan' => '🤖 Forward Plan', 'custom' => '✏️ Custom'] as $val => $lbl)
+                            <option value="{{ $val }}" {{ ($reminder->source ?? 'manual') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration (months)</label>
+                    <input type="number" name="plan_months" value="{{ old('plan_months', $reminder->plan_months) }}" min="1" max="120"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price (USD)</label>
+                    <input type="number" name="plan_price" step="0.01" value="{{ old('plan_price', $reminder->plan_price) }}" min="0"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                </div>
+            </div>
+            <label class="flex items-center space-x-3">
+                <input type="hidden" name="auto_renew" value="0">
+                <input type="checkbox" name="auto_renew" value="1" {{ $reminder->auto_renew ? 'checked' : '' }}
+                       class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
+                <span class="text-sm text-gray-700 dark:text-gray-300">🔄 Auto-renew when payment is confirmed</span>
+            </label>
+        </div>
+
+        {{-- Scheduling --}}
+        <div class="glass-card p-6 space-y-4">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">⏰ Scheduling</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Expiry Date</label>
+                    <input type="date" name="expires_at" value="{{ old('expires_at', $reminder->expires_at?->format('Y-m-d')) }}"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Remind Days Before</label>
+                    <input type="text" name="remind_days_before" value="{{ old('remind_days_before', $reminder->remind_days_before ? implode(',', $reminder->remind_days_before) : '') }}"
+                           placeholder="30,14,7,3,1"
+                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                </div>
+            </div>
+            <label class="flex items-center space-x-3">
+                <input type="hidden" name="send_on_expiry" value="0">
+                <input type="checkbox" name="send_on_expiry" value="1" {{ $reminder->send_on_expiry ? 'checked' : '' }}
+                       class="rounded border-gray-300 dark:border-gray-600 text-amber-500 focus:ring-amber-500">
+                <span class="text-sm text-gray-700 dark:text-gray-300">Also send on expiry day</span>
+            </label>
+        </div>
+
+        {{-- Telegram Buttons & Payment Config --}}
+        @php $pc = $reminder->payment_settings; @endphp
+        <div class="glass-card p-6 space-y-4" x-data="{ showPayConfig: {{ ($reminder->payment_config ? 'true' : 'false') }} }">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">💳 Telegram Buttons & Payment</h3>
+                <button type="button" @click="showPayConfig = !showPayConfig"
+                        class="text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium">
+                    <span x-text="showPayConfig ? '▼ Hide Settings' : '▶ Customize Buttons'"></span>
                 </button>
             </div>
-        </form>
-    </div>
+
+            {{-- Preview --}}
+            <div class="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">📱 Preview in Telegram:</p>
+                <div class="bg-[#1b2836] rounded-lg p-3 text-white text-sm space-y-1 max-w-xs">
+                    <p>⚠️ <b>Reminder for @{{ $reminder->telegram_username ?? 'user' }}</b></p>
+                    <p>📌 <b>{{ Str::limit($reminder->subject, 25) }}</b></p>
+                    <p class="text-gray-300 text-xs">{{ Str::limit($reminder->message, 40) }}</p>
+                    <div class="flex gap-1 mt-2">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showPayBtn" x-text="payBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showSupportBtn" x-text="supportBtnText"></span>
+                    </div>
+                    <div class="flex gap-1" x-show="showCallBtn || showEmailBtn || showTelegramBtn">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showCallBtn" x-text="callBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showEmailBtn" x-text="emailBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showTelegramBtn" x-text="telegramBtnText"></span>
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <span class="block text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-text="detailsBtnText"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="showPayConfig" x-cloak x-transition class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+                {{-- Button toggles --}}
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    @foreach([
+                        ['show_pay_button', 'showPayBtn', 'text-amber-500', '💳 Pay Now'],
+                        ['show_support_button', 'showSupportBtn', 'text-blue-500', '📞 Support'],
+                        ['show_details_button', 'showDetailsBtn', 'text-emerald-500', '📋 Details'],
+                        ['show_call_button', 'showCallBtn', 'text-purple-500', '📱 Call'],
+                        ['show_email_button', 'showEmailBtn', 'text-pink-500', '📧 Email'],
+                        ['show_telegram_button', 'showTelegramBtn', 'text-cyan-500', '✈️ Telegram'],
+                    ] as [$key, $model, $color, $label])
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[{{ $key }}]" value="0">
+                        <input type="checkbox" name="payment_config[{{ $key }}]" value="1" {{ $pc[$key] ?? false ? 'checked' : '' }} x-model="{{ $model }}"
+                               class="rounded border-gray-300 dark:border-gray-600 {{ $color }} focus:ring-amber-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ $label }}</span>
+                    </label>
+                    @endforeach
+                </div>
+
+                {{-- Button text customization --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    @foreach([
+                        ['pay_button_text', 'showPayBtn', 'payBtnText', 'Pay Button Text'],
+                        ['support_button_text', 'showSupportBtn', 'supportBtnText', 'Support Button Text'],
+                        ['details_button_text', 'showDetailsBtn', 'detailsBtnText', 'Details Button Text'],
+                        ['call_button_text', 'showCallBtn', 'callBtnText', 'Call Button Text'],
+                        ['email_button_text', 'showEmailBtn', 'emailBtnText', 'Email Button Text'],
+                        ['telegram_button_text', 'showTelegramBtn', 'telegramBtnText', 'Telegram Button Text'],
+                    ] as [$key, $showModel, $textModel, $label])
+                    <div x-show="{{ $showModel }}">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">{{ $label }}</label>
+                        <input type="text" name="payment_config[{{ $key }}]" x-model="{{ $textModel }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    @endforeach
+                </div>
+
+                {{-- Payment amount --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Amount</label>
+                        <div class="flex">
+                            <select name="payment_config[payment_currency]"
+                                    class="rounded-l-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm w-20 focus:ring-amber-500 focus:border-amber-500">
+                                @foreach(['USD', 'KHR', 'THB'] as $cur)
+                                    <option value="{{ $cur }}" {{ ($pc['payment_currency'] ?? 'USD') === $cur ? 'selected' : '' }}>{{ $cur }}</option>
+                                @endforeach
+                            </select>
+                            <input type="number" name="payment_config[payment_amount]" step="0.01" value="{{ $pc['payment_amount'] ?? '' }}"
+                                   class="flex-1 text-sm rounded-r-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 border-l-0">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Methods</label>
+                    <textarea name="payment_config[payment_methods]" rows="3"
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ $pc['payment_methods'] ?? '' }}</textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Instructions</label>
+                    <textarea name="payment_config[payment_instructions]" rows="2"
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ $pc['payment_instructions'] ?? '' }}</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Telegram</label>
+                        <input type="text" name="payment_config[support_telegram]" value="{{ $pc['support_telegram'] ?? '' }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Email</label>
+                        <input type="email" name="payment_config[support_email]" value="{{ $pc['support_email'] ?? '' }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Phone</label>
+                        <input type="text" name="payment_config[support_phone]" value="{{ $pc['support_phone'] ?? '' }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Notes --}}
+        <div class="glass-card p-6">
+            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+            <textarea name="notes" rows="2"
+                      class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ old('notes', $reminder->notes) }}</textarea>
+        </div>
+
+        <div class="flex justify-end space-x-3">
+            <a href="{{ route('reminder-bot.reminders.index') }}" class="px-5 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Cancel</a>
+            <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 rounded-xl shadow-lg shadow-amber-500/30 transition-all">
+                Save Changes
+            </button>
+        </div>
+    </form>
 </div>
+@endsection
 
+@php
+    $pc = $reminder->payment_settings;
+    $usersJson = $detectedUsers->map(function ($u) {
+        return [
+            'chat_id' => $u->chat_id,
+            'username' => $u->username,
+            'first_name' => $u->first_name,
+            'last_name' => $u->last_name,
+            'display_name' => $u->display_name,
+            'profile_photo_url' => $u->profile_photo_full_url,
+            'initials' => $u->initials,
+            'last_seen_at' => $u->last_seen_at?->diffForHumans(),
+        ];
+    })->values();
+@endphp
+
+@push('scripts')
 <script>
-function scheduledEditForm(botId, selectedGroupIds, currentType) {
+function editReminderForm() {
     return {
-        messageType: currentType || 'text',
-        messageTypes: [
-            { value: 'text', label: 'Text', icon: '💬' },
-            { value: 'photo', label: 'Photo', icon: '📷' },
-            { value: 'video', label: 'Video', icon: '🎥' },
-            { value: 'document', label: 'File', icon: '📄' },
-            { value: 'audio', label: 'Audio', icon: '🎵' },
-            { value: 'animation', label: 'GIF', icon: '🎞️' },
-        ],
-        allGroups: [],
-        selectedIds: selectedGroupIds.map(id => parseInt(id)),
-        searchQuery: '',
-        dragging: false,
-        filePreview: null,
-        fileName: '',
-        fileSize: '',
-        newFileSelected: false,
+        selectedUserId: '{{ $reminder->telegram_user_id }}',
+        selectedUsername: '{{ $reminder->telegram_username }}',
+        customerName: '{{ addslashes($reminder->customer_name) }}',
+        userSearch: '',
+        users: @json($usersJson),
 
-        get filteredGroups() {
-            if (!this.searchQuery) return this.allGroups;
-            const q = this.searchQuery.toLowerCase();
-            return this.allGroups.filter(g =>
-                (g.group_name || '').toLowerCase().includes(q)
-                || (g.topic_name || '').toLowerCase().includes(q)
-                || (g.department || '').toLowerCase().includes(q)
-                || (g.group_chat_id || '').includes(q)
-            );
+        // Button config from DB — all 6 button types
+        showPayBtn: {{ ($pc['show_pay_button'] ?? false) ? 'true' : 'false' }},
+        showSupportBtn: {{ ($pc['show_support_button'] ?? false) ? 'true' : 'false' }},
+        showDetailsBtn: {{ ($pc['show_details_button'] ?? false) ? 'true' : 'false' }},
+        showCallBtn: {{ ($pc['show_call_button'] ?? false) ? 'true' : 'false' }},
+        showEmailBtn: {{ ($pc['show_email_button'] ?? false) ? 'true' : 'false' }},
+        showTelegramBtn: {{ ($pc['show_telegram_button'] ?? false) ? 'true' : 'false' }},
+        payBtnText: '{{ addslashes($pc['pay_button_text'] ?? '💳 Pay Now') }}',
+        supportBtnText: '{{ addslashes($pc['support_button_text'] ?? '📞 Contact Support') }}',
+        detailsBtnText: '{{ addslashes($pc['details_button_text'] ?? '📋 View Details') }}',
+        callBtnText: '{{ addslashes($pc['call_button_text'] ?? '📱 Call Us') }}',
+        emailBtnText: '{{ addslashes($pc['email_button_text'] ?? '📧 Send Email') }}',
+        telegramBtnText: '{{ addslashes($pc['telegram_button_text'] ?? '✈️ Telegram') }}',
+
+        async searchUsers() {
+            try {
+                const res = await fetch(`/reminder-bot/api/users?bot_id={{ $reminder->reminder_bot_id }}&search=${encodeURIComponent(this.userSearch)}`);
+                this.users = await res.json();
+            } catch (e) { console.warn(e); }
         },
-        isSelected(id) { return this.selectedIds.includes(parseInt(id)); },
-        toggleSelection(id) {
-            id = parseInt(id);
-            if (this.isSelected(id)) { this.selectedIds = this.selectedIds.filter(i => i !== id); }
-            else { this.selectedIds.push(id); }
-        },
-        isImageType() { return this.messageType === 'photo' || this.messageType === 'animation'; },
-        isVideoType() { return this.messageType === 'video'; },
-        handleFile(event) {
-            const file = event.target.files[0];
-            if (file) this.processFile(file);
-        },
-        handleDrop(event) {
-            const file = event.dataTransfer.files[0];
-            if (file) {
-                this.processFile(file);
-                this.$refs.fileInput.files = event.dataTransfer.files;
-            }
-        },
-        processFile(file) {
-            if (file.size > 50 * 1024 * 1024) { alert('File too large. Max 50MB.'); return; }
-            this.fileName = file.name;
-            this.fileSize = file.size >= 1048576 ? (file.size / 1048576).toFixed(1) + ' MB' : (file.size / 1024).toFixed(1) + ' KB';
-            this.newFileSelected = true;
-            if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = (e) => { this.filePreview = e.target.result; };
-                reader.readAsDataURL(file);
-            } else {
-                this.filePreview = 'file';
-            }
-        },
-        clearFile() {
-            this.filePreview = null; this.fileName = ''; this.fileSize = '';
-            this.newFileSelected = false;
-            this.$refs.fileInput.value = '';
-        },
-        init() { this.loadGroups(botId); },
-        async loadGroups(botId) {
-            if (!botId) { this.allGroups = []; return; }
-            const response = await fetch(`/keywords/get-groups?bot_id=${botId}`);
-            this.allGroups = await response.json();
+
+        selectUser(u) {
+            this.selectedUserId = u.chat_id;
+            this.selectedUsername = u.username || '';
+            this.customerName = u.display_name;
         }
     }
 }
 </script>
-@endsection
+@endpush

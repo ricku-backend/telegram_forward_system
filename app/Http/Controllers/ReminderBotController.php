@@ -8,6 +8,7 @@ use App\Models\ReminderDetectedChat;
 use App\Models\Reminder;
 use App\Models\ReminderLog;
 use App\Models\Company;
+use App\Models\SubscriptionPlan;
 use App\Services\ReminderBotService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -60,7 +61,7 @@ class ReminderBotController extends Controller
 
     // ═══════════════════════════════════════
     // BOTS CRUD
-    // ══════════════════════���════════════════
+    // ═══════════════════════════════════════
 
     public function botsCreate()
     {
@@ -174,6 +175,7 @@ class ReminderBotController extends Controller
 
         if ($request->filled('status')) $query->where('status', $request->status);
         if ($request->filled('type')) $query->where('type', $request->type);
+        if ($request->filled('source')) $query->where('source', $request->source);
         if ($request->filled('bot_id')) $query->where('reminder_bot_id', $request->bot_id);
         if ($request->filled('group_id')) $query->where('reminder_group_id', $request->group_id);
 
@@ -203,13 +205,14 @@ class ReminderBotController extends Controller
 
         $bots = ReminderBot::whereIn('id', $botIds)->where('is_active', true)->get();
         $groups = ReminderGroup::whereIn('reminder_bot_id', $botIds)->get();
+        $plans = SubscriptionPlan::where('is_active', true)->orderBy('price')->get();
 
         $selectedBotId = $request->get('bot_id', $bots->first()?->id);
         $detectedUsers = $selectedBotId
             ? ReminderDetectedChat::where('reminder_bot_id', $selectedBotId)->where('chat_type', 'private')->get()
             : collect();
 
-        return view('reminder-bot.reminders.create', compact('bots', 'groups', 'detectedUsers', 'selectedBotId'));
+        return view('reminder-bot.reminders.create', compact('bots', 'groups', 'detectedUsers', 'selectedBotId', 'plans'));
     }
 
     public function remindersStore(Request $request)
@@ -224,11 +227,18 @@ class ReminderBotController extends Controller
             'profile_photo_url' => 'nullable|string',
             'subject' => 'required|string|max:255',
             'message' => 'required|string',
-            'type' => 'required|in:subscription,expiry,payment,custom,general',
+            'type' => 'required|in:subscription,expiry,payment,custom,general,forward_plan,trial',
             'priority' => 'required|in:low,normal,high,urgent',
+            'source' => 'nullable|in:manual,forward_plan,custom',
+            'subscription_plan_id' => 'nullable|exists:subscription_plans,id',
+            'plan_months' => 'nullable|integer|min:1|max:120',
+            'plan_price' => 'nullable|numeric|min:0',
+            'is_trial' => 'boolean',
+            'auto_renew' => 'boolean',
             'expires_at' => 'nullable|date',
             'remind_days_before' => 'nullable|string',
             'send_on_expiry' => 'boolean',
+            'payment_config' => 'nullable|array',
             'notes' => 'nullable|string',
         ]);
 
@@ -241,6 +251,23 @@ class ReminderBotController extends Controller
             $remindDays = array_map('intval', array_filter(explode(',', $validated['remind_days_before'])));
             rsort($remindDays);
         }
+
+        $planMonths = (int) ($validated['plan_months'] ?? 0);
+        $isTrial = $request->boolean('is_trial', false);
+
+        // Calculate expiry date
+        $expiresAt = $validated['expires_at'] ?? null;
+        $trialEndsAt = null;
+
+        if ($isTrial) {
+            $trialEndsAt = now()->addDays(7);
+            $expiresAt = $trialEndsAt->toDateString();
+        } elseif ($planMonths > 0 && !$expiresAt) {
+            $expiresAt = now()->addMonths($planMonths)->toDateString();
+        }
+
+        // Build payment_config from form inputs
+        $paymentConfig = $this->buildPaymentConfig($request);
 
         $reminder = Reminder::create([
             'company_id' => $bot->company_id,
@@ -257,7 +284,16 @@ class ReminderBotController extends Controller
             'message' => $validated['message'],
             'type' => $validated['type'],
             'priority' => $validated['priority'],
-            'expires_at' => $validated['expires_at'] ?? null,
+            'source' => $validated['source'] ?? 'manual',
+            'subscription_plan_id' => $validated['subscription_plan_id'] ?? null,
+            'plan_months' => $planMonths > 0 ? $planMonths : null,
+            'plan_price' => $validated['plan_price'] ?? null,
+            'is_trial' => $isTrial,
+            'trial_ends_at' => $trialEndsAt,
+            'auto_renew' => $request->boolean('auto_renew', false),
+            'payment_status' => 'none',
+            'payment_config' => $paymentConfig,
+            'expires_at' => $expiresAt,
             'remind_days_before' => $remindDays,
             'send_on_expiry' => $request->boolean('send_on_expiry', true),
             'status' => 'active',
@@ -266,11 +302,12 @@ class ReminderBotController extends Controller
         ReminderLog::create([
             'reminder_id' => $reminder->id,
             'reminder_bot_id' => $bot->id,
-            'action' => 'created',
+            'action' => $isTrial ? 'trial_started' : 'created',
             'target_chat_id' => $group->group_chat_id,
             'target_thread_id' => $validated['target_thread_id'] ?? $group->message_thread_id,
             'customer_name' => $validated['customer_name'],
             'telegram_username' => $validated['telegram_username'],
+            'message_sent' => $isTrial ? "7-day trial started" : null,
             'triggered_by' => 'manual',
             'triggered_by_user_id' => auth()->id(),
         ]);
@@ -285,7 +322,7 @@ class ReminderBotController extends Controller
     public function remindersShow(Reminder $reminder)
     {
         $this->authorizeReminder($reminder);
-        $reminder->load(['reminderBot', 'reminderGroup', 'creator', 'logs' => function ($q) {
+        $reminder->load(['reminderBot', 'reminderGroup', 'creator', 'subscriptionPlan', 'logs' => function ($q) {
             $q->latest()->limit(50);
         }, 'logs.triggeredByUser']);
 
@@ -301,8 +338,9 @@ class ReminderBotController extends Controller
         $bots = ReminderBot::whereIn('id', $botIds)->where('is_active', true)->get();
         $groups = ReminderGroup::whereIn('reminder_bot_id', $botIds)->get();
         $detectedUsers = ReminderDetectedChat::where('reminder_bot_id', $reminder->reminder_bot_id)->where('chat_type', 'private')->get();
+        $plans = SubscriptionPlan::where('is_active', true)->orderBy('price')->get();
 
-        return view('reminder-bot.reminders.edit', compact('reminder', 'bots', 'groups', 'detectedUsers'));
+        return view('reminder-bot.reminders.edit', compact('reminder', 'bots', 'groups', 'detectedUsers', 'plans'));
     }
 
     public function remindersUpdate(Request $request, Reminder $reminder)
@@ -317,12 +355,17 @@ class ReminderBotController extends Controller
             'telegram_username' => 'nullable|string|max:255',
             'subject' => 'required|string|max:255',
             'message' => 'required|string',
-            'type' => 'required|in:subscription,expiry,payment,custom,general',
+            'type' => 'required|in:subscription,expiry,payment,custom,general,forward_plan,trial',
             'priority' => 'required|in:low,normal,high,urgent',
+            'source' => 'nullable|in:manual,forward_plan,custom',
+            'plan_months' => 'nullable|integer|min:1|max:120',
+            'plan_price' => 'nullable|numeric|min:0',
+            'auto_renew' => 'boolean',
             'expires_at' => 'nullable|date',
             'remind_days_before' => 'nullable|string',
             'send_on_expiry' => 'boolean',
-            'status' => 'required|in:active,paused,completed,cancelled',
+            'status' => 'required|in:active,paused,completed,cancelled,trial_expired',
+            'payment_config' => 'nullable|array',
             'notes' => 'nullable|string',
         ]);
 
@@ -333,6 +376,8 @@ class ReminderBotController extends Controller
             $remindDays = array_map('intval', array_filter(explode(',', $validated['remind_days_before'])));
             rsort($remindDays);
         }
+
+        $paymentConfig = $this->buildPaymentConfig($request);
 
         $reminder->update([
             'reminder_group_id' => $group->id,
@@ -345,10 +390,15 @@ class ReminderBotController extends Controller
             'message' => $validated['message'],
             'type' => $validated['type'],
             'priority' => $validated['priority'],
+            'source' => $validated['source'] ?? $reminder->source,
+            'plan_months' => (int) ($validated['plan_months'] ?? 0) ?: null,
+            'plan_price' => $validated['plan_price'] ?? null,
+            'auto_renew' => $request->boolean('auto_renew', false),
             'expires_at' => $validated['expires_at'],
             'remind_days_before' => $remindDays,
             'send_on_expiry' => $request->boolean('send_on_expiry', true),
             'status' => $validated['status'],
+            'payment_config' => $paymentConfig,
             'notes' => $validated['notes'],
         ]);
 
@@ -363,7 +413,7 @@ class ReminderBotController extends Controller
         return redirect()->route('reminder-bot.reminders.index')->with('success', 'Reminder deleted.');
     }
 
-    // ═══════════════════════════════════════
+    // ═══��═══════════════════════════════════
     // ACTIONS
     // ═══════════════════════════════════════
 
@@ -401,6 +451,7 @@ class ReminderBotController extends Controller
             'expires_at' => $validated['new_expires_at'],
             'renewed_at' => now(),
             'status' => 'active',
+            'is_trial' => false,
             'days_sent' => null,
             'notes' => trim(($reminder->notes ?? '') . "\n🔄 Renewed: " . ($validated['renewal_notes'] ?? 'Subscription renewed')),
         ]);
@@ -418,7 +469,95 @@ class ReminderBotController extends Controller
             'triggered_by_user_id' => auth()->id(),
         ]);
 
+        $this->service->sendRenewalConfirmation($reminder);
+
         return back()->with('success', 'Subscription renewed until ' . $validated['new_expires_at']);
+    }
+
+    public function sendPaymentInfo(Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+        $result = $this->service->sendPaymentInfo($reminder);
+
+        return back()->with($result['success'] ? 'success' : 'error',
+            $result['success'] ? 'Payment info sent!' : 'Failed: ' . $result['message']);
+    }
+
+    public function confirmPayment(Request $request, Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+
+        $planMonths = (int) ($reminder->plan_months ?? 1);
+
+        $reminder->update([
+            'payment_status' => 'confirmed',
+            'payment_confirmed_at' => now(),
+            'payment_reference' => $request->input('reference', 'REM-' . $reminder->id),
+        ]);
+
+        // Auto-renew
+        if ($reminder->auto_renew || $request->boolean('renew', true)) {
+            $baseDate = ($reminder->expires_at && $reminder->expires_at->isFuture())
+                ? $reminder->expires_at
+                : now();
+
+            $reminder->update([
+                'original_expires_at' => $reminder->expires_at,
+                'expires_at' => $baseDate->copy()->addMonths($planMonths),
+                'renewed_at' => now(),
+                'status' => 'active',
+                'is_trial' => false,
+                'days_sent' => null,
+            ]);
+
+            $this->service->sendRenewalConfirmation($reminder);
+        }
+
+        ReminderLog::create([
+            'reminder_id' => $reminder->id,
+            'reminder_bot_id' => $reminder->reminder_bot_id,
+            'action' => 'payment_confirmed',
+            'target_chat_id' => $reminder->target_group_chat_id,
+            'target_thread_id' => $reminder->target_thread_id,
+            'customer_name' => $reminder->customer_name,
+            'telegram_username' => $reminder->telegram_username,
+            'message_sent' => "Payment confirmed. Renewed for {$planMonths} month(s).",
+            'triggered_by' => 'manual',
+            'triggered_by_user_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', "Payment confirmed! Subscription renewed for {$planMonths} month(s).");
+    }
+
+    public function startTrial(Reminder $reminder)
+    {
+        $this->authorizeReminder($reminder);
+
+        $trialEndsAt = now()->addDays(7);
+
+        $reminder->update([
+            'is_trial' => true,
+            'trial_ends_at' => $trialEndsAt,
+            'expires_at' => $trialEndsAt,
+            'status' => 'active',
+        ]);
+
+        $this->service->sendTrialNotification($reminder);
+
+        ReminderLog::create([
+            'reminder_id' => $reminder->id,
+            'reminder_bot_id' => $reminder->reminder_bot_id,
+            'action' => 'trial_started',
+            'target_chat_id' => $reminder->target_group_chat_id,
+            'target_thread_id' => $reminder->target_thread_id,
+            'customer_name' => $reminder->customer_name,
+            'telegram_username' => $reminder->telegram_username,
+            'message_sent' => "7-day trial started. Ends: {$trialEndsAt->format('M d, Y')}",
+            'triggered_by' => 'manual',
+            'triggered_by_user_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', "7-day trial started! Expires: {$trialEndsAt->format('M d, Y')}");
     }
 
     // ═══════════════════════════════════════
@@ -513,14 +652,6 @@ class ReminderBotController extends Controller
     // WEBHOOK ENDPOINT (public, no auth)
     // ═══════════════════════════════════════
 
-    /**
-     * Handle incoming Telegram webhook for reminder bots.
-     * This is called by Telegram when messages arrive.
-     * NO auth required — public endpoint.
-     *
-     * FIX: Now delegates to ReminderBotService->processWebhook()
-     * which uses the correct 'group_chat_id' column name.
-     */
     public function handleWebhook(string $webhook_token)
     {
         $bot = ReminderBot::where('webhook_token', $webhook_token)
@@ -541,19 +672,49 @@ class ReminderBotController extends Controller
             'bot_id' => $bot->id,
             'bot_name' => $bot->name,
             'update_id' => $update['update_id'] ?? null,
-            'has_my_chat_member' => isset($update['my_chat_member']),
-            'has_message' => isset($update['message']),
         ]);
 
-        // Delegate ALL processing to the service (which has correct column names)
         $this->service->processWebhook($update, $bot);
 
         return response()->json(['ok' => true]);
     }
 
     // ═══════════════════════════════════════
-    // AUTHORIZATION HELPERS
+    // HELPERS
     // ═══════════════════════════════════════
+
+    /**
+     * Build payment_config array from request inputs.
+     */
+    protected function buildPaymentConfig(Request $request): ?array
+    {
+        $pc = $request->input('payment_config');
+        if (!$pc || !is_array($pc)) {
+            return null;
+        }
+
+        return [
+            'show_pay_button' => (bool) ($pc['show_pay_button'] ?? false),
+            'show_support_button' => (bool) ($pc['show_support_button'] ?? false),
+            'show_details_button' => (bool) ($pc['show_details_button'] ?? false),
+            'show_call_button' => (bool) ($pc['show_call_button'] ?? false),
+            'show_email_button' => (bool) ($pc['show_email_button'] ?? false),
+            'show_telegram_button' => (bool) ($pc['show_telegram_button'] ?? false),
+            'pay_button_text' => $pc['pay_button_text'] ?? '💳 Pay Now',
+            'support_button_text' => $pc['support_button_text'] ?? '📞 Contact Support',
+            'details_button_text' => $pc['details_button_text'] ?? '📋 View Details',
+            'call_button_text' => $pc['call_button_text'] ?? '📱 Call Us',
+            'email_button_text' => $pc['email_button_text'] ?? '📧 Send Email',
+            'telegram_button_text' => $pc['telegram_button_text'] ?? '✈️ Telegram',
+            'payment_currency' => $pc['payment_currency'] ?? 'USD',
+            'payment_amount' => $pc['payment_amount'] ?? null,
+            'payment_methods' => $pc['payment_methods'] ?? '',
+            'payment_instructions' => $pc['payment_instructions'] ?? '',
+            'support_telegram' => $pc['support_telegram'] ?? '',
+            'support_email' => $pc['support_email'] ?? '',
+            'support_phone' => $pc['support_phone'] ?? '',
+        ];
+    }
 
     protected function accessibleBotIds($user): array
     {

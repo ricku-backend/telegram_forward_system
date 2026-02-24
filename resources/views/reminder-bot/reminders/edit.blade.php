@@ -139,6 +139,123 @@
             </label>
         </div>
 
+        {{-- ═══ Telegram Buttons & Payment Config ═══ --}}
+        @php $pc = $reminder->payment_settings; @endphp
+        <div class="glass-card p-6 space-y-4" x-data="{ showPayConfig: {{ ($reminder->payment_config ? 'true' : 'false') }} }">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">💳 Telegram Buttons & Payment</h3>
+                <button type="button" @click="showPayConfig = !showPayConfig"
+                        class="text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium">
+                    <span x-text="showPayConfig ? '▼ Hide Settings' : '▶ Customize Buttons'"></span>
+                </button>
+            </div>
+
+            {{-- Preview --}}
+            <div class="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">📱 Preview in Telegram:</p>
+                <div class="bg-[#1b2836] rounded-lg p-3 text-white text-sm space-y-1 max-w-xs">
+                    <p>⚠️ <b>Reminder for @{{ $reminder->telegram_username ?? 'user' }}</b></p>
+                    <p>📌 <b>{{ Str::limit($reminder->subject, 25) }}</b></p>
+                    <p class="text-gray-300 text-xs">{{ Str::limit($reminder->message, 40) }}</p>
+                    <div class="flex gap-1 mt-2">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showPayBtn" x-text="payBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showSupportBtn" x-text="supportBtnText"></span>
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <span class="block text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-text="detailsBtnText"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="showPayConfig" x-cloak x-transition class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_pay_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_pay_button]" value="1" {{ $pc['show_pay_button'] ? 'checked' : '' }} x-model="showPayBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-amber-500 focus:ring-amber-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">💳 Pay Now</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_support_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_support_button]" value="1" {{ $pc['show_support_button'] ? 'checked' : '' }} x-model="showSupportBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📞 Support</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_details_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_details_button]" value="1" {{ $pc['show_details_button'] ? 'checked' : '' }} x-model="showDetailsBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📋 Details</span>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div x-show="showPayBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Pay Button Text</label>
+                        <input type="text" name="payment_config[pay_button_text]" x-model="payBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showSupportBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Button Text</label>
+                        <input type="text" name="payment_config[support_button_text]" x-model="supportBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Details Button Text</label>
+                        <input type="text" name="payment_config[details_button_text]" x-model="detailsBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Amount</label>
+                        <div class="flex">
+                            <select name="payment_config[payment_currency]"
+                                    class="rounded-l-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm w-20 focus:ring-amber-500 focus:border-amber-500">
+                                @foreach(['USD', 'KHR', 'THB'] as $cur)
+                                    <option value="{{ $cur }}" {{ ($pc['payment_currency'] ?? 'USD') === $cur ? 'selected' : '' }}>{{ $cur }}</option>
+                                @endforeach
+                            </select>
+                            <input type="number" name="payment_config[payment_amount]" step="0.01" value="{{ $pc['payment_amount'] ?? '' }}"
+                                   class="flex-1 text-sm rounded-r-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 border-l-0">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Methods</label>
+                    <textarea name="payment_config[payment_methods]" rows="3"
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ $pc['payment_methods'] ?? '' }}</textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Instructions</label>
+                    <textarea name="payment_config[payment_instructions]" rows="2"
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ $pc['payment_instructions'] ?? '' }}</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Telegram</label>
+                        <input type="text" name="payment_config[support_telegram]" value="{{ $pc['support_telegram'] ?? '' }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Email</label>
+                        <input type="email" name="payment_config[support_email]" value="{{ $pc['support_email'] ?? '' }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Phone</label>
+                        <input type="text" name="payment_config[support_phone]" value="{{ $pc['support_phone'] ?? '' }}"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
         {{-- Notes --}}
         <div class="glass-card p-6">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
@@ -157,6 +274,7 @@
 @endsection
 
 @php
+    $pc = $reminder->payment_settings;
     $usersJson = $detectedUsers->map(function ($u) {
         return [
             'chat_id' => $u->chat_id,
@@ -180,6 +298,14 @@ function editReminderForm() {
         customerName: '{{ addslashes($reminder->customer_name) }}',
         userSearch: '',
         users: @json($usersJson),
+
+        // Button config from DB
+        showPayBtn: {{ $pc['show_pay_button'] ? 'true' : 'false' }},
+        showSupportBtn: {{ $pc['show_support_button'] ? 'true' : 'false' }},
+        showDetailsBtn: {{ $pc['show_details_button'] ? 'true' : 'false' }},
+        payBtnText: '{{ addslashes($pc['pay_button_text']) }}',
+        supportBtnText: '{{ addslashes($pc['support_button_text']) }}',
+        detailsBtnText: '{{ addslashes($pc['details_button_text']) }}',
 
         async searchUsers() {
             try {

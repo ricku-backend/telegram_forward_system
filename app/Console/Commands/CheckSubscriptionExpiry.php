@@ -2,126 +2,122 @@
 
 namespace App\Console\Commands;
 
-use App\Models\AppNotification;
-use App\Models\NotificationSetting;
-use App\Models\SiteSetting;
-use App\Models\Subscription;
-use App\Http\Controllers\NotificationTemplateController;
-use App\Services\NotificationService;
+use App\Models\Reminder;
+use App\Models\ReminderLog;
+use App\Services\ReminderBotService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Telegram\Bot\Api;
 
-class CheckSubscriptionExpiry extends Command
+class CheckReminderExpiry extends Command
 {
-    protected $signature = 'subscriptions:check-expiry';
-    protected $description = 'Check for subscriptions expiring soon and send reminder notifications';
+    protected $signature = 'reminders:check-expiry';
+    protected $description = 'Check reminder expirations, send scheduled reminders, and handle trial expirations';
 
     public function handle(): int
     {
-        $daysBeforeStr = NotificationTemplateController::get('noti_reminder_days_before');
-        $daysBefore = array_map('intval', array_filter(explode(',', $daysBeforeStr)));
+        $service = app(ReminderBotService::class);
+        $sentCount = 0;
+        $trialExpired = 0;
 
-        if (empty($daysBefore)) {
-            $daysBefore = [7, 3, 1];
-        }
-
-        $count = 0;
-
-        foreach ($daysBefore as $days) {
-            $targetDate = now()->addDays($days)->toDateString();
-
-            $subscriptions = Subscription::with(['company.users', 'plan'])
-                ->where('status', 'active')
-                ->whereNotNull('ends_at')
-                ->whereDate('ends_at', $targetDate)
-                ->get();
-
-            foreach ($subscriptions as $sub) {
-                if (!$sub->company) continue;
-
-                $settings = NotificationSetting::forCompany($sub->company_id);
-
-                if (!$settings->isEnabled('reminder')) continue;
-
-                // Check if we already sent a reminder for this day
-                $alreadySent = AppNotification::where('company_id', $sub->company_id)
-                    ->where('type', 'reminder')
-                    ->whereDate('created_at', today())
-                    ->where('data->days_before', $days)
-                    ->exists();
-
-                if ($alreadySent) continue;
-
-                $vars = [
-                    'plan_name'  => $sub->plan->name ?? 'Unknown',
-                    'expires_at' => $sub->ends_at->format('M d, Y'),
-                    'renew_url'  => route('plans.index'),
-                    'site_name'  => SiteSetting::siteName(),
-                    'days_left'  => $days,
-                ];
-
-                // In-app notification
-                NotificationService::notifyCompany(
-                    $sub->company_id,
-                    'reminder',
-                    NotificationTemplateController::render('noti_reminder_title', $vars),
-                    NotificationTemplateController::render('noti_reminder_body', $vars),
-                    route('plans.index'),
-                    ['days_before' => $days, 'subscription_id' => $sub->id],
-                    true, // send email too
-                    NotificationTemplateController::render('noti_reminder_email_subject', $vars),
-                );
-
-                // Send Telegram reminder if a bot is configured
-                $this->sendTelegramReminder($sub, $vars);
-
-                $count++;
-                $this->info("Sent reminder to {$sub->company->name} ({$days} days before expiry)");
-            }
-        }
-
-        // Also check for expired subscriptions and mark them
-        $expired = Subscription::where('status', 'active')
-            ->whereNotNull('ends_at')
-            ->where('ends_at', '<', now())
+        // ─── 1. Send scheduled reminders based on remind_days_before ───
+        $activeReminders = Reminder::with(['reminderBot', 'reminderGroup'])
+            ->where('status', 'active')
+            ->whereNotNull('expires_at')
+            ->whereNotNull('remind_days_before')
             ->get();
 
-        foreach ($expired as $sub) {
-            $sub->update(['status' => 'expired']);
-            $this->info("Marked subscription #{$sub->id} as expired");
-        }
+        foreach ($activeReminders as $reminder) {
+            $daysLeft = $reminder->days_until_expiry;
+            if ($daysLeft === null) continue;
 
-        $this->info("Sent {$count} expiry reminders. Marked {$expired->count()} subscriptions as expired.");
-        return 0;
-    }
+            $remindDays = $reminder->remind_days_before ?? [];
+            $daysSent = $reminder->days_sent ?? [];
+            $sentDayValues = array_column($daysSent, 'day');
 
-    private function sendTelegramReminder(Subscription $sub, array $vars): void
-    {
-        try {
-            // Use the company's first active bot to send the reminder
-            $bot = $sub->company->telegramBots()->where('is_active', true)->first();
-            if (!$bot) return;
+            // Check if today matches any remind day
+            if (in_array($daysLeft, $remindDays) && !in_array($daysLeft, $sentDayValues)) {
+                $result = $service->sendReminder($reminder, 'scheduled');
 
-            $telegram = new Api($bot->bot_token);
-            $message = NotificationTemplateController::render('noti_reminder_telegram_msg', $vars);
-
-            // Send to all company admin users who have a telegram chat ID
-            foreach ($sub->company->users as $user) {
-                if (!empty($user->telegram_chat_id)) {
-                    try {
-                        $telegram->sendMessage([
-                            'chat_id'    => $user->telegram_chat_id,
-                            'text'       => $message,
-                            'parse_mode' => 'Markdown',
-                        ]);
-                    } catch (\Exception $e) {
-                        Log::warning("Failed to send Telegram reminder to user {$user->id}: " . $e->getMessage());
-                    }
+                if ($result['success']) {
+                    $sentCount++;
+                    $this->info("Sent reminder to {$reminder->customer_name} ({$daysLeft} days before expiry)");
+                } else {
+                    $this->warn("Failed to send reminder #{$reminder->id}: {$result['message']}");
                 }
             }
-        } catch (\Exception $e) {
-            Log::warning("Failed to send Telegram reminder: " . $e->getMessage());
+
+            // Send on expiry day
+            if ($daysLeft === 0 && $reminder->send_on_expiry && !in_array(0, $sentDayValues)) {
+                $result = $service->sendReminder($reminder, 'expiry_day');
+
+                if ($result['success']) {
+                    $sentCount++;
+                    $this->info("Sent expiry-day reminder to {$reminder->customer_name}");
+                }
+            }
         }
+
+        // ─── 2. Handle expired trials ───
+        $expiredTrials = Reminder::where('is_trial', true)
+            ->where('status', 'active')
+            ->whereNotNull('trial_ends_at')
+            ->where('trial_ends_at', '<', now())
+            ->get();
+
+        foreach ($expiredTrials as $reminder) {
+            $reminder->update([
+                'status' => 'trial_expired',
+                'is_trial' => false,
+            ]);
+
+            ReminderLog::create([
+                'reminder_id' => $reminder->id,
+                'reminder_bot_id' => $reminder->reminder_bot_id,
+                'action' => 'trial_expired',
+                'target_chat_id' => $reminder->target_group_chat_id,
+                'target_thread_id' => $reminder->target_thread_id,
+                'customer_name' => $reminder->customer_name,
+                'telegram_username' => $reminder->telegram_username,
+                'message_sent' => "7-day trial expired",
+                'triggered_by' => 'system',
+            ]);
+
+            // Send trial expired notification
+            $mention = $reminder->telegram_username ? '@' . $reminder->telegram_username : $reminder->customer_name;
+            $bot = $reminder->reminderBot;
+
+            if ($bot && $bot->is_active) {
+                $text = "⏰ *Trial Expired*\n\n";
+                $text .= "👤 Customer: {$mention}\n";
+                $text .= "📌 Subject: *{$reminder->subject}*\n\n";
+                $text .= "Your 7-day free trial has expired.\n";
+                $text .= "Please subscribe to continue using the service.";
+
+                $params = [
+                    'chat_id' => $reminder->target_group_chat_id,
+                    'text' => $text,
+                    'parse_mode' => 'Markdown',
+                ];
+
+                if ($reminder->target_thread_id) {
+                    $params['message_thread_id'] = (int) $reminder->target_thread_id;
+                }
+
+                try {
+                    \Illuminate\Support\Facades\Http::post(
+                        "https://api.telegram.org/bot{$bot->bot_token}/sendMessage",
+                        $params
+                    );
+                } catch (\Exception $e) {
+                    Log::warning("Failed to send trial expired notification: " . $e->getMessage());
+                }
+            }
+
+            $trialExpired++;
+            $this->info("Trial expired for {$reminder->customer_name}");
+        }
+
+        $this->info("Sent {$sentCount} reminders. {$trialExpired} trial(s) expired.");
+        return 0;
     }
 }

@@ -13,3 +13,5 @@ Schedule::command('scheduled:process')->everyMinute();
 Schedule::command('reminders:send-scheduled')->dailyAt('09:00');
 
 Schedule::command('logs:clean')->daily()->at('03:00');
+
+Schedule::command('reminders:check-expiry')->hourly();
