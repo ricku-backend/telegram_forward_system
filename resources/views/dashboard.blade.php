@@ -119,12 +119,11 @@
                                     </span>
                                 </div>
 
-                                {{-- Media thumbnail in dashboard --}}
                                 @if($log->has_media && $log->media_file_id)
                                     @if($log->message_type === 'photo' || ($log->media_thumbnail_file_id && in_array($log->message_type, ['video', 'animation', 'video_note', 'sticker'])))
                                     <div class="mt-2">
                                         <a href="{{ route('audit.show', $log) }}" class="block">
-                                            <img src="{{ route('media.show', ['log' => $log->id, 'type' => $log->message_type === 'photo' ? 'thumb' : 'thumb']) }}"
+                                            <img src="{{ route('media.show', ['log' => $log->id, 'type' => 'thumb']) }}"
                                                  alt="{{ ucfirst($log->message_type) }}"
                                                  class="h-20 max-w-[140px] rounded-lg object-cover ring-1 ring-gray-200 dark:ring-gray-700 {{ $log->message_type === 'video_note' ? 'rounded-full h-16 w-16' : '' }}"
                                                  loading="lazy">
@@ -216,4 +215,7 @@
         </div>
     </div>
 </div>
+
+{{-- Free Trial Popup --}}
+<x-free-trial-popup :plans="$trialPlans" />
 @endsection

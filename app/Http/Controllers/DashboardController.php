@@ -6,6 +6,8 @@ use App\Models\TelegramBot;
 use App\Models\TelegramGroup;
 use App\Models\ForwardLog;
 use App\Models\ScheduledForward;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -65,6 +67,27 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        return view('dashboard', compact('stats', 'recentForwards', 'forwardsChart', 'pendingScheduled'));
+        // ── Free Trial Offer data ──
+        $trialPlans = collect();
+        $showTrialOffer = false;
+
+        if (!$user->isSuperAdmin()) {
+            $hasActiveSub = $user->activeSubscription();
+            $hasUsedTrial = $user->company_id
+                ? Subscription::where('company_id', $user->company_id)
+                    ->whereNotNull('trial_ends_at')
+                    ->exists()
+                : false;
+
+            if (!$hasActiveSub && !$hasUsedTrial && !session('trial_offer_dismissed')) {
+                $showTrialOffer = true;
+                $trialPlans = SubscriptionPlan::active()->standard()->get();
+            }
+        }
+
+        return view('dashboard', compact(
+            'stats', 'recentForwards', 'forwardsChart', 'pendingScheduled',
+            'showTrialOffer', 'trialPlans'
+        ));
     }
-} 
+}

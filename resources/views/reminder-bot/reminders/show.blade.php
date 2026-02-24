@@ -16,9 +16,7 @@
     <div class="glass-card p-6">
         <div class="flex items-start justify-between">
             <div class="flex items-center space-x-4">
-                @php
-                    $avatarUrl = $reminder->resolvedProfilePhotoUrl;
-                @endphp
+                @php $avatarUrl = $reminder->resolvedProfilePhotoUrl; @endphp
                 @if($avatarUrl)
                     <img src="{{ $avatarUrl }}" class="w-14 h-14 rounded-xl object-cover" alt="{{ $reminder->customer_name }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                     <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 items-center justify-center text-white text-xl font-bold" style="display:none;">
@@ -51,8 +49,25 @@
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Subject</span><span class="font-medium text-gray-900 dark:text-white text-right">{{ $reminder->subject }}</span></div>
                 <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Type</span><span>{{ $reminder->type_label }}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Source</span><span>{{ $reminder->source_label }}</span></div>
                 <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Bot</span><span>{{ $reminder->reminderBot?->name }}</span></div>
                 <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Group</span><span class="text-right max-w-[200px] truncate">{{ $reminder->reminderGroup?->full_name ?? '-' }}</span></div>
+                @if($reminder->plan_months)
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Duration</span><span>{{ $reminder->plan_months }} month(s)</span></div>
+                @endif
+                @if($reminder->plan_price)
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Price</span><span class="font-medium">{{ $reminder->payment_settings['payment_currency'] ?? 'USD' }} {{ number_format((float)$reminder->plan_price, 2) }}</span></div>
+                @endif
+                @if($reminder->is_trial)
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Trial</span><span class="text-blue-600 dark:text-blue-400 font-medium">🆓 Active</span></div>
+                @endif
+                @if($reminder->auto_renew)
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Auto-Renew</span><span class="text-emerald-600">🔄 Enabled</span></div>
+                @endif
+                @if($reminder->payment_status && $reminder->payment_status !== 'none')
+                @php $pBadge = $reminder->payment_status_badge; @endphp
+                <div class="flex justify-between"><span class="text-gray-500 dark:text-gray-400">Payment</span><span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium {{ $pBadge['bg'] }} {{ $pBadge['text'] }}">{{ $pBadge['label'] }}</span></div>
+                @endif
             </div>
         </div>
 
@@ -81,6 +96,45 @@
         </div>
     </div>
 
+    {{-- Telegram Buttons Preview --}}
+    @php $pc = $reminder->payment_settings; @endphp
+    @if($pc['show_pay_button'] || $pc['show_support_button'] || $pc['show_details_button'] || ($pc['show_call_button'] ?? false) || ($pc['show_email_button'] ?? false) || ($pc['show_telegram_button'] ?? false))
+    <div class="glass-card p-5">
+        <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-3">💬 Configured Telegram Buttons</h4>
+        <div class="bg-[#1b2836] rounded-lg p-3 text-white text-sm space-y-1 max-w-sm">
+            <p>🔔 <b>Reminder for {{ $reminder->telegram_username ? '@'.$reminder->telegram_username : $reminder->customer_name }}</b></p>
+            <p>📌 <b>{{ Str::limit($reminder->subject, 30) }}</b></p>
+            <p class="text-gray-300 text-xs">{{ Str::limit($reminder->message, 50) }}</p>
+            <div class="flex gap-1 mt-2">
+                @if($pc['show_pay_button'])
+                <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs">{{ $pc['pay_button_text'] }}</span>
+                @endif
+                @if($pc['show_support_button'])
+                <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs">{{ $pc['support_button_text'] }}</span>
+                @endif
+            </div>
+            @if(($pc['show_call_button'] ?? false) || ($pc['show_email_button'] ?? false) || ($pc['show_telegram_button'] ?? false))
+            <div class="flex gap-1">
+                @if($pc['show_call_button'] ?? false)
+                <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs">{{ $pc['call_button_text'] ?? '📱 Call Us' }}</span>
+                @endif
+                @if($pc['show_email_button'] ?? false)
+                <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs">{{ $pc['email_button_text'] ?? '📧 Send Email' }}</span>
+                @endif
+                @if($pc['show_telegram_button'] ?? false)
+                <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs">{{ $pc['telegram_button_text'] ?? '✈️ Telegram' }}</span>
+                @endif
+            </div>
+            @endif
+            @if($pc['show_details_button'])
+            <div>
+                <span class="block text-center bg-[#2f3e50] rounded py-1.5 text-xs">{{ $pc['details_button_text'] }}</span>
+            </div>
+            @endif
+        </div>
+    </div>
+    @endif
+
     {{-- Message --}}
     <div class="glass-card p-5">
         <h4 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider mb-2">💬 Message</h4>
@@ -97,6 +151,7 @@
 
     {{-- Actions Bar --}}
     <div class="flex flex-wrap gap-3">
+        {{-- Send Now --}}
         <form action="{{ route('reminder-bot.reminders.send-now', $reminder) }}" method="POST">
             @csrf
             <button class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-amber-500/30 transition-all">
@@ -104,6 +159,34 @@
                 ⚡ Send Now
             </button>
         </form>
+
+        {{-- Send Payment Info --}}
+        <form action="{{ route('reminder-bot.reminders.send-payment-info', $reminder) }}" method="POST">
+            @csrf
+            <button class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-blue-500/30 transition-all">
+                💳 Send Payment Info
+            </button>
+        </form>
+
+        {{-- Start Trial --}}
+        @if(!$reminder->is_trial)
+        <form action="{{ route('reminder-bot.reminders.start-trial', $reminder) }}" method="POST">
+            @csrf
+            <button class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-600 hover:to-violet-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-purple-500/30 transition-all">
+                🆓 Start 7-Day Trial
+            </button>
+        </form>
+        @endif
+
+        {{-- Confirm Payment --}}
+        @if($reminder->payment_status === 'pending')
+        <form action="{{ route('reminder-bot.reminders.confirm-payment', $reminder) }}" method="POST">
+            @csrf
+            <button class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-green-500/30 transition-all">
+                ✅ Confirm Payment
+            </button>
+        </form>
+        @endif
 
         {{-- Renew --}}
         <div x-data="{ showRenew: false }" class="relative">

@@ -81,7 +81,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Type</label>
                     <select name="type" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
-                        @foreach(['subscription' => '📋 Subscription', 'expiry' => '⏰ Expiry', 'payment' => '💰 Payment', 'custom' => '✏️ Custom', 'general' => '📢 General'] as $val => $lbl)
+                        @foreach(['subscription' => '📋 Subscription', 'expiry' => '⏰ Expiry', 'payment' => '💰 Payment', 'custom' => '✏️ Custom', 'general' => '📢 General', 'forward_plan' => '🤖 Forward Plan', 'trial' => '🆓 Trial'] as $val => $lbl)
                             <option value="{{ $val }}" {{ $reminder->type === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                         @endforeach
                     </select>
@@ -97,12 +97,34 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Status</label>
                     <select name="status" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
-                        @foreach(['active' => '✅ Active', 'paused' => '⏸️ Paused', 'completed' => '✔️ Completed', 'cancelled' => '❌ Cancelled'] as $val => $lbl)
+                        @foreach(['active' => '✅ Active', 'paused' => '⏸️ Paused', 'completed' => '✔️ Completed', 'cancelled' => '❌ Cancelled', 'trial_expired' => '🆓 Trial Expired'] as $val => $lbl)
                             <option value="{{ $val }}" {{ $reminder->status === $val ? 'selected' : '' }}>{{ $lbl }}</option>
                         @endforeach
                     </select>
                 </div>
             </div>
+
+            {{-- Source & Plan --}}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Source</label>
+                    <select name="source" x-model="reminderSource" class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="manual" {{ ($reminder->source ?? 'manual') === 'manual' ? 'selected' : '' }}>📝 Manual</option>
+                        <option value="forward_plan" {{ ($reminder->source ?? '') === 'forward_plan' ? 'selected' : '' }}>🤖 Forward Plan</option>
+                        <option value="custom" {{ ($reminder->source ?? '') === 'custom' ? 'selected' : '' }}>✏️ Custom</option>
+                    </select>
+                </div>
+                <div x-show="reminderSource === 'forward_plan'">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Forward Plan</label>
+                    <select name="subscription_plan_id" class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                        <option value="">Select Plan...</option>
+                        @foreach($plans ?? [] as $plan)
+                            <option value="{{ $plan->id }}" {{ ($reminder->subscription_plan_id ?? '') == $plan->id ? 'selected' : '' }}>{{ $plan->name }} ({{ $plan->formatted_price }})</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject</label>
                 <input type="text" name="subject" value="{{ old('subject', $reminder->subject) }}" required
@@ -113,6 +135,40 @@
                 <textarea name="message" rows="4" required
                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ old('message', $reminder->message) }}</textarea>
             </div>
+        </div>
+
+        {{-- Plan / Duration --}}
+        <div class="glass-card p-6 space-y-4" x-show="reminderSource === 'forward_plan' || reminderSource === 'custom'">
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📅 Plan / Duration</h3>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration (months)</label>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <template x-for="m in [1, 3, 6, 12]" :key="m">
+                        <button type="button" @click="planMonths = m"
+                                :class="planMonths === m ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
+                                class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
+                            <div class="text-lg font-bold text-gray-900 dark:text-white" x-text="m"></div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400" x-text="m === 1 ? 'Month' : 'Months'"></div>
+                        </button>
+                    </template>
+                </div>
+                <div class="mt-3">
+                    <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter custom months:</label>
+                    <input type="number" name="plan_months" x-model.number="planMonths" min="1" max="120"
+                           class="w-32 rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 text-sm">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Price (USD)</label>
+                <input type="number" step="0.01" name="plan_price" x-model="planPrice" min="0"
+                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+            </div>
+            <label class="flex items-center space-x-3">
+                <input type="hidden" name="auto_renew" value="0">
+                <input type="checkbox" name="auto_renew" value="1" x-model="autoRenew"
+                       class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
+                <span class="text-sm text-gray-700 dark:text-gray-300">🔄 Auto-renew when payment is confirmed</span>
+            </label>
         </div>
 
         {{-- Scheduling --}}
@@ -141,7 +197,7 @@
 
         {{-- ═══ Telegram Buttons & Payment Config ═══ --}}
         @php $pc = $reminder->payment_settings; @endphp
-        <div class="glass-card p-6 space-y-4" x-data="{ showPayConfig: {{ ($reminder->payment_config ? 'true' : 'false') }} }">
+        <div class="glass-card p-6 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">💳 Telegram Buttons & Payment</h3>
                 <button type="button" @click="showPayConfig = !showPayConfig"
@@ -157,10 +213,18 @@
                     <p>⚠️ <b>Reminder for @{{ $reminder->telegram_username ?? 'user' }}</b></p>
                     <p>📌 <b>{{ Str::limit($reminder->subject, 25) }}</b></p>
                     <p class="text-gray-300 text-xs">{{ Str::limit($reminder->message, 40) }}</p>
-                    <div class="flex gap-1 mt-2">
+                    {{-- Row 1 --}}
+                    <div class="flex gap-1 mt-2" x-show="showPayBtn || showSupportBtn">
                         <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showPayBtn" x-text="payBtnText"></span>
                         <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showSupportBtn" x-text="supportBtnText"></span>
                     </div>
+                    {{-- Row 2 --}}
+                    <div class="flex gap-1" x-show="showCallBtn || showEmailBtn || showTelegramBtn">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showCallBtn" x-text="callBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showEmailBtn" x-text="emailBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showTelegramBtn" x-text="telegramBtnText"></span>
+                    </div>
+                    {{-- Row 3 --}}
                     <div x-show="showDetailsBtn">
                         <span class="block text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-text="detailsBtnText"></span>
                     </div>
@@ -168,28 +232,49 @@
             </div>
 
             <div x-show="showPayConfig" x-cloak x-transition class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                {{-- Button toggles --}}
+                <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Select Buttons to Show</p>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 cursor-pointer hover:border-amber-300 transition">
                         <input type="hidden" name="payment_config[show_pay_button]" value="0">
-                        <input type="checkbox" name="payment_config[show_pay_button]" value="1" {{ $pc['show_pay_button'] ? 'checked' : '' }} x-model="showPayBtn"
+                        <input type="checkbox" name="payment_config[show_pay_button]" value="1" {{ $pc['show_pay_button'] ?? false ? 'checked' : '' }} x-model="showPayBtn"
                                class="rounded border-gray-300 dark:border-gray-600 text-amber-500 focus:ring-amber-500">
                         <span class="text-sm text-gray-700 dark:text-gray-300">💳 Pay Now</span>
                     </label>
-                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 cursor-pointer hover:border-blue-300 transition">
                         <input type="hidden" name="payment_config[show_support_button]" value="0">
-                        <input type="checkbox" name="payment_config[show_support_button]" value="1" {{ $pc['show_support_button'] ? 'checked' : '' }} x-model="showSupportBtn"
+                        <input type="checkbox" name="payment_config[show_support_button]" value="1" {{ $pc['show_support_button'] ?? false ? 'checked' : '' }} x-model="showSupportBtn"
                                class="rounded border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500">
                         <span class="text-sm text-gray-700 dark:text-gray-300">📞 Support</span>
                     </label>
-                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 cursor-pointer hover:border-emerald-300 transition">
                         <input type="hidden" name="payment_config[show_details_button]" value="0">
-                        <input type="checkbox" name="payment_config[show_details_button]" value="1" {{ $pc['show_details_button'] ? 'checked' : '' }} x-model="showDetailsBtn"
+                        <input type="checkbox" name="payment_config[show_details_button]" value="1" {{ $pc['show_details_button'] ?? false ? 'checked' : '' }} x-model="showDetailsBtn"
                                class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
                         <span class="text-sm text-gray-700 dark:text-gray-300">📋 Details</span>
                     </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 cursor-pointer hover:border-purple-300 transition">
+                        <input type="hidden" name="payment_config[show_call_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_call_button]" value="1" {{ $pc['show_call_button'] ?? false ? 'checked' : '' }} x-model="showCallBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-purple-500 focus:ring-purple-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📱 Call</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 cursor-pointer hover:border-red-300 transition">
+                        <input type="hidden" name="payment_config[show_email_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_email_button]" value="1" {{ $pc['show_email_button'] ?? false ? 'checked' : '' }} x-model="showEmailBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-red-500 focus:ring-red-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📧 Email</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 cursor-pointer hover:border-sky-300 transition">
+                        <input type="hidden" name="payment_config[show_telegram_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_telegram_button]" value="1" {{ $pc['show_telegram_button'] ?? false ? 'checked' : '' }} x-model="showTelegramBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-sky-500 focus:ring-sky-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">✈️ Telegram</span>
+                    </label>
                 </div>
 
+                {{-- Button labels --}}
+                <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase mt-4">Customize Button Labels & Icons</p>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div x-show="showPayBtn">
                         <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Pay Button Text</label>
@@ -206,9 +291,25 @@
                         <input type="text" name="payment_config[details_button_text]" x-model="detailsBtnText"
                                class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
                     </div>
+                    <div x-show="showCallBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Call Button Text</label>
+                        <input type="text" name="payment_config[call_button_text]" x-model="callBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showEmailBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Email Button Text</label>
+                        <input type="text" name="payment_config[email_button_text]" x-model="emailBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showTelegramBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Telegram Button Text</label>
+                        <input type="text" name="payment_config[telegram_button_text]" x-model="telegramBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {{-- Payment amount --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
                     <div>
                         <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Amount</label>
                         <div class="flex">
@@ -236,19 +337,20 @@
                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">{{ $pc['payment_instructions'] ?? '' }}</textarea>
                 </div>
 
+                <p class="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase mt-4">Contact Information</p>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Telegram</label>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Telegram Username</label>
                         <input type="text" name="payment_config[support_telegram]" value="{{ $pc['support_telegram'] ?? '' }}"
                                class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Email</label>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Email Address</label>
                         <input type="email" name="payment_config[support_email]" value="{{ $pc['support_email'] ?? '' }}"
                                class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Phone</label>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Phone Number</label>
                         <input type="text" name="payment_config[support_phone]" value="{{ $pc['support_phone'] ?? '' }}"
                                class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
                     </div>
@@ -298,14 +400,25 @@ function editReminderForm() {
         customerName: '{{ addslashes($reminder->customer_name) }}',
         userSearch: '',
         users: @json($usersJson),
+        reminderSource: '{{ $reminder->source ?? "manual" }}',
+        planMonths: {{ $reminder->plan_months ?? 0 }},
+        planPrice: '{{ $reminder->plan_price ?? "" }}',
+        autoRenew: {{ $reminder->auto_renew ? 'true' : 'false' }},
 
         // Button config from DB
-        showPayBtn: {{ $pc['show_pay_button'] ? 'true' : 'false' }},
-        showSupportBtn: {{ $pc['show_support_button'] ? 'true' : 'false' }},
-        showDetailsBtn: {{ $pc['show_details_button'] ? 'true' : 'false' }},
-        payBtnText: '{{ addslashes($pc['pay_button_text']) }}',
-        supportBtnText: '{{ addslashes($pc['support_button_text']) }}',
-        detailsBtnText: '{{ addslashes($pc['details_button_text']) }}',
+        showPayConfig: {{ ($reminder->payment_config ? 'true' : 'false') }},
+        showPayBtn: {{ ($pc['show_pay_button'] ?? false) ? 'true' : 'false' }},
+        showSupportBtn: {{ ($pc['show_support_button'] ?? false) ? 'true' : 'false' }},
+        showDetailsBtn: {{ ($pc['show_details_button'] ?? false) ? 'true' : 'false' }},
+        showCallBtn: {{ ($pc['show_call_button'] ?? false) ? 'true' : 'false' }},
+        showEmailBtn: {{ ($pc['show_email_button'] ?? false) ? 'true' : 'false' }},
+        showTelegramBtn: {{ ($pc['show_telegram_button'] ?? false) ? 'true' : 'false' }},
+        payBtnText: '{{ addslashes($pc["pay_button_text"] ?? "💳 Pay Now") }}',
+        supportBtnText: '{{ addslashes($pc["support_button_text"] ?? "📞 Contact Support") }}',
+        detailsBtnText: '{{ addslashes($pc["details_button_text"] ?? "📋 View Details") }}',
+        callBtnText: '{{ addslashes($pc["call_button_text"] ?? "📱 Call Us") }}',
+        emailBtnText: '{{ addslashes($pc["email_button_text"] ?? "📧 Send Email") }}',
+        telegramBtnText: '{{ addslashes($pc["telegram_button_text"] ?? "✈️ Message Us") }}',
 
         async searchUsers() {
             try {

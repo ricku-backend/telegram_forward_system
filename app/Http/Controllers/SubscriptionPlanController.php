@@ -108,6 +108,69 @@ class SubscriptionPlanController extends Controller
     }
 
     /**
+     * Start a 7-day free trial for the user's company.
+     * Called from the free trial popup on the dashboard.
+     */
+    public function startFreeTrial(Request $request)
+    {
+        $request->validate([
+            'plan_id' => 'required|exists:subscription_plans,id',
+        ]);
+
+        $user = $request->user();
+        $plan = SubscriptionPlan::findOrFail($request->plan_id);
+
+        if (!$user->company_id) {
+            return redirect()->back()->with('error', 'You must belong to a company to start a trial.');
+        }
+
+        $company = $user->company;
+
+        // Check if company already had a trial before
+        $hadTrial = $company->subscriptions()
+            ->where('is_trial', true)
+            ->exists();
+
+        if ($hadTrial) {
+            return redirect()->back()->with('error', 'Your company has already used a free trial.');
+        }
+
+        // Cancel current active subscription
+        $company->subscriptions()->where('status', 'active')->update([
+            'status' => 'cancelled',
+            'cancelled_at' => now(),
+        ]);
+
+        $trialEndsAt = now()->addDays(7);
+
+        $subscription = Subscription::create([
+            'company_id'     => $company->id,
+            'plan_id'        => $plan->id,
+            'billing_months' => 1,
+            'status'         => 'active',
+            'starts_at'      => now(),
+            'ends_at'        => $trialEndsAt,
+            'is_trial'       => true,
+            'trial_ends_at'  => $trialEndsAt,
+        ]);
+
+        // Dismiss the popup so it doesn't show again
+        session(['trial_offer_dismissed' => true, 'trial_offer_dismissed_at' => now()->toIsoString()]);
+
+        NotificationService::notifyCompany(
+            $company->id,
+            'system',
+            '🎉 Free Trial Started!',
+            "You're now on a 7-day free trial of the {$plan->name} plan! Trial ends on {$trialEndsAt->format('M d, Y')}.",
+            route('plans.index'),
+            ['plan_id' => $plan->id, 'subscription_id' => $subscription->id, 'is_trial' => true],
+        );
+
+        return redirect()->route('dashboard')
+            ->with('success', "🎉 Your 7-day free trial of {$plan->name} has started! Enjoy premium features until {$trialEndsAt->format('M d, Y')}.");
+    }
+
+    /**
      * User/company cancels their own subscription.
      * The subscription stays active until ends_at, then expires.
      */
@@ -340,7 +403,7 @@ class SubscriptionPlanController extends Controller
 
     // ──────────────────────────────────────
     // Private Helpers
-    // ──────────────────────────────────────
+    // ─────���────────────────────────────────
 
     private function extractFeatures(Request $request): array
     {

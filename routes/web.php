@@ -52,8 +52,18 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::patch('/profile/font', [ProfileController::class, 'updateFont'])->name('profile.font');
 
     // ══════════════════════════════════════
-    // Notifications API
+    // FREE TRIAL
     // ══════════════════════════════════════
+    Route::post('/trial/dismiss', function () {
+        session(['trial_offer_dismissed' => true, 'trial_offer_dismissed_at' => now()->toIsoString()]);
+        return response()->json(['ok' => true]);
+    })->name('trial.dismiss');
+
+    Route::post('/trial/start', [SubscriptionPlanController::class, 'startFreeTrial'])->name('trial.start');
+
+    // ══════════════════════════════════════
+    // Notifications API
+    // ════════════════════════════��═════════
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
@@ -150,7 +160,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
         Route::get('settings/landing/plans/create', [LandingSettingsController::class, 'createPlan'])->name('settings.landing.plans.create');
         Route::post('settings/landing/plans', [LandingSettingsController::class, 'storePlan'])->name('settings.landing.plans.store');
-        Route::get('settings/landing/plans/{plan}/edit', [LandingSettingsController::class, 'editPlan'])->name('settings.landing.plans.edit');
+                Route::get('settings/landing/plans/{plan}/edit', [LandingSettingsController::class, 'editPlan'])->name('settings.landing.plans.edit');
         Route::put('settings/landing/plans/{plan}', [LandingSettingsController::class, 'updatePlan'])->name('settings.landing.plans.update');
         Route::delete('settings/landing/plans/{plan}', [LandingSettingsController::class, 'destroyPlan'])->name('settings.landing.plans.destroy');
 

@@ -140,12 +140,12 @@
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject</label>
-                <input type="text" name="subject" required placeholder="e.g. Subscription Expiring Soon"
+                <input type="text" name="subject" x-model="subject" required placeholder="e.g. Subscription Expiring Soon"
                        class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Message</label>
-                <textarea name="message" rows="4" required placeholder="Your subscription is expiring soon. Please renew to continue accessing our services."
+                <textarea name="message" x-model="message" rows="4" required placeholder="Your subscription is expiring soon. Please renew to continue accessing our services."
                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
             </div>
         </div>
@@ -154,7 +154,7 @@
         <div class="glass-card p-6 space-y-4" x-show="reminderSource === 'forward_plan' || reminderSource === 'custom'">
             <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">📅 Plan / Duration</h3>
 
-            {{-- Trial toggle (Forward Plan only) --}}
+            {{-- Trial toggle --}}
             <div x-show="reminderSource === 'forward_plan'" class="flex items-center space-x-4 p-4 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20">
                 <label class="flex items-center space-x-3">
                     <input type="hidden" name="is_trial" value="0">
@@ -169,39 +169,20 @@
             <div x-show="!isTrial">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Duration (months)</label>
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <button type="button" @click="planMonths = 1"
-                            :class="planMonths === 1 ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
-                            class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
-                        <div class="text-lg font-bold text-gray-900 dark:text-white">1</div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Month</div>
-                    </button>
-                    <button type="button" @click="planMonths = 3"
-                            :class="planMonths === 3 ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
-                            class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
-                        <div class="text-lg font-bold text-gray-900 dark:text-white">3</div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Months</div>
-                    </button>
-                    <button type="button" @click="planMonths = 6"
-                            :class="planMonths === 6 ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
-                            class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
-                        <div class="text-lg font-bold text-gray-900 dark:text-white">6</div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Months</div>
-                    </button>
-                    <button type="button" @click="planMonths = 12"
-                            :class="planMonths === 12 ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
-                            class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
-                        <div class="text-lg font-bold text-gray-900 dark:text-white">12</div>
-                        <div class="text-xs text-gray-500 dark:text-gray-400">Months</div>
-                    </button>
+                    <template x-for="m in [1, 3, 6, 12]" :key="m">
+                        <button type="button" @click="planMonths = m"
+                                :class="planMonths === m ? 'ring-2 ring-amber-500 bg-amber-50 dark:bg-amber-500/15' : 'bg-gray-50 dark:bg-gray-800'"
+                                class="p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-center hover:bg-amber-50 dark:hover:bg-amber-500/10 transition">
+                            <div class="text-lg font-bold text-gray-900 dark:text-white" x-text="m"></div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400" x-text="m === 1 ? 'Month' : 'Months'"></div>
+                        </button>
+                    </template>
                 </div>
-
-                {{-- Custom months input --}}
                 <div class="mt-3">
                     <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter custom months:</label>
                     <input type="number" name="plan_months" x-model.number="planMonths" min="1" max="120" placeholder="e.g. 2"
                            class="w-32 rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 text-sm">
                 </div>
-
                 <div class="mt-3 flex items-center space-x-3 text-sm text-gray-600 dark:text-gray-400">
                     <span>📅 Expiry:</span>
                     <span class="font-medium text-gray-900 dark:text-white" x-text="calculateExpiry()"></span>
@@ -222,6 +203,167 @@
                        class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
                 <span class="text-sm text-gray-700 dark:text-gray-300">🔄 Auto-renew when payment is confirmed</span>
             </label>
+        </div>
+
+        {{-- ═══ Telegram Buttons & Payment Config ═══ --}}
+        <div class="glass-card p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900 dark:text-white uppercase tracking-wider">💬 Telegram Buttons & Payment</h3>
+                <button type="button" @click="showBtnConfig = !showBtnConfig"
+                        class="text-xs text-amber-600 dark:text-amber-400 hover:underline font-medium">
+                    <span x-text="showBtnConfig ? '▼ Hide Settings' : '▶ Customize Buttons'"></span>
+                </button>
+            </div>
+
+            {{-- Live Preview --}}
+            <div class="bg-gray-50 dark:bg-gray-800/50 rounded-xl p-4 border border-gray-200 dark:border-gray-700">
+                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">📱 Preview in Telegram:</p>
+                <div class="bg-[#1b2836] rounded-lg p-3 text-white text-sm space-y-1 max-w-xs">
+                    <p>🔔 <b>Reminder for <span x-text="selectedUsername ? '@' + selectedUsername : (customerName || '@user')"></span></b></p>
+                    <p>📌 <b x-text="subject || 'Subject'"></b></p>
+                    <p class="text-gray-300 text-xs" x-text="(message || 'Your message here...').substring(0, 50) + '...'"></p>
+                    <div class="flex gap-1 mt-2">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showPayBtn" x-text="payBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showSupportBtn" x-text="supportBtnText"></span>
+                    </div>
+                    <div class="flex gap-1" x-show="showCallBtn || showEmailBtn || showTelegramBtn">
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showCallBtn" x-text="callBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showEmailBtn" x-text="emailBtnText"></span>
+                        <span class="flex-1 text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-show="showTelegramBtn" x-text="telegramBtnText"></span>
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <span class="block text-center bg-[#2f3e50] rounded py-1.5 text-xs cursor-default" x-text="detailsBtnText"></span>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Button Config Panel --}}
+            <div x-show="showBtnConfig" x-cloak x-transition class="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+
+                {{-- Button Toggles --}}
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_pay_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_pay_button]" value="1" x-model="showPayBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-amber-500 focus:ring-amber-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">💳 Pay Now</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_support_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_support_button]" value="1" x-model="showSupportBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-blue-500 focus:ring-blue-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📞 Support</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_details_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_details_button]" value="1" x-model="showDetailsBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-emerald-500 focus:ring-emerald-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📋 Details</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_call_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_call_button]" value="1" x-model="showCallBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-purple-500 focus:ring-purple-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📱 Call</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_email_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_email_button]" value="1" x-model="showEmailBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-red-500 focus:ring-red-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">📧 Email</span>
+                    </label>
+                    <label class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700">
+                        <input type="hidden" name="payment_config[show_telegram_button]" value="0">
+                        <input type="checkbox" name="payment_config[show_telegram_button]" value="1" x-model="showTelegramBtn"
+                               class="rounded border-gray-300 dark:border-gray-600 text-cyan-500 focus:ring-cyan-500">
+                        <span class="text-sm text-gray-700 dark:text-gray-300">✈️ Telegram</span>
+                    </label>
+                </div>
+
+                {{-- Button Text Customization --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div x-show="showPayBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Pay Button Text</label>
+                        <input type="text" name="payment_config[pay_button_text]" x-model="payBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showSupportBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Button Text</label>
+                        <input type="text" name="payment_config[support_button_text]" x-model="supportBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showDetailsBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Details Button Text</label>
+                        <input type="text" name="payment_config[details_button_text]" x-model="detailsBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showCallBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Call Button Text</label>
+                        <input type="text" name="payment_config[call_button_text]" x-model="callBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showEmailBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Email Button Text</label>
+                        <input type="text" name="payment_config[email_button_text]" x-model="emailBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div x-show="showTelegramBtn">
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Telegram Button Text</label>
+                        <input type="text" name="payment_config[telegram_button_text]" x-model="telegramBtnText"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                </div>
+
+                {{-- Payment Amount --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Amount</label>
+                        <div class="flex">
+                            <select name="payment_config[payment_currency]" x-model="paymentCurrency"
+                                    class="rounded-l-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm w-20 focus:ring-amber-500 focus:border-amber-500">
+                                <option value="USD">USD</option>
+                                <option value="KHR">KHR</option>
+                                <option value="THB">THB</option>
+                            </select>
+                            <input type="number" name="payment_config[payment_amount]" step="0.01" x-model="paymentAmount"
+                                   class="flex-1 text-sm rounded-r-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 border-l-0">
+                        </div>
+                    </div>
+                </div>
+
+                {{-- Payment Methods --}}
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Methods</label>
+                    <textarea name="payment_config[payment_methods]" rows="3" placeholder="e.g. ABA Bank: 000123456&#10;Wing: 012345678"
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+                </div>
+
+                {{-- Payment Instructions --}}
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Payment Instructions</label>
+                    <textarea name="payment_config[payment_instructions]" rows="2" placeholder="After payment, send your receipt here..."
+                              class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+                </div>
+
+                {{-- Contact Info --}}
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Telegram</label>
+                        <input type="text" name="payment_config[support_telegram]" placeholder="@username"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Email</label>
+                        <input type="email" name="payment_config[support_email]" placeholder="support@example.com"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Support Phone</label>
+                        <input type="text" name="payment_config[support_phone]" placeholder="+855 12 345 678"
+                               class="w-full text-sm rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                    </div>
+                </div>
+            </div>
         </div>
 
         {{-- Scheduling --}}
@@ -307,6 +449,8 @@ function reminderForm() {
         selectedUsername: '',
         selectedPhotoUrl: '',
         customerName: '',
+        subject: '',
+        message: '',
         reminderType: 'subscription',
         reminderSource: 'manual',
         isTrial: false,
@@ -314,6 +458,23 @@ function reminderForm() {
         planPrice: '',
         autoRenew: false,
         expiresAt: '',
+
+        // Button config
+        showBtnConfig: false,
+        showPayBtn: true,
+        showSupportBtn: false,
+        showDetailsBtn: false,
+        showCallBtn: false,
+        showEmailBtn: false,
+        showTelegramBtn: false,
+        payBtnText: '💳 Pay Now',
+        supportBtnText: '📞 Contact Support',
+        detailsBtnText: '📋 View Details',
+        callBtnText: '📱 Call Us',
+        emailBtnText: '📧 Send Email',
+        telegramBtnText: '✈️ Telegram',
+        paymentCurrency: 'USD',
+        paymentAmount: '',
 
         async loadGroups() {
             if (!this.selectedBotId) { this.groups = []; return; }
