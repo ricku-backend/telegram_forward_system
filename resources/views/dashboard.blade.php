@@ -119,11 +119,12 @@
                                     </span>
                                 </div>
 
+                                {{-- Media thumbnail in dashboard --}}
                                 @if($log->has_media && $log->media_file_id)
                                     @if($log->message_type === 'photo' || ($log->media_thumbnail_file_id && in_array($log->message_type, ['video', 'animation', 'video_note', 'sticker'])))
                                     <div class="mt-2">
                                         <a href="{{ route('audit.show', $log) }}" class="block">
-                                            <img src="{{ route('media.show', ['log' => $log->id, 'type' => 'thumb']) }}"
+                                            <img src="{{ route('media.show', ['log' => $log->id, 'type' => $log->message_type === 'photo' ? 'thumb' : 'thumb']) }}"
                                                  alt="{{ ucfirst($log->message_type) }}"
                                                  class="h-20 max-w-[140px] rounded-lg object-cover ring-1 ring-gray-200 dark:ring-gray-700 {{ $log->message_type === 'video_note' ? 'rounded-full h-16 w-16' : '' }}"
                                                  loading="lazy">
@@ -216,6 +217,81 @@
     </div>
 </div>
 
-{{-- Free Trial Popup --}}
-<x-free-trial-popup :plans="$trialPlans" />
+{{-- ══════════════════════════════════════════════════════════════
+     FREE TRIAL POPUP — shows for users with no active subscription
+     (first-time register, or no subscription yet)
+     ══════════════════════════════════════════════════════════════ --}}
+@if(!empty($showTrialOffer) && $showTrialOffer)
+<div x-data="{ showTrialPopup: true }" x-show="showTrialPopup" x-cloak
+     class="fixed inset-0 z-[100] overflow-y-auto"
+     x-transition:enter="ease-out duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+     x-transition:leave="ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+
+    {{-- Backdrop --}}
+    <div class="fixed inset-0 bg-gray-900/50 dark:bg-black/70 backdrop-blur-sm" @click="showTrialPopup = false"></div>
+
+    {{-- Modal --}}
+    <div class="relative min-h-screen flex items-center justify-center p-4">
+        <div class="relative w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-white/10"
+             x-show="showTrialPopup" x-transition
+             @click.away="showTrialPopup = false">
+
+            {{-- Close button --}}
+            <button @click="showTrialPopup = false"
+                    class="absolute top-4 right-4 z-10 p-2 rounded-xl text-gray-400 dark:text-white/40 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+
+            {{-- Header --}}
+            <div class="relative px-8 pt-8 pb-6 text-center bg-gradient-to-br from-blue-500/10 via-cyan-500/5 to-purple-500/10 dark:from-blue-500/20 dark:via-cyan-500/10 dark:to-purple-500/20">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/30">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                </div>
+                <h2 class="text-2xl font-extrabold text-gray-900 dark:text-white mb-2">🎉 Welcome! Start Your Free Trial</h2>
+                <p class="text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto">You don't have an active subscription yet. Choose a plan below to get started — or explore with a free plan!</p>
+            </div>
+
+            {{-- Plans --}}
+            <div class="px-8 py-6">
+                @php $planCount = min($trialPlans->count(), 3); @endphp
+                <div class="grid grid-cols-1 {{ $planCount >= 2 ? 'sm:grid-cols-2' : '' }} {{ $planCount >= 3 ? 'lg:grid-cols-3' : '' }} gap-4">
+                    @foreach($trialPlans as $plan)
+                    <a href="{{ route('plans.index') }}"
+                       class="block p-5 rounded-2xl border transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5
+                              {{ ($plan->is_popular ?? false) ? 'border-blue-300 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/10 ring-2 ring-blue-500/20' : 'border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-white/5 hover:border-blue-200 dark:hover:border-blue-500/20' }}">
+
+                        @if($plan->is_popular ?? false)
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-gradient-to-r from-blue-500 to-cyan-500 text-white mb-2">⭐ Popular</span>
+                        @endif
+
+                        <h3 class="text-base font-bold text-gray-900 dark:text-white">{{ $plan->name }}</h3>
+                        <div class="flex items-baseline mt-1 mb-2">
+                            <span class="text-2xl font-black text-gray-900 dark:text-white">{{ $plan->formatted_price }}</span>
+                            @if($plan->billing_label)
+                            <span class="ml-1 text-xs text-gray-500 dark:text-gray-400">{{ $plan->billing_label }}</span>
+                            @endif
+                        </div>
+                        @if($plan->description)
+                        <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">{{ $plan->description }}</p>
+                        @endif
+                    </a>
+                    @endforeach
+                </div>
+
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a href="{{ route('plans.index') }}"
+                       class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-sm shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+                        View All Plans & Subscribe
+                        <svg class="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    </a>
+                    <button @click="showTrialPopup = false"
+                            class="w-full sm:w-auto px-6 py-3 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+                        Maybe Later
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 @endsection

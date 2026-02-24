@@ -441,5 +441,7 @@
         }
     }
     </script>
+    {{-- Free Trial Popup for Landing Page Visitors --}}
+@include('components.landing-trial-popup')
 </body>
 </html>

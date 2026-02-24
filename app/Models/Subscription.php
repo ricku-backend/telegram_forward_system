@@ -14,6 +14,7 @@ class Subscription extends Model
         'plan_id',
         'billing_months',
         'status',
+        'is_trial',
         'trial_ends_at',
         'starts_at',
         'ends_at',
@@ -22,6 +23,7 @@ class Subscription extends Model
 
     protected $casts = [
         'billing_months' => 'integer',
+        'is_trial'       => 'boolean',
         'trial_ends_at'  => 'datetime',
         'starts_at'      => 'datetime',
         'ends_at'        => 'datetime',

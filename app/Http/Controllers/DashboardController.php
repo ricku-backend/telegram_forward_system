@@ -67,27 +67,39 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        // ── Free Trial Offer data ──
-        $trialPlans = collect();
+        // ── Free Trial Offer Popup ──
+        // Show popup for non-super-admin users who have no active subscription
         $showTrialOffer = false;
+        $trialPlans = collect();
 
         if (!$user->isSuperAdmin()) {
-            $hasActiveSub = $user->activeSubscription();
-            $hasUsedTrial = $user->company_id
-                ? Subscription::where('company_id', $user->company_id)
-                    ->whereNotNull('trial_ends_at')
-                    ->exists()
-                : false;
+            $hasActiveSub = false;
 
-            if (!$hasActiveSub && !$hasUsedTrial && !session('trial_offer_dismissed')) {
+            if ($user->company_id) {
+                $hasActiveSub = Subscription::where('company_id', $user->company_id)
+                    ->where('status', 'active')
+                    ->where(function ($q) {
+                        $q->whereNull('ends_at')->orWhere('ends_at', '>', now());
+                    })
+                    ->exists();
+            }
+
+            if (!$hasActiveSub) {
                 $showTrialOffer = true;
-                $trialPlans = SubscriptionPlan::active()->standard()->get();
+                $trialPlans = SubscriptionPlan::where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('price')
+                    ->get();
             }
         }
 
         return view('dashboard', compact(
-            'stats', 'recentForwards', 'forwardsChart', 'pendingScheduled',
-            'showTrialOffer', 'trialPlans'
+            'stats',
+            'recentForwards',
+            'forwardsChart',
+            'pendingScheduled',
+            'showTrialOffer',
+            'trialPlans'
         ));
     }
 }
