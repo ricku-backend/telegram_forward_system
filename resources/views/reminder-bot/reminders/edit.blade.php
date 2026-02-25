@@ -11,6 +11,25 @@
         </a>
     </div>
 
+    {{-- ★ FIX: Show validation errors so user sees what went wrong --}}
+    @if ($errors->any())
+    <div class="mb-6 p-4 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
+        <div class="flex items-start">
+            <svg class="w-5 h-5 text-red-500 mr-3 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+                <p class="text-sm font-semibold text-red-700 dark:text-red-400 mb-1">Please fix the following errors:</p>
+                <ul class="list-disc list-inside text-sm text-red-600 dark:text-red-400 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </div>
+    @endif
+
     <form action="{{ route('reminder-bot.reminders.update', $reminder) }}" method="POST" class="space-y-6">
         @csrf @method('PUT')
 
@@ -154,7 +173,8 @@
                 </div>
                 <div class="mt-3">
                     <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter custom months:</label>
-                    <input type="number" name="plan_months" x-model.number="planMonths" min="1" max="120"
+                    {{-- ★ FIXED: min="0" instead of min="1" --}}
+                    <input type="number" name="plan_months" x-model.number="planMonths" min="0" max="120"
                            class="w-32 rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 text-sm">
                 </div>
             </div>

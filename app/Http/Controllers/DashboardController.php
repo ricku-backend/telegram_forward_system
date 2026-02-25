@@ -8,6 +8,7 @@ use App\Models\ForwardLog;
 use App\Models\ScheduledForward;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -69,10 +70,12 @@ class DashboardController extends Controller
 
         // ── Free Trial Offer Popup ──
         // Show popup for non-super-admin users who have no active subscription
+        // ★ NOW respects the admin setting for trial popup
         $showTrialOffer = false;
         $trialPlans = collect();
+        $trialPopupEnabled = SiteSetting::get('landing_trial_popup_enabled', '1') === '1';
 
-        if (!$user->isSuperAdmin()) {
+        if ($trialPopupEnabled && !$user->isSuperAdmin()) {
             $hasActiveSub = false;
 
             if ($user->company_id) {
@@ -84,7 +87,7 @@ class DashboardController extends Controller
                     ->exists();
             }
 
-            if (!$hasActiveSub) {
+            if (!$hasActiveSub && !session('trial_offer_dismissed')) {
                 $showTrialOffer = true;
                 $trialPlans = SubscriptionPlan::where('is_active', true)
                     ->orderBy('sort_order')

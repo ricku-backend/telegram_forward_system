@@ -98,6 +98,9 @@ class ReminderBotService
 
     /**
      * Handle callback query (inline button press).
+     *
+     * ★ FIX: Added handlers for call_ and email_ callbacks since
+     *   Telegram does not support tel: or mailto: URL schemes in inline buttons.
      */
     protected function handleCallbackQuery(array $callback, ReminderBot $bot): void
     {
@@ -243,6 +246,76 @@ class ReminderBotService
                     $params['message_thread_id'] = (int) $reminder->target_thread_id;
                 }
                 Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            }
+        }
+
+        // ★ NEW: call_{reminder_id} — Show phone number (since tel: URLs are not supported)
+        if (preg_match('/^call_(\d+)$/', $data, $matches)) {
+            $reminderId = (int) $matches[1];
+            $reminder = Reminder::find($reminderId);
+
+            if ($reminder && $reminder->reminder_bot_id === $bot->id) {
+                $pc = $reminder->payment_settings;
+                $phone = $pc['support_phone'] ?? '';
+
+                $callMsg = "📱 *Call Us*\n\n";
+                $callMsg .= "📞 Phone: `{$phone}`\n\n";
+                $callMsg .= "_Tap the number above to copy it, then dial from your phone._";
+
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackId,
+                    'text' => '📱 Phone number sent!',
+                ]);
+
+                $params = [
+                    'chat_id' => $reminder->target_group_chat_id,
+                    'text' => $callMsg,
+                    'parse_mode' => 'Markdown',
+                ];
+                if ($reminder->target_thread_id) {
+                    $params['message_thread_id'] = (int) $reminder->target_thread_id;
+                }
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            } else {
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackId,
+                    'text' => '❌ Reminder not found',
+                ]);
+            }
+        }
+
+        // ★ NEW: email_{reminder_id} — Show email address (since mailto: URLs are not supported)
+        if (preg_match('/^email_(\d+)$/', $data, $matches)) {
+            $reminderId = (int) $matches[1];
+            $reminder = Reminder::find($reminderId);
+
+            if ($reminder && $reminder->reminder_bot_id === $bot->id) {
+                $pc = $reminder->payment_settings;
+                $email = $pc['support_email'] ?? '';
+
+                $emailMsg = "📧 *Send Email*\n\n";
+                $emailMsg .= "📩 Email: `{$email}`\n\n";
+                $emailMsg .= "_Tap the email above to copy it._";
+
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackId,
+                    'text' => '📧 Email address sent!',
+                ]);
+
+                $params = [
+                    'chat_id' => $reminder->target_group_chat_id,
+                    'text' => $emailMsg,
+                    'parse_mode' => 'Markdown',
+                ];
+                if ($reminder->target_thread_id) {
+                    $params['message_thread_id'] = (int) $reminder->target_thread_id;
+                }
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+            } else {
+                Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
+                    'callback_query_id' => $callbackId,
+                    'text' => '❌ Reminder not found',
+                ]);
             }
         }
     }

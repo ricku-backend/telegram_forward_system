@@ -63,7 +63,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // Notifications API
-    // ════════════════════════════��═════════
+    // ══════════════════════════════════════
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
@@ -155,12 +155,15 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
         Route::patch('settings/notification-templates', [SiteSettingsController::class, 'updateNotificationTemplates'])->name('settings.notification-templates.update');
 
+        // ★ NEW: Free Trial Settings
+        Route::patch('settings/trial', [SiteSettingsController::class, 'updateTrialSettings'])->name('settings.trial.update');
+
         Route::get('settings/landing', [LandingSettingsController::class, 'index'])->name('settings.landing');
         Route::patch('settings/landing', [LandingSettingsController::class, 'updateSettings'])->name('settings.landing.update');
 
         Route::get('settings/landing/plans/create', [LandingSettingsController::class, 'createPlan'])->name('settings.landing.plans.create');
         Route::post('settings/landing/plans', [LandingSettingsController::class, 'storePlan'])->name('settings.landing.plans.store');
-                Route::get('settings/landing/plans/{plan}/edit', [LandingSettingsController::class, 'editPlan'])->name('settings.landing.plans.edit');
+        Route::get('settings/landing/plans/{plan}/edit', [LandingSettingsController::class, 'editPlan'])->name('settings.landing.plans.edit');
         Route::put('settings/landing/plans/{plan}', [LandingSettingsController::class, 'updatePlan'])->name('settings.landing.plans.update');
         Route::delete('settings/landing/plans/{plan}', [LandingSettingsController::class, 'destroyPlan'])->name('settings.landing.plans.destroy');
 

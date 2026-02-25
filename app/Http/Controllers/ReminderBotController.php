@@ -218,28 +218,30 @@ class ReminderBotController extends Controller
     public function remindersStore(Request $request)
     {
         $validated = $request->validate([
-            'reminder_bot_id' => 'required|exists:reminder_bots,id',
-            'reminder_group_id' => 'required|exists:reminder_groups,id',
-            'target_thread_id' => 'nullable|string',
-            'telegram_user_id' => 'required|string',
-            'customer_name' => 'required|string|max:255',
-            'telegram_username' => 'nullable|string|max:255',
-            'profile_photo_url' => 'nullable|string',
-            'subject' => 'required|string|max:255',
-            'message' => 'required|string',
-            'type' => 'required|in:subscription,expiry,payment,custom,general,forward_plan,trial',
-            'priority' => 'required|in:low,normal,high,urgent',
-            'source' => 'nullable|in:manual,forward_plan,custom',
+            'reminder_bot_id'      => 'required|exists:reminder_bots,id',
+            'reminder_group_id'    => 'required|exists:reminder_groups,id',
+            'target_thread_id'     => 'nullable|string',
+            'telegram_user_id'     => 'required|string',
+            'customer_name'        => 'required|string|max:255',
+            'telegram_username'    => 'nullable|string|max:255',
+            'profile_photo_url'    => 'nullable|string',
+            'subject'              => 'required|string|max:255',
+            'message'              => 'required|string',
+            'type'                 => 'required|in:subscription,expiry,payment,custom,general,forward_plan,trial',
+            'priority'             => 'required|in:low,normal,high,urgent',
+            'source'               => 'nullable|in:manual,forward_plan,custom',
             'subscription_plan_id' => 'nullable|exists:subscription_plans,id',
-            'plan_months' => 'nullable|integer|min:1|max:120',
-            'plan_price' => 'nullable|numeric|min:0',
-            'is_trial' => 'boolean',
-            'auto_renew' => 'boolean',
-            'expires_at' => 'nullable|date',
-            'remind_days_before' => 'nullable|string',
-            'send_on_expiry' => 'boolean',
-            'payment_config' => 'nullable|array',
-            'notes' => 'nullable|string',
+            'plan_months'          => 'nullable|integer|min:0|max:120',   // ★ FIX: min:0 (was min:1)
+            'plan_price'           => 'nullable|numeric|min:0',
+            'is_trial'             => 'nullable|boolean',                  // ★ FIX: nullable
+            'auto_renew'           => 'nullable|boolean',                  // ★ FIX: nullable
+            'expires_at'           => 'nullable|date',
+            'remind_days_before'   => 'nullable|string',
+            'send_on_expiry'       => 'nullable|boolean',                  // ★ FIX: nullable
+            'is_instant'           => 'nullable|boolean',                  // ★ FIX: add this
+            'payment_config'       => 'nullable|array',
+            'payment_config.*'     => 'nullable',                          // ★ FIX: allow nested
+            'notes'                => 'nullable|string',
         ]);
 
         $group = ReminderGroup::findOrFail($validated['reminder_group_id']);
@@ -348,25 +350,27 @@ class ReminderBotController extends Controller
         $this->authorizeReminder($reminder);
 
         $validated = $request->validate([
-            'reminder_group_id' => 'required|exists:reminder_groups,id',
-            'target_thread_id' => 'nullable|string',
-            'telegram_user_id' => 'required|string',
-            'customer_name' => 'required|string|max:255',
-            'telegram_username' => 'nullable|string|max:255',
-            'subject' => 'required|string|max:255',
-            'message' => 'required|string',
-            'type' => 'required|in:subscription,expiry,payment,custom,general,forward_plan,trial',
-            'priority' => 'required|in:low,normal,high,urgent',
-            'source' => 'nullable|in:manual,forward_plan,custom',
-            'plan_months' => 'nullable|integer|min:1|max:120',
-            'plan_price' => 'nullable|numeric|min:0',
-            'auto_renew' => 'boolean',
-            'expires_at' => 'nullable|date',
-            'remind_days_before' => 'nullable|string',
-            'send_on_expiry' => 'boolean',
-            'status' => 'required|in:active,paused,completed,cancelled,trial_expired',
-            'payment_config' => 'nullable|array',
-            'notes' => 'nullable|string',
+            'reminder_group_id'    => 'required|exists:reminder_groups,id',
+            'target_thread_id'     => 'nullable|string',
+            'telegram_user_id'     => 'required|string',
+            'customer_name'        => 'required|string|max:255',
+            'telegram_username'    => 'nullable|string|max:255',
+            'subject'              => 'required|string|max:255',
+            'message'              => 'required|string',
+            'type'                 => 'required|in:subscription,expiry,payment,custom,general,forward_plan,trial',
+            'priority'             => 'required|in:low,normal,high,urgent',
+            'source'               => 'nullable|in:manual,forward_plan,custom',
+            'subscription_plan_id' => 'nullable',
+            'plan_months'          => 'nullable|integer|min:0|max:120',   // ★ FIX: min:0
+            'plan_price'           => 'nullable|numeric|min:0',
+            'auto_renew'           => 'nullable|boolean',                  // ★ FIX: nullable
+            'expires_at'           => 'nullable|date',
+            'remind_days_before'   => 'nullable|string',
+            'send_on_expiry'       => 'nullable|boolean',                  // ★ FIX: nullable
+            'status'               => 'required|in:active,paused,completed,cancelled,trial_expired',
+            'payment_config'       => 'nullable|array',
+            'payment_config.*'     => 'nullable',                          // ★ FIX
+            'notes'                => 'nullable|string',
         ]);
 
         $group = ReminderGroup::findOrFail($validated['reminder_group_id']);
@@ -413,7 +417,7 @@ class ReminderBotController extends Controller
         return redirect()->route('reminder-bot.reminders.index')->with('success', 'Reminder deleted.');
     }
 
-    // ═══��═══════════════════════════════════
+    // ═══════════════════════════════════════
     // ACTIONS
     // ═══════════════════════════════════════
 

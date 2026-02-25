@@ -31,6 +31,9 @@ class LandingPageController extends Controller
         // Get global font for landing page (no user logged in)
         $fontConfig = SiteSetting::effectiveFont(null);
 
+        // ★ Trial popup setting — admin can turn on/off
+        $trialPopupEnabled = SiteSetting::get('landing_trial_popup_enabled', '1') === '1';
+
         $settings = [
             'site_name'            => SiteSetting::siteName(),
             'logo_url'             => SiteSetting::logoUrl(),
@@ -72,6 +75,8 @@ class LandingPageController extends Controller
             'anim_about'           => $s('landing_anim_about', '0.8'),
             'anim_privacy'         => $s('landing_anim_privacy', '0.8'),
             'anim_cta'             => $s('landing_anim_cta', '0.8'),
+            // Trial popup
+            'trial_popup_enabled'  => $trialPopupEnabled,
         ];
 
         return view('landing', compact('plans', 'features', 'aboutCards', 'privacyCards', 'customSections', 'settings'));

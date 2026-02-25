@@ -1,4 +1,14 @@
-<div x-data="freeTrialPopup()" x-show="show" x-cloak
+{{-- Landing Page Free Trial Popup (for unauthenticated visitors) --}}
+@php
+    $trialEnabled = \App\Models\SiteSetting::get('trial_enabled', '1') === '1';
+    $landingEnabled = \App\Models\SiteSetting::get('trial_landing_enabled', '1') === '1';
+    $trialDays = (int) \App\Models\SiteSetting::get('trial_days', 7);
+    $trialHeadline = \App\Models\SiteSetting::get('trial_headline', 'Try It Free for ' . $trialDays . ' Days!');
+    $trialDescription = \App\Models\SiteSetting::get('trial_description', 'Get full access to all forwarding bot features. No credit card required.');
+@endphp
+
+@if($trialEnabled && $landingEnabled)
+<div x-data="landingTrialPopup()" x-show="show" x-cloak
      x-transition:enter="transition ease-out duration-300"
      x-transition:enter-start="opacity-0"
      x-transition:enter-end="opacity-100"
@@ -23,7 +33,7 @@
         </button>
 
         {{-- Header Gradient --}}
-        <div class="bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 px-8 pt-8 pb-12 text-center relative overflow-hidden">
+        <div class="bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500 px-8 pt-8 pb-12 text-center relative overflow-hidden">
             <div class="absolute inset-0 opacity-20">
                 <div class="absolute -top-10 -left-10 w-40 h-40 bg-white/20 rounded-full blur-2xl"></div>
                 <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-white/20 rounded-full blur-2xl"></div>
@@ -32,9 +42,9 @@
                 <div class="inline-flex items-center px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-sm font-medium text-white mb-4">
                     🎁 Limited Time Offer
                 </div>
-                <h2 class="text-3xl font-extrabold text-white mb-2">Try It Free for 7 Days!</h2>
+                <h2 class="text-3xl font-extrabold text-white mb-2">{{ $trialHeadline }}</h2>
                 <p class="text-white/80 text-sm max-w-sm mx-auto">
-                    Get full access to all forwarding bot features. No credit card required.
+                    {{ $trialDescription }}
                 </p>
             </div>
         </div>
@@ -46,78 +56,56 @@
                 {{-- Benefits --}}
                 <div class="space-y-3">
                     <div class="flex items-center space-x-3">
-                        <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                         </div>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">Unlimited message forwarding</span>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">Unlimited Message Forwarding</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Forward messages across multiple groups</p>
+                        </div>
                     </div>
                     <div class="flex items-center space-x-3">
-                        <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-100 dark:bg-cyan-500/15 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4 text-cyan-600 dark:text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                         </div>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">Advanced keyword filters & scheduling</span>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">Scheduled Messages</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Automate your messages with scheduling</p>
+                        </div>
                     </div>
                     <div class="flex items-center space-x-3">
-                        <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <div class="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-500/15 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                         </div>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">Reminder bot & subscription management</span>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">Reminder Bot System</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Customer reminders & payment tracking</p>
+                        </div>
                     </div>
                     <div class="flex items-center space-x-3">
-                        <div class="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        <div class="w-8 h-8 rounded-lg bg-purple-100 dark:bg-purple-500/15 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-4 h-4 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                         </div>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">No credit card required — cancel anytime</span>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">No Credit Card Required</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Cancel anytime — zero obligations</p>
+                        </div>
                     </div>
                 </div>
-
-                {{-- Plan Selection --}}
-                @if(isset($trialPlans) && $trialPlans->count() > 0)
-                <div class="pt-2">
-                    <label class="block text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase mb-2">Choose a plan to try:</label>
-                    <div class="space-y-2">
-                        @foreach($trialPlans as $plan)
-                        <label class="flex items-center justify-between p-3 rounded-xl border-2 cursor-pointer transition-all"
-                               :class="selectedPlan == {{ $plan->id }} ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10' : 'border-gray-200 dark:border-gray-700 hover:border-emerald-300 dark:hover:border-emerald-500/30'">
-                            <div class="flex items-center space-x-3">
-                                <input type="radio" name="trial_plan" value="{{ $plan->id }}" x-model.number="selectedPlan"
-                                       class="text-emerald-500 focus:ring-emerald-500">
-                                <div>
-                                    <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ $plan->name }}</span>
-                                    @if($plan->description)
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ Str::limit($plan->description, 60) }}</p>
-                                    @endif
-                                </div>
-                            </div>
-                            <div class="text-right">
-                                <span class="text-sm font-bold text-gray-900 dark:text-white">{{ $plan->formatted_price }}</span>
-                                <span class="text-xs text-gray-500">{{ $plan->billing_label }}</span>
-                                <p class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">Free for 7 days</p>
-                            </div>
-                        </label>
-                        @endforeach
-                    </div>
-                </div>
-                @endif
             </div>
         </div>
 
         {{-- Footer --}}
         <div class="px-8 py-6 space-y-3">
-            <form method="POST" action="{{ route('trial.start') }}" @submit="submitting = true">
-                @csrf
-                <input type="hidden" name="plan_id" :value="selectedPlan">
-                <button type="submit" :disabled="!selectedPlan || submitting"
-                        class="w-full py-3.5 px-6 text-sm font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 rounded-xl shadow-lg shadow-emerald-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                    <span x-show="!submitting">🚀 Start My Free 7-Day Trial</span>
-                    <span x-show="submitting" x-cloak>⏳ Starting trial...</span>
-                </button>
-            </form>
+            <a href="{{ route('register') }}?trial=1"
+               class="w-full inline-flex items-center justify-center py-3.5 px-6 text-sm font-bold text-white bg-gradient-to-r from-blue-500 via-cyan-500 to-teal-500 hover:from-blue-600 hover:via-cyan-600 hover:to-teal-600 rounded-xl shadow-lg shadow-blue-500/30 transition-all">
+                🚀 Start My Free {{ $trialDays }}-Day Trial
+            </a>
             <div class="flex items-center justify-between">
                 <button @click="dismiss()" class="text-xs text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 transition">
                     Maybe later
                 </button>
-                <a href="{{ route('plans.index') }}" class="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium">
+                <a href="{{ route('register') }}" class="text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium">
                     View all plans →
                 </a>
             </div>
@@ -126,22 +114,38 @@
 </div>
 
 <script>
-function freeTrialPopup() {
+function landingTrialPopup() {
     return {
-        show: true,
-        selectedPlan: {{ (isset($trialPlans) && $trialPlans->count() > 0) ? $trialPlans->first()->id : 'null' }},
-        submitting: false,
+        show: false,
+
+        init() {
+            // Check if user dismissed within the last 7 days
+            const dismissed = localStorage.getItem('landing_trial_dismissed');
+            if (dismissed) {
+                const dismissedAt = new Date(dismissed);
+                const daysSince = (Date.now() - dismissedAt.getTime()) / (1000 * 60 * 60 * 24);
+                if (daysSince < 7) return;
+            }
+
+            // Show after 5 seconds or on scroll past 40%
+            const showTimer = setTimeout(() => { this.show = true; }, 5000);
+
+            const scrollHandler = () => {
+                const scrollPercent = window.scrollY / (document.body.scrollHeight - window.innerHeight);
+                if (scrollPercent > 0.4) {
+                    this.show = true;
+                    window.removeEventListener('scroll', scrollHandler);
+                    clearTimeout(showTimer);
+                }
+            };
+            window.addEventListener('scroll', scrollHandler);
+        },
 
         dismiss() {
             this.show = false;
-            fetch('{{ route("trial.dismiss") }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Content-Type': 'application/json',
-                }
-            });
+            localStorage.setItem('landing_trial_dismissed', new Date().toISOString());
         }
     }
 }
 </script>
+@endif

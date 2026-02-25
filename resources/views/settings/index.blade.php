@@ -352,9 +352,12 @@
         </div>
     </section>
 
+    {{-- ★ NEW: Free Trial Settings --}}
+    @include('settings.partials.trial-settings')
+
     @include('settings.partials.legal-settings')
 
-    {{-- ★ NEW: Notification Templates Section --}}
+    {{-- Notification Templates Section --}}
     @include('settings.partials.notification-templates')
 </div>
 

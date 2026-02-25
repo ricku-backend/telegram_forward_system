@@ -19,6 +19,8 @@ class LandingSettingsController extends Controller
         $settings = [
             'landing_page_enabled'     => $s('landing_page_enabled', '1'),
             'landing_default_theme'    => $s('landing_default_theme', 'dark'),
+            // ★ Trial Popup toggle
+            'landing_trial_popup_enabled' => $s('landing_trial_popup_enabled', '1'),
             // Hero
             'landing_hero_badge'       => $s('landing_hero_badge', 'Powering Telegram Automation'),
             'landing_hero_title'       => $s('landing_hero_title', 'Smart Telegram Forwarding'),
@@ -84,7 +86,7 @@ class LandingSettingsController extends Controller
 
     // ──────────────────────────────────────
     // Pricing Plans
-    // ──────────────────────────────────────
+    // ─────��────────────────────────────────
 
     public function createPlan()
     {

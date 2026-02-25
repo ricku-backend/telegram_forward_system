@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\SubscriptionPlan;
 use App\Models\Subscription;
 use App\Models\Company;
+use App\Models\SiteSetting;
 use App\Services\FeatureRegistry;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
@@ -49,7 +50,46 @@ class SubscriptionPlanController extends Controller
 
         $registry = FeatureRegistry::all();
 
-        return view('plans.user-plans', compact('plans', 'currentPlan', 'currentSub', 'registry'));
+        // ★ NEW: Trial settings for plans page popup
+        $trialSettings = [
+            'enabled'       => SiteSetting::get('trial_enabled', '1') === '1',
+            'plans_enabled' => SiteSetting::get('trial_plans_enabled', '1') === '1',
+            'days'          => (int) SiteSetting::get('trial_days', 7),
+            'plan_id'       => SiteSetting::get('trial_plan_id', ''),
+            'headline'      => SiteSetting::get('trial_headline', 'Try It Free for 7 Days!'),
+            'description'   => SiteSetting::get('trial_description', 'Get full access to all forwarding bot features. No credit card required.'),
+        ];
+
+        // Check if user's company already had a trial
+        $hadTrial = false;
+        if ($user->company_id) {
+            $hadTrial = $user->company->subscriptions()
+                ->where('is_trial', true)
+                ->exists();
+        }
+
+        // Determine if we should show the trial popup
+        $showTrialPopup = $trialSettings['enabled']
+            && $trialSettings['plans_enabled']
+            && !$hadTrial
+            && $currentPlan
+            && $currentPlan->isFree()
+            && !session('trial_offer_dismissed');
+
+        // Determine which plan the trial upgrades to
+        $trialPlan = null;
+        if ($showTrialPopup && $trialSettings['plan_id']) {
+            $trialPlan = SubscriptionPlan::where('id', $trialSettings['plan_id'])->where('is_active', true)->first();
+        }
+        if ($showTrialPopup && !$trialPlan) {
+            // Default: pick the first paid plan
+            $trialPlan = $plans->first(fn($p) => $p->price > 0);
+        }
+
+        return view('plans.user-plans', compact(
+            'plans', 'currentPlan', 'currentSub', 'registry',
+            'trialSettings', 'showTrialPopup', 'trialPlan', 'hadTrial'
+        ));
     }
 
     public function subscribe(Request $request)
@@ -109,7 +149,7 @@ class SubscriptionPlanController extends Controller
 
     /**
      * Start a 7-day free trial for the user's company.
-     * Called from the free trial popup on the dashboard.
+     * Called from the free trial popup on the dashboard or plans page.
      */
     public function startFreeTrial(Request $request)
     {
@@ -141,7 +181,9 @@ class SubscriptionPlanController extends Controller
             'cancelled_at' => now(),
         ]);
 
-        $trialEndsAt = now()->addDays(7);
+        // ★ Use configurable trial days
+        $trialDays = (int) SiteSetting::get('trial_days', 7);
+        $trialEndsAt = now()->addDays($trialDays);
 
         $subscription = Subscription::create([
             'company_id'     => $company->id,
@@ -161,18 +203,17 @@ class SubscriptionPlanController extends Controller
             $company->id,
             'system',
             '🎉 Free Trial Started!',
-            "You're now on a 7-day free trial of the {$plan->name} plan! Trial ends on {$trialEndsAt->format('M d, Y')}.",
+            "You're now on a {$trialDays}-day free trial of the {$plan->name} plan! Trial ends on {$trialEndsAt->format('M d, Y')}.",
             route('plans.index'),
             ['plan_id' => $plan->id, 'subscription_id' => $subscription->id, 'is_trial' => true],
         );
 
-        return redirect()->route('dashboard')
-            ->with('success', "🎉 Your 7-day free trial of {$plan->name} has started! Enjoy premium features until {$trialEndsAt->format('M d, Y')}.");
+        return redirect()->route('plans.index')
+            ->with('success', "🎉 Your {$trialDays}-day free trial of {$plan->name} has started! Enjoy premium features until {$trialEndsAt->format('M d, Y')}.");
     }
 
     /**
      * User/company cancels their own subscription.
-     * The subscription stays active until ends_at, then expires.
      */
     public function cancelMySubscription(Request $request)
     {
@@ -212,7 +253,6 @@ class SubscriptionPlanController extends Controller
         $activeSub->update([
             'status' => 'cancelled',
             'cancelled_at' => now(),
-            // ends_at stays the same — subscription continues until then
         ]);
 
         NotificationService::notifyCompany(
@@ -403,7 +443,7 @@ class SubscriptionPlanController extends Controller
 
     // ──────────────────────────────────────
     // Private Helpers
-    // ─────���────────────────────────────────
+    // ──────────────────────────────────────
 
     private function extractFeatures(Request $request): array
     {

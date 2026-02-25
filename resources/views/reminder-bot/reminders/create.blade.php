@@ -11,6 +11,25 @@
         </a>
     </div>
 
+    {{-- ★ FIX: Show validation errors so user can see what went wrong --}}
+    @if ($errors->any())
+    <div class="mb-6 glass-card p-4 border-l-4 border-red-500 dark:border-red-400 animate-fade-in">
+        <div class="flex items-start">
+            <svg class="w-5 h-5 text-red-500 dark:text-red-400 mr-3 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <div>
+                <p class="text-sm font-semibold text-red-700 dark:text-red-400 mb-1">Please fix the following errors:</p>
+                <ul class="list-disc list-inside text-sm text-red-600 dark:text-red-400 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    </div>
+    @endif
+
     <form action="{{ route('reminder-bot.reminders.store') }}" method="POST" class="space-y-6">
         @csrf
 
@@ -27,6 +46,7 @@
                             <option value="{{ $bot->id }}" {{ $selectedBotId == $bot->id ? 'selected' : '' }}>{{ $bot->name }} ({{ $bot->bot_username ? '@'.$bot->bot_username : 'no username' }})</option>
                         @endforeach
                     </select>
+                    @error('reminder_bot_id') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Target Group</label>
@@ -37,6 +57,7 @@
                             <option :value="g.id" x-text="g.group_name + (g.topic_name ? ' → ' + g.topic_name : '')"></option>
                         </template>
                     </select>
+                    @error('reminder_group_id') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>
         </div>
@@ -55,7 +76,7 @@
                     <template x-for="u in users" :key="u.chat_id">
                         <button type="button" @click="selectUser(u)"
                                 class="w-full flex items-center space-x-3 p-2 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-500/10 transition cursor-pointer text-left"
-                                :class="selectedUserId === u.chat_id ? 'bg-amber-100 dark:bg-amber-500/15 ring-1 ring-amber-300 dark:ring-amber-500/40' : ''">
+                                :class="selectedUserId == u.chat_id ? 'bg-amber-100 dark:bg-amber-500/15 ring-1 ring-amber-300 dark:ring-amber-500/40' : ''">
                             <template x-if="u.profile_photo_url">
                                 <img :src="u.profile_photo_url" class="w-8 h-8 rounded-full object-cover flex-shrink-0">
                             </template>
@@ -71,14 +92,15 @@
                 </div>
             </div>
 
-            <input type="hidden" name="telegram_user_id" x-model="selectedUserId">
-            <input type="hidden" name="telegram_username" x-model="selectedUsername">
-            <input type="hidden" name="profile_photo_url" x-model="selectedPhotoUrl">
+            <input type="hidden" name="telegram_user_id" :value="selectedUserId">
+            <input type="hidden" name="telegram_username" :value="selectedUsername">
+            <input type="hidden" name="profile_photo_url" :value="selectedPhotoUrl">
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Customer Name</label>
                 <input type="text" name="customer_name" x-model="customerName" required placeholder="Customer's name"
                        class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                @error('customer_name') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
 
             <div x-show="selectedUserId" class="flex items-center space-x-3 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20">
@@ -142,11 +164,13 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Subject</label>
                 <input type="text" name="subject" x-model="subject" required placeholder="e.g. Subscription Expiring Soon"
                        class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500">
+                @error('subject') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Message</label>
                 <textarea name="message" x-model="message" rows="4" required placeholder="Your subscription is expiring soon. Please renew to continue accessing our services."
                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500"></textarea>
+                @error('message') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
             </div>
         </div>
 
@@ -180,7 +204,8 @@
                 </div>
                 <div class="mt-3">
                     <label class="block text-xs text-gray-500 dark:text-gray-400 mb-1">Or enter custom months:</label>
-                    <input type="number" name="plan_months" x-model.number="planMonths" min="1" max="120" placeholder="e.g. 2"
+                    {{-- ★ FIX: min="0" instead of min="1" --}}
+                    <input type="number" name="plan_months" x-model.number="planMonths" min="0" max="120" placeholder="e.g. 2"
                            class="w-32 rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 focus:border-amber-500 text-sm">
                 </div>
                 <div class="mt-3 flex items-center space-x-3 text-sm text-gray-600 dark:text-gray-400">

@@ -44,6 +44,73 @@
         </div>
         @endif
 
+        {{-- ★ FREE TRIAL BANNER — Shows inline for Free plan users --}}
+        @if($showTrialPopup && $trialPlan)
+        <div class="relative mx-auto max-w-3xl" x-data="{ showTrialBanner: true }" x-show="showTrialBanner" x-cloak x-transition>
+            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 p-[1px]">
+                <div class="relative rounded-2xl bg-gray-900/95 backdrop-blur-xl p-6 sm:p-8">
+                    {{-- Close --}}
+                    <button @click="showTrialBanner = false; dismissTrialPopup()" class="absolute top-3 right-3 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white/60 hover:text-white transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+
+                    <div class="flex flex-col sm:flex-row items-center gap-6">
+                        {{-- Left: Icon + Text --}}
+                        <div class="flex-shrink-0">
+                            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-teal-500/30">
+                                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            </div>
+                        </div>
+                        <div class="flex-1 text-center sm:text-left">
+                            <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-teal-500/20 text-teal-400 border border-teal-500/20 uppercase tracking-wider mb-2">
+                                🎁 Free Trial Available
+                            </div>
+                            <h3 class="text-lg font-bold text-white mb-1">{{ $trialSettings['headline'] }}</h3>
+                            <p class="text-sm text-white/60 mb-1">{{ $trialSettings['description'] }}</p>
+                            <p class="text-xs text-white/40">
+                                Try the <strong class="text-teal-400">{{ $trialPlan->name }}</strong> plan free for
+                                <strong class="text-teal-400">{{ $trialSettings['days'] }} days</strong> — no credit card needed.
+                            </p>
+                        </div>
+
+                        {{-- Right: CTA --}}
+                        <div class="flex-shrink-0 w-full sm:w-auto">
+                            <form method="POST" action="{{ route('trial.start') }}">
+                                @csrf
+                                <input type="hidden" name="plan_id" value="{{ $trialPlan->id }}">
+                                <button type="submit"
+                                        onclick="return confirm('Start your {{ $trialSettings['days'] }}-day free trial of {{ $trialPlan->name }}?')"
+                                        class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-3 rounded-xl bg-gradient-to-r from-teal-400 to-cyan-500 text-white font-bold text-sm shadow-lg shadow-teal-500/30 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
+                                    🚀 Start Free Trial
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    {{-- Feature highlights --}}
+                    <div class="mt-5 pt-5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-4 h-4 text-teal-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span class="text-xs text-white/70">More Bots</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-4 h-4 text-teal-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span class="text-xs text-white/70">More Groups</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-4 h-4 text-teal-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span class="text-xs text-white/70">Scheduling</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <svg class="w-4 h-4 text-teal-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span class="text-xs text-white/70">Priority Support</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         {{-- Billing Cycle Toggle --}}
         <div class="flex justify-center">
             <div class="inline-flex items-center p-1 border rounded-full shadow-lg bg-white/5 backdrop-blur-md border-white/10">
@@ -246,12 +313,19 @@
                             {{ $currentSub->isCancelledButActive() ? 'bg-amber-500/15 text-amber-400' : ($currentSub->status === 'active' ? 'bg-green-500/15 text-green-400' : 'bg-red-500/15 text-red-400') }}">
                             {{ $badge['label'] }}
                         </span>
+                        @if($currentSub->is_trial)
+                        <span class="inline-flex items-center px-2 py-0.5 ml-1 text-[10px] font-bold rounded-full bg-teal-500/15 text-teal-400 border border-teal-500/20">
+                            🆓 Trial
+                        </span>
+                        @endif
                     </p>
                 </div>
                 <div>
                     <span class="block mb-1 text-white/50">
                         @if($currentSub->isCancelledButActive())
                             Access Until
+                        @elseif($currentSub->is_trial)
+                            Trial Ends
                         @elseif($currentSub->ends_at)
                             Renews / Expires
                         @else
@@ -270,6 +344,20 @@
                 <p class="text-xs text-white/50">
                     Want to keep your plan? Simply select a new billing cycle above to re-subscribe before your access expires.
                 </p>
+            </div>
+            @endif
+
+            {{-- Trial info --}}
+            @if($currentSub->is_trial && $currentSub->status === 'active')
+            <div class="mt-4 pt-4 border-t border-white/10">
+                <div class="flex items-center space-x-2">
+                    <span class="text-teal-400 text-sm">🎉</span>
+                    <p class="text-xs text-teal-400 font-medium">
+                        You're on a free trial! Your trial ends on {{ $currentSub->ends_at->format('M d, Y') }}
+                        ({{ $currentSub->ends_at->diffInDays(now()) }} days left).
+                        Upgrade to a paid plan to keep your features.
+                    </p>
+                </div>
             </div>
             @endif
         </div>
@@ -303,6 +391,16 @@ function planPage() {
             return avail.includes(this.selectedCycle);
         }
     }
+}
+
+function dismissTrialPopup() {
+    fetch('{{ route("trial.dismiss") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+        },
+    }).catch(() => {});
 }
 </script>
 @endsection

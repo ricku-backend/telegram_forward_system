@@ -355,7 +355,11 @@ class Reminder extends Model
 
     /**
      * Build Telegram inline keyboard from payment_config.
-     * Supports: Pay, Support, Details, Call, Email, Telegram buttons.
+     *
+     * ★ FIX: Telegram only supports http:// and https:// URLs for inline buttons.
+     *   tel: and mailto: are NOT supported and cause BUTTON_URL_INVALID error.
+     *   Call & Email buttons now use callback_data instead and the bot sends
+     *   the contact info as a message reply.
      */
     public function buildInlineKeyboard(): ?array
     {
@@ -371,29 +375,36 @@ class Reminder extends Model
             ];
         }
         if ($pc['show_support_button']) {
-            $supportUrl = null;
+            // Support button: use URL if telegram username is available, otherwise callback
             if (!empty($pc['support_telegram'])) {
                 $tg = ltrim($pc['support_telegram'], '@');
-                $supportUrl = "https://t.me/{$tg}";
+                $row1[] = [
+                    'text' => $pc['support_button_text'] ?: '📞 Contact Support',
+                    'url' => "https://t.me/{$tg}",
+                ];
+            } else {
+                $row1[] = [
+                    'text' => $pc['support_button_text'] ?: '📞 Contact Support',
+                    'callback_data' => 'support_' . $this->id,
+                ];
             }
-            $row1[] = $supportUrl
-                ? ['text' => $pc['support_button_text'] ?: '📞 Contact Support', 'url' => $supportUrl]
-                : ['text' => $pc['support_button_text'] ?: '📞 Contact Support', 'callback_data' => 'support_' . $this->id];
         }
         if (!empty($row1)) $rows[] = $row1;
 
         // Row 2: Call + Email + Telegram
+        // ★ FIX: tel: and mailto: URLs are NOT valid for Telegram inline buttons.
+        //   Use callback_data instead — the bot will reply with contact info.
         $row2 = [];
         if ($pc['show_call_button'] && !empty($pc['support_phone'])) {
             $row2[] = [
                 'text' => $pc['call_button_text'] ?: '📱 Call Us',
-                'url' => 'tel:' . preg_replace('/[^0-9+]/', '', $pc['support_phone']),
+                'callback_data' => 'call_' . $this->id,
             ];
         }
         if ($pc['show_email_button'] && !empty($pc['support_email'])) {
             $row2[] = [
                 'text' => $pc['email_button_text'] ?: '📧 Send Email',
-                'url' => 'mailto:' . $pc['support_email'],
+                'callback_data' => 'email_' . $this->id,
             ];
         }
         if ($pc['show_telegram_button'] && !empty($pc['support_telegram'])) {

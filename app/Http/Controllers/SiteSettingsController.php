@@ -60,6 +60,15 @@ class SiteSettingsController extends Controller
             'privacyContent' => SiteSetting::get('legal_privacy_content', ''),
             'requireAgreement' => SiteSetting::get('legal_require_agreement', '1'),
             'notiTemplates'  => $notiTemplates,
+            // ★ NEW: Free Trial Settings
+            'trialEnabled'          => SiteSetting::get('trial_enabled', '1'),
+            'trialLandingEnabled'   => SiteSetting::get('trial_landing_enabled', '1'),
+            'trialPlansEnabled'     => SiteSetting::get('trial_plans_enabled', '1'),
+            'trialDays'             => SiteSetting::get('trial_days', '7'),
+            'trialPlanId'           => SiteSetting::get('trial_plan_id', ''),
+            'trialHeadline'         => SiteSetting::get('trial_headline', 'Try It Free for 7 Days!'),
+            'trialDescription'      => SiteSetting::get('trial_description', 'Get full access to all forwarding bot features. No credit card required.'),
+            'allPlans'              => \App\Models\SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price')->get(),
         ]);
     }
 
@@ -262,12 +271,37 @@ class SiteSettingsController extends Controller
             if ($value !== null && $value !== '') {
                 SiteSetting::set($key, $value);
             } else {
-                // Reset to default if cleared
                 SiteSetting::set($key, $default);
             }
         }
 
         return back()->with('success', 'Notification templates updated successfully.');
+    }
+
+    /**
+     * ★ NEW: Update Free Trial Settings
+     */
+    public function updateTrialSettings(Request $request)
+    {
+        $request->validate([
+            'trial_enabled'        => 'required|in:0,1',
+            'trial_landing_enabled' => 'required|in:0,1',
+            'trial_plans_enabled'  => 'required|in:0,1',
+            'trial_days'           => 'required|integer|min:1|max:90',
+            'trial_plan_id'        => 'nullable|exists:subscription_plans,id',
+            'trial_headline'       => 'nullable|string|max:255',
+            'trial_description'    => 'nullable|string|max:500',
+        ]);
+
+        SiteSetting::set('trial_enabled', $request->trial_enabled);
+        SiteSetting::set('trial_landing_enabled', $request->trial_landing_enabled);
+        SiteSetting::set('trial_plans_enabled', $request->trial_plans_enabled);
+        SiteSetting::set('trial_days', $request->trial_days);
+        SiteSetting::set('trial_plan_id', $request->trial_plan_id ?? '');
+        SiteSetting::set('trial_headline', $request->trial_headline ?? 'Try It Free for 7 Days!');
+        SiteSetting::set('trial_description', $request->trial_description ?? 'Get full access to all forwarding bot features. No credit card required.');
+
+        return back()->with('success', 'Free trial settings updated successfully.');
     }
 
     protected function applySmtpConfig(): void
