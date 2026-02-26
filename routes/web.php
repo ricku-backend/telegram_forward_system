@@ -19,6 +19,7 @@ use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\SubscriptionPlanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReminderBotController;
+use App\Http\Controllers\SubscriberController;
 use Illuminate\Support\Facades\Route;
 
 // ══════════════════════════════════════
@@ -63,7 +64,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // Notifications API
-    // ══════════════════════════════════════
+    // ══���═══════════════════════════════════
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
@@ -118,6 +119,25 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::get('/logs', [ReminderBotController::class, 'logsIndex'])->name('logs.index');
         Route::delete('/logs/{log}', [ReminderBotController::class, 'logsDestroy'])->name('logs.destroy');
         Route::post('/logs/bulk-delete', [ReminderBotController::class, 'logsBulkDelete'])->name('logs.bulk-delete');
+    });
+
+    // ══════════════════════════════════════
+    // SUBSCRIBERS MANAGEMENT
+    // ══════════════════════════════════════
+    Route::prefix('subscribers')->name('subscribers.')->group(function () {
+        Route::get('/', [SubscriberController::class, 'index'])->name('index');
+        Route::get('/create', [SubscriberController::class, 'create'])->name('create');
+        Route::post('/', [SubscriberController::class, 'store'])->name('store');
+        Route::get('/api/groups', [SubscriberController::class, 'apiGetGroups'])->name('api.groups');
+        Route::get('/{subscriber}', [SubscriberController::class, 'show'])->name('show');
+        Route::get('/{subscriber}/edit', [SubscriberController::class, 'edit'])->name('edit');
+        Route::put('/{subscriber}', [SubscriberController::class, 'update'])->name('update');
+        Route::delete('/{subscriber}', [SubscriberController::class, 'destroy'])->name('destroy');
+
+        // Actions
+        Route::post('/{subscriber}/send-reminder', [SubscriberController::class, 'sendReminder'])->name('send-reminder');
+        Route::post('/{subscriber}/link-telegram', [SubscriberController::class, 'linkTelegram'])->name('link-telegram');
+        Route::post('/{subscriber}/create-reminder', [SubscriberController::class, 'createReminder'])->name('create-reminder');
     });
 
     // ★ Subscription Plans — VIEW accessible by ALL authenticated users

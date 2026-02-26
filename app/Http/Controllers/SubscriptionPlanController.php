@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\SubscriptionPlan;
 use App\Models\Subscription;
+use App\Models\Subscriber;
 use App\Models\Company;
 use App\Models\SiteSetting;
 use App\Services\FeatureRegistry;
@@ -133,6 +134,9 @@ class SubscriptionPlanController extends Controller
             'ends_at'        => $endsAt,
         ]);
 
+        // ★ Auto-create subscriber record
+        $this->autoCreateSubscriber($company, $subscription, $plan, $endsAt);
+
         // Send notification
         NotificationService::notifyCompany(
             $company->id,
@@ -196,6 +200,9 @@ class SubscriptionPlanController extends Controller
             'trial_ends_at'  => $trialEndsAt,
         ]);
 
+        // ★ Auto-create subscriber record for trial
+        $this->autoCreateSubscriber($company, $subscription, $plan, $trialEndsAt, true, $trialEndsAt);
+
         // Dismiss the popup so it doesn't show again
         session(['trial_offer_dismissed' => true, 'trial_offer_dismissed_at' => now()->toIsoString()]);
 
@@ -237,6 +244,9 @@ class SubscriptionPlanController extends Controller
                 'cancelled_at' => now(),
             ]);
 
+            // ★ Update linked subscriber
+            Subscriber::where('subscription_id', $activeSub->id)->update(['status' => 'cancelled']);
+
             NotificationService::notifyCompany(
                 $company->id,
                 'system',
@@ -254,6 +264,9 @@ class SubscriptionPlanController extends Controller
             'status' => 'cancelled',
             'cancelled_at' => now(),
         ]);
+
+        // ★ Update linked subscriber
+        Subscriber::where('subscription_id', $activeSub->id)->update(['status' => 'cancelled']);
 
         NotificationService::notifyCompany(
             $company->id,
@@ -397,7 +410,7 @@ class SubscriptionPlanController extends Controller
             ? \Carbon\Carbon::parse($request->ends_at)
             : ($plan->isFree() ? null : Subscription::calculateEndsAt($billingMonths));
 
-        Subscription::create([
+        $subscription = Subscription::create([
             'company_id'     => $company->id,
             'plan_id'        => $plan->id,
             'billing_months' => $billingMonths,
@@ -405,6 +418,12 @@ class SubscriptionPlanController extends Controller
             'starts_at'      => now(),
             'ends_at'        => $endsAt,
         ]);
+
+        // ★ Auto-create subscriber record
+        $this->autoCreateSubscriber($company, $subscription, $plan, $endsAt);
+
+           // ★ This is the continuation of assignPlan() — paste into the full file from Batch 1
+    // The assignPlan method ends with:
 
         // Notify the company
         NotificationService::notifyCompany(
@@ -426,6 +445,9 @@ class SubscriptionPlanController extends Controller
             'cancelled_at' => now(),
         ]);
 
+        // ★ Update linked subscriber
+        Subscriber::where('subscription_id', $subscription->id)->update(['status' => 'cancelled']);
+
         if ($subscription->company_id) {
             NotificationService::notifyCompany(
                 $subscription->company_id,
@@ -443,7 +465,55 @@ class SubscriptionPlanController extends Controller
 
     // ──────────────────────────────────────
     // Private Helpers
-    // ──────────────────────────────────────
+    // ─────────────���────────────────────────
+
+    /**
+     * ★ NEW: Auto-create a Subscriber record when a plan is assigned/subscribed.
+     */
+    private function autoCreateSubscriber(
+        Company $company,
+        Subscription $subscription,
+        SubscriptionPlan $plan,
+        $endsAt,
+        bool $isTrial = false,
+        $trialEndsAt = null
+    ): Subscriber {
+        // Check if subscriber already exists for this company
+        $existing = Subscriber::where('company_id', $company->id)
+            ->where('subscription_id', $subscription->id)
+            ->first();
+
+        if ($existing) {
+            $existing->update([
+                'plan_id'       => $plan->id,
+                'status'        => $isTrial ? 'trial' : 'active',
+                'expires_at'    => $endsAt,
+                'is_trial'      => $isTrial,
+                'trial_ends_at' => $trialEndsAt,
+            ]);
+            return $existing;
+        }
+
+        // Get company admin email
+        $admin = $company->users()->whereIn('role', ['company_admin', 'super_admin'])->first();
+
+        return Subscriber::create([
+            'company_id'           => $company->id,
+            'subscription_id'      => $subscription->id,
+            'plan_id'              => $plan->id,
+            'customer_name'        => $company->name,
+            'email'                => $admin?->email,
+            'status'               => $isTrial ? 'trial' : 'active',
+            'subscribed_at'        => now(),
+            'expires_at'           => $endsAt,
+            'is_trial'             => $isTrial,
+            'trial_ends_at'        => $trialEndsAt,
+            'notify_via_email'     => true,
+            'notify_via_notification' => true,
+            'notify_via_telegram'  => false,
+            'reminder_days_before' => '30,14,7,3,1',
+        ]);
+    }
 
     private function extractFeatures(Request $request): array
     {

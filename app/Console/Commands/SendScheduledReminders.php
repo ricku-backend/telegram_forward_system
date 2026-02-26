@@ -3,14 +3,16 @@
 namespace App\Console\Commands;
 
 use App\Models\Reminder;
+use App\Models\Subscriber;
 use App\Services\ReminderBotService;
+use App\Services\SubscriberReminderService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 class SendScheduledReminders extends Command
 {
     protected $signature = 'reminders:send-scheduled';
-    protected $description = 'Check and send due reminders based on expiry dates';
+    protected $description = 'Check and send due reminders based on expiry dates (Telegram + multi-channel for subscribers)';
 
     public function handle(ReminderBotService $service): int
     {
@@ -18,6 +20,7 @@ class SendScheduledReminders extends Command
         $sent = 0;
         $failed = 0;
 
+        // ─── 1. Existing Telegram Reminder System ───
         $reminders = Reminder::with('reminderBot')
             ->where('status', 'active')
             ->whereNotNull('expires_at')
@@ -88,8 +91,84 @@ class SendScheduledReminders extends Command
             }
         }
 
-        $this->info("Done. Sent: {$sent}, Failed: {$failed}");
-        Log::info("SendScheduledReminders: Sent={$sent}, Failed={$failed}");
+        // ─── 2. Multi-Channel Subscriber Reminders ───
+        $subscriberSent = 0;
+        $subscriberFailed = 0;
+
+        $subscribers = Subscriber::with(['plan'])
+            ->where('status', 'active')
+            ->whereNotNull('expires_at')
+            ->get();
+
+        $subscriberService = app(SubscriberReminderService::class);
+
+        foreach ($subscribers as $subscriber) {
+            $daysLeft = $subscriber->days_until_expiry;
+            if ($daysLeft === null) continue;
+
+            $remindDays = $subscriber->reminder_days_array;
+            if (empty($remindDays)) continue;
+
+            // Check if today matches any remind day
+            if (!in_array($daysLeft, $remindDays)) continue;
+
+            // Check if we already sent today (use metadata to track)
+            $sentDays = $subscriber->metadata['sent_days'] ?? [];
+            if (in_array($daysLeft, $sentDays)) continue;
+
+            // Skip if subscriber has a linked telegram reminder (avoid double-sending via telegram)
+            // But still send via email and notification channels
+            $channels = $subscriber->available_channels;
+            if (empty($channels)) continue;
+
+            // For subscribers WITH a linked reminder, only send via non-telegram channels
+            // (telegram is handled by the reminder system above)
+            if ($subscriber->reminder_id && $subscriber->notify_via_telegram) {
+                // Remove telegram from channels to avoid double-send
+                $channelsToSend = array_filter($channels, fn($c) => $c !== 'telegram');
+            } else {
+                $channelsToSend = $channels;
+            }
+
+            if (!empty($channelsToSend)) {
+                try {
+                    // Temporarily adjust notification flags for channel filtering
+                    $originalTelegram = $subscriber->notify_via_telegram;
+                    if ($subscriber->reminder_id) {
+                        $subscriber->notify_via_telegram = false;
+                    }
+
+                    $results = $subscriberService->sendMultiChannelReminder($subscriber);
+
+                    $subscriber->notify_via_telegram = $originalTelegram;
+
+                    $successCount = collect($results)->where('success', true)->count();
+                    if ($successCount > 0) {
+                        $subscriberSent++;
+                        $this->info("✅ Subscriber reminder sent to {$subscriber->customer_name} via {$successCount} channel(s)");
+                    } else {
+                        $subscriberFailed++;
+                    }
+
+                    // Track sent days in metadata
+                    $sentDays[] = $daysLeft;
+                    $subscriber->update(['metadata' => array_merge($subscriber->metadata ?? [], ['sent_days' => $sentDays])]);
+                } catch (\Exception $e) {
+                    $subscriberFailed++;
+                    $this->error("❌ Subscriber reminder failed for {$subscriber->customer_name}: {$e->getMessage()}");
+                }
+            }
+
+            // Auto-expire
+            if ($daysLeft < 0 && $subscriber->is_expired) {
+                $subscriber->update(['status' => 'expired']);
+                $this->warn("📌 Subscriber '{$subscriber->customer_name}' marked as expired");
+            }
+        }
+
+        $this->info("Done. Telegram Sent: {$sent}, Failed: {$failed}");
+        $this->info("Subscriber Sent: {$subscriberSent}, Failed: {$subscriberFailed}");
+        Log::info("SendScheduledReminders: TG_Sent={$sent}, TG_Failed={$failed}, Sub_Sent={$subscriberSent}, Sub_Failed={$subscriberFailed}");
 
         return self::SUCCESS;
     }
