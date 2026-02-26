@@ -143,6 +143,63 @@
                 @endforeach
             </div>
         </div>
+
+        {{-- ═══ Separator ═══ --}}
+        <div class="pt-2 pb-1 px-2" :class="$store.sidebar.collapsed ? 'hidden' : ''">
+            <div class="border-t border-blue-200/30 dark:border-blue-500/20"></div>
+            <p class="text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500 tracking-wider mt-2">AI Bot</p>
+        </div>
+
+        {{-- ═══ AI Bot — Dropdown in Sidebar ═══ --}}
+        <div x-data="{ open: {{ request()->routeIs('ai-bot.*') ? 'true' : 'false' }} }">
+            <button @click="open = !open"
+                    class="sidebar-nav-item group relative flex items-center w-full text-sm font-medium rounded-xl px-4 py-3
+                           {{ request()->routeIs('ai-bot.*')
+                               ? 'bg-gradient-to-r from-purple-500 via-violet-500 to-fuchsia-500 dark:from-purple-600 dark:via-violet-600 dark:to-fuchsia-600 text-white shadow-lg shadow-purple-500/30'
+                               : 'text-gray-700 dark:text-gray-300 hover:bg-purple-50/50 dark:hover:bg-purple-900/20' }}"
+                    :class="$store.sidebar.collapsed ? 'justify-center !p-3' : ''">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                </svg>
+                <span class="sidebar-label ml-3 truncate whitespace-nowrap"
+                      :class="$store.sidebar.collapsed ? 'opacity-0 w-0 !ml-0 overflow-hidden absolute' : 'opacity-100'">AI Bot</span>
+                <svg class="sidebar-chevron w-4 h-4 ml-auto flex-shrink-0 transition-transform duration-200"
+                     :class="[open ? 'rotate-180' : '', $store.sidebar.collapsed ? 'opacity-0 w-0 !ml-0 overflow-hidden absolute' : 'opacity-100']"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+
+                <div x-show="$store.sidebar.collapsed" x-cloak
+                     class="absolute left-full ml-3 px-3 py-2 bg-gray-900 dark:bg-gray-700 text-white text-sm rounded-lg whitespace-nowrap opacity-0 invisible group-hover:opacity-100 group-hover:visible pointer-events-none z-[60]">
+                    AI Bot
+                    <div class="absolute right-full top-1/2 -translate-y-1/2 border-4 border-transparent border-r-gray-900 dark:border-r-gray-700"></div>
+                </div>
+            </button>
+
+            {{-- Sub-items --}}
+            <div x-show="open && !$store.sidebar.collapsed" x-cloak x-collapse class="ml-4 mt-1 space-y-0.5">
+                @php
+                    $aiBotSubItems = [
+                        ['route' => 'ai-bot.index', 'routeIs' => 'ai-bot.index', 'label' => 'Overview', 'icon' => 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z'],
+                        ['route' => 'ai-bot.keywords.index', 'routeIs' => 'ai-bot.keywords.*', 'label' => 'Keywords', 'icon' => 'M7 20l4-16m2 16l4-16M6 9h14M4 15h14'],
+                        ['route' => 'ai-bot.logs.index', 'routeIs' => 'ai-bot.logs.*', 'label' => 'Logs', 'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
+                    ];
+                @endphp
+
+                @foreach($aiBotSubItems as $sub)
+                    <a href="{{ route($sub['route']) }}"
+                       class="group relative flex items-center text-[13px] font-medium rounded-lg px-3 py-2
+                              {{ request()->routeIs($sub['routeIs'])
+                                  ? 'bg-purple-100/60 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400'
+                                  : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100/50 dark:hover:bg-gray-700/30' }}">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $sub['icon'] }}"/>
+                        </svg>
+                        <span class="ml-2.5 truncate">{{ $sub['label'] }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
     </nav>
 
     <!-- ★ Notification Settings Toggle — ALL USERS -->

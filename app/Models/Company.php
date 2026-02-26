@@ -47,6 +47,11 @@ class Company extends Model
         return $this->hasMany(ReminderBot::class);
     }
 
+    public function aiBots()
+    {
+        return $this->hasMany(AiBot::class);
+    }
+
     public function reminders()
     {
         return $this->hasMany(Reminder::class);

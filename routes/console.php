@@ -15,3 +15,6 @@ Schedule::command('reminders:send-scheduled')->dailyAt('09:00');
 Schedule::command('logs:clean')->daily()->at('03:00');
 
 Schedule::command('reminders:check-expiry')->hourly();
+
+
+Schedule::command('ai-bot:clean-logs')->daily()->at('03:00');

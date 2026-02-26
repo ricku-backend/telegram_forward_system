@@ -20,6 +20,7 @@ use App\Http\Controllers\SubscriptionPlanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReminderBotController;
 use App\Http\Controllers\SubscriberController;
+use App\Http\Controllers\AiBotController;
 use Illuminate\Support\Facades\Route;
 
 // ══════════════════════════════════════
@@ -27,6 +28,16 @@ use Illuminate\Support\Facades\Route;
 // ══════════════════════════════════════
 Route::post('/reminder-bot/webhook/{webhook_token}', [ReminderBotController::class, 'handleWebhook'])
     ->name('reminder-bot.webhook')
+    ->withoutMiddleware([
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \App\Http\Middleware\TwoFactorMiddleware::class,
+    ]);
+
+// ══════════════════════════════════════
+// PUBLIC — AI Bot Webhook (no auth, no CSRF)
+// ══════════════════════════════════════
+Route::post('/ai-bot/webhook/{webhook_token}', [AiBotController::class, 'handleWebhook'])
+    ->name('ai-bot.webhook')
     ->withoutMiddleware([
         \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
         \App\Http\Middleware\TwoFactorMiddleware::class,
@@ -64,7 +75,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // ══════════════════════════════════════
     // Notifications API
-    // ══���═══════════════════════════════════
+    // ══════════════════════════════════════
     Route::prefix('notifications')->name('notifications.')->group(function () {
         Route::get('/', [NotificationController::class, 'index'])->name('index');
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
@@ -119,6 +130,44 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::get('/logs', [ReminderBotController::class, 'logsIndex'])->name('logs.index');
         Route::delete('/logs/{log}', [ReminderBotController::class, 'logsDestroy'])->name('logs.destroy');
         Route::post('/logs/bulk-delete', [ReminderBotController::class, 'logsBulkDelete'])->name('logs.bulk-delete');
+    });
+
+    // ══════════════════════════════════════
+    // AI BOT SYSTEM
+    // ══════════════════════════════════════
+    Route::prefix('ai-bot')->name('ai-bot.')->group(function () {
+
+        // Overview / Dashboard
+        Route::get('/', [AiBotController::class, 'index'])->name('index');
+
+        // API endpoints (AJAX)
+        Route::get('/api/groups', [AiBotController::class, 'apiGetGroups'])->name('api.groups');
+
+        // Bots CRUD
+        Route::get('/bots/create', [AiBotController::class, 'botsCreate'])->name('bots.create');
+        Route::post('/bots', [AiBotController::class, 'botsStore'])->name('bots.store');
+        Route::get('/bots/{bot}/edit', [AiBotController::class, 'botsEdit'])->name('bots.edit');
+        Route::put('/bots/{bot}', [AiBotController::class, 'botsUpdate'])->name('bots.update');
+        Route::delete('/bots/{bot}', [AiBotController::class, 'botsDestroy'])->name('bots.destroy');
+        Route::post('/bots/{bot}/set-webhook', [AiBotController::class, 'botsSetWebhook'])->name('bots.set-webhook');
+
+        // Keywords / Auto-Reply CRUD
+        Route::get('/keywords', [AiBotController::class, 'keywordsIndex'])->name('keywords.index');
+        Route::get('/keywords/create', [AiBotController::class, 'keywordsCreate'])->name('keywords.create');
+        Route::post('/keywords', [AiBotController::class, 'keywordsStore'])->name('keywords.store');
+        Route::get('/keywords/{keyword}/edit', [AiBotController::class, 'keywordsEdit'])->name('keywords.edit');
+        Route::put('/keywords/{keyword}', [AiBotController::class, 'keywordsUpdate'])->name('keywords.update');
+        Route::delete('/keywords/{keyword}', [AiBotController::class, 'keywordsDestroy'])->name('keywords.destroy');
+
+        // Keyword Actions
+        Route::post('/keywords/{keyword}/toggle', [AiBotController::class, 'keywordsToggle'])->name('keywords.toggle');
+        Route::post('/keywords/reorder', [AiBotController::class, 'keywordsReorder'])->name('keywords.reorder');
+
+        // Logs
+        Route::get('/logs', [AiBotController::class, 'logsIndex'])->name('logs.index');
+        Route::delete('/logs/{log}', [AiBotController::class, 'logsDestroy'])->name('logs.destroy');
+        Route::post('/logs/bulk-delete', [AiBotController::class, 'logsBulkDelete'])->name('logs.bulk-delete');
+        Route::post('/logs/delete-all', [AiBotController::class, 'logsDeleteAll'])->name('logs.delete-all');
     });
 
     // ══════════════════════════════════════
