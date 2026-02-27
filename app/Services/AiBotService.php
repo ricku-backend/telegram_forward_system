@@ -13,6 +13,13 @@ use Illuminate\Support\Facades\Storage;
 
 class AiBotService
 {
+    protected AiProviderService $aiProvider;
+
+    public function __construct(AiProviderService $aiProvider)
+    {
+        $this->aiProvider = $aiProvider;
+    }
+
     /**
      * Set webhook for an AI bot.
      */
@@ -71,8 +78,8 @@ class AiBotService
             $chatId   = (string) ($chat['id'] ?? '');
             $chatType = $chat['type'] ?? 'unknown';
             $threadId = $message['message_thread_id'] ?? null;
-            $isTopicMessage   = $message['is_topic_message'] ?? false;
-            $isForum          = $chat['is_forum'] ?? false;
+            $isTopicMessage    = $message['is_topic_message'] ?? false;
+            $isForum           = $chat['is_forum'] ?? false;
             $forumTopicCreated = $message['forum_topic_created'] ?? null;
 
             // Auto-detect group
@@ -144,6 +151,13 @@ class AiBotService
 
         if ($matched) {
             $matched->increment('hit_count');
+
+            // ★ Handle AI reply type
+            if ($matched->reply_type === 'ai') {
+                $this->handleAiReply($text, $matched, $bot, $chatId, $chatType, $chatTitle, $username, $firstName, $userId, $threadId);
+                return;
+            }
+
             $result = $this->sendKeywordReply($matched, $bot, $chatId, $threadId);
 
             AiBotLog::create([
@@ -197,6 +211,103 @@ class AiBotService
                     'action'            => 'no_match',
                 ]);
             }
+        }
+    }
+
+    /**
+     * ★ Handle AI-powered reply using Gemini or OpenAI.
+     */
+    protected function handleAiReply(string $userText, AiBotKeyword $keyword, AiBot $bot, string $chatId, string $chatType, ?string $chatTitle, ?string $username, ?string $firstName, string $userId, $threadId): void
+    {
+        // Check if AI is configured on the bot
+        if (!$bot->isAiEnabled()) {
+            $fallback = $keyword->reply_text ?: "Sorry, AI reply is not configured yet.";
+            $this->sendTextMessage($bot, $chatId, $fallback, $threadId);
+
+            AiBotLog::create([
+                'ai_bot_id'         => $bot->id,
+                'keyword_id'        => $keyword->id,
+                'chat_id'           => $chatId,
+                'chat_type'         => $chatType,
+                'chat_title'        => $chatTitle,
+                'username'          => $username,
+                'first_name'        => $firstName,
+                'user_id'           => $userId,
+                'message_thread_id' => $threadId,
+                'incoming_text'     => mb_substr($userText, 0, 2000),
+                'matched_keyword'   => $keyword->keyword,
+                'match_type'        => $keyword->match_type,
+                'action'            => 'ai_error',
+                'reply_type'        => 'ai',
+                'error_message'     => 'AI provider not configured',
+            ]);
+            return;
+        }
+
+        // Send "typing..." indicator so user sees activity
+        Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendChatAction", [
+            'chat_id' => $chatId,
+            'action'  => 'typing',
+        ]);
+
+        // Call AI provider (Gemini or OpenAI)
+        $result = $this->aiProvider->generateReply($bot, $userText, $keyword->ai_instruction_override);
+
+        if ($result['success'] && $result['reply']) {
+            // Send AI response to user
+            $this->sendTextMessage($bot, $chatId, $result['reply'], $threadId);
+
+            // Track token usage on the bot
+            if ($result['tokens_used'] > 0) {
+                $bot->increment('ai_total_tokens_used', $result['tokens_used']);
+            }
+
+            AiBotLog::create([
+                'ai_bot_id'         => $bot->id,
+                'keyword_id'        => $keyword->id,
+                'chat_id'           => $chatId,
+                'chat_type'         => $chatType,
+                'chat_title'        => $chatTitle,
+                'username'          => $username,
+                'first_name'        => $firstName,
+                'user_id'           => $userId,
+                'message_thread_id' => $threadId,
+                'incoming_text'     => mb_substr($userText, 0, 2000),
+                'matched_keyword'   => $keyword->keyword,
+                'match_type'        => $keyword->match_type,
+                'action'            => 'ai_replied',
+                'reply_type'        => 'ai',
+                'reply_sent'        => mb_substr($result['reply'], 0, 2000),
+                'ai_provider'       => $bot->ai_provider,
+                'ai_model'          => $bot->ai_model,
+                'ai_tokens_used'    => $result['tokens_used'],
+            ]);
+        } else {
+            // AI failed — send fallback text
+                       // AI failed — send fallback text
+            $fallback = $keyword->reply_text ?: "⏳ Sorry, I'm receiving too many requests right now. Please wait a moment and try again.";
+            $this->sendTextMessage($bot, $chatId, $fallback, $threadId);
+
+            AiBotLog::create([
+                'ai_bot_id'         => $bot->id,
+                'keyword_id'        => $keyword->id,
+                'chat_id'           => $chatId,
+                'chat_type'         => $chatType,
+                'chat_title'        => $chatTitle,
+                'username'          => $username,
+                'first_name'        => $firstName,
+                'user_id'           => $userId,
+                'message_thread_id' => $threadId,
+                'incoming_text'     => mb_substr($userText, 0, 2000),
+                'matched_keyword'   => $keyword->keyword,
+                'match_type'        => $keyword->match_type,
+                'action'            => 'ai_error',
+                'reply_type'        => 'ai',
+                'error_message'     => $result['error'],
+                'ai_provider'       => $bot->ai_provider,
+                'ai_model'          => $bot->ai_model,
+                'ai_tokens_used'    => $result['tokens_used'],
+            ]);
         }
     }
 
@@ -657,9 +768,8 @@ class AiBotService
 
             if ($totalCount > 0 && !empty($photos)) {
                 $photoSizes = $photos[0];
-                // Pick a medium-sized photo (index 1) or fallback to first
-                $photoSize = $photoSizes[min(1, count($photoSizes) - 1)] ?? $photoSizes[0];
-                $fileId    = $photoSize['file_id'] ?? null;
+                $photoSize  = $photoSizes[min(1, count($photoSizes) - 1)] ?? $photoSizes[0];
+                $fileId     = $photoSize['file_id'] ?? null;
 
                 if (!$fileId) return;
 

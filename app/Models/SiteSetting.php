@@ -24,6 +24,14 @@ class SiteSetting extends Model
     }
 
     /**
+     * Alias for get() — used by AiBot model.
+     */
+    public static function getValue(string $key, mixed $default = null): mixed
+    {
+        return static::get($key, $default);
+    }
+
+    /**
      * Set a setting value.
      */
     public static function set(string $key, mixed $value): void
@@ -104,6 +112,79 @@ class SiteSetting extends Model
         $host = static::get('mail_host', '');
         $username = static::get('mail_username', '');
         return !empty($host) && !empty($username);
+    }
+
+    // ──────────────────────────────────────
+    // AI Bot Global Tokens (Super Admin)
+    // ──────────────────────────────────────
+
+    /**
+     * Get the global Gemini API token.
+     */
+    public static function getAiBotGeminiToken(): ?string
+    {
+        $encrypted = static::get('aibot_gemini_token');
+        if (empty($encrypted)) return null;
+
+        try {
+            return decrypt($encrypted);
+        } catch (\Exception $e) {
+            // If not encrypted (plain text), return as-is
+            return $encrypted;
+        }
+    }
+
+    /**
+     * Set the global Gemini API token (encrypted).
+     */
+    public static function setAiBotGeminiToken(?string $token): void
+    {
+        if (empty($token)) {
+            static::remove('aibot_gemini_token');
+            return;
+        }
+
+        static::set('aibot_gemini_token', encrypt($token));
+    }
+
+    /**
+     * Get the global OpenAI API token.
+     */
+    public static function getAiBotOpenAIToken(): ?string
+    {
+        $encrypted = static::get('aibot_openai_token');
+        if (empty($encrypted)) return null;
+
+        try {
+            return decrypt($encrypted);
+        } catch (\Exception $e) {
+            return $encrypted;
+        }
+    }
+
+    /**
+     * Set the global OpenAI API token (encrypted).
+     */
+    public static function setAiBotOpenAIToken(?string $token): void
+    {
+        if (empty($token)) {
+            static::remove('aibot_openai_token');
+            return;
+        }
+
+        static::set('aibot_openai_token', encrypt($token));
+    }
+
+    /**
+     * Check if any global AI token is configured.
+     */
+    public static function hasGlobalAiToken(string $provider): bool
+    {
+        return match ($provider) {
+            'gemini' => !empty(static::getAiBotGeminiToken()),
+            'openai' => !empty(static::getAiBotOpenAIToken()),
+            default  => false,
+        };
     }
 
     // ──────────────────────────────────────

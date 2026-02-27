@@ -71,12 +71,8 @@
                 </label>
             </div>
 
-            {{-- Hit count display --}}
             <div class="flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400">
                 <span>📊 Total hits: <strong class="text-gray-900 dark:text-white">{{ number_format($keyword->hit_count) }}</strong></span>
-                @if($keyword->last_hit_at)
-                    <span>· Last hit: {{ $keyword->last_hit_at->diffForHumans() }}</span>
-                @endif
             </div>
         </div>
 
@@ -92,18 +88,41 @@
                     <option value="video">🎬 Video</option>
                     <option value="audio">🎵 Audio</option>
                     <option value="file">📎 File / Document</option>
+                    <option value="ai">🧠 AI Reply (Gemini / ChatGPT)</option>
                 </select>
             </div>
 
-            <div>
+            {{-- AI Reply Config --}}
+            <div x-show="replyType === 'ai'" x-cloak class="glass-card p-4 bg-indigo-50/50 dark:bg-indigo-500/5 border border-indigo-200/50 dark:border-indigo-500/20 space-y-3">
+                <h4 class="text-sm font-medium text-indigo-800 dark:text-indigo-400">🧠 AI-Powered Reply</h4>
+                <p class="text-xs text-gray-600 dark:text-gray-400">The user's message will be sent to the AI provider configured on the bot.</p>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">AI Instruction Override <span class="text-gray-400">(optional)</span></label>
+                    <textarea name="ai_instruction_override" rows="3" placeholder="Override the bot's default AI instruction for this keyword..."
+                              class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-purple-500 focus:border-purple-500 text-sm">{{ old('ai_instruction_override', $keyword->ai_instruction_override) }}</textarea>
+                    <p class="text-[10px] text-gray-400 mt-1">Leave empty to use the bot's default system instruction.</p>
+                </div>
+            </div>
+
+            {{-- Text / Caption (not for AI) --}}
+            <div x-show="replyType !== 'ai'" x-cloak>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" x-text="replyType === 'text' ? 'Reply Text' : 'Caption (optional)'"></label>
                 <textarea name="reply_text" rows="4"
                           class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-purple-500 focus:border-purple-500 text-sm">{{ old('reply_text', $keyword->reply_text) }}</textarea>
             </div>
 
+            {{-- AI Fallback --}}
+            <div x-show="replyType === 'ai'" x-cloak>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Fallback Text <span class="text-gray-400">(if AI fails)</span></label>
+                <textarea name="reply_text" rows="2" placeholder="Sorry, I'm having trouble right now. Please try again later."
+                          class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-purple-500 focus:border-purple-500 text-sm">{{ old('reply_text', $keyword->reply_text) }}</textarea>
+                <p class="text-[10px] text-gray-400 mt-1">Sent if the AI provider fails or returns an error.</p>
+            </div>
+
             {{-- Current media --}}
             @if($keyword->reply_media_path)
-            <div class="flex items-center space-x-3 p-3 bg-purple-50 dark:bg-purple-500/5 rounded-xl border border-purple-200/50 dark:border-purple-500/20">
+            <div x-show="replyType !== 'text' && replyType !== 'ai'" x-cloak class="flex items-center space-x-3 p-3 bg-purple-50 dark:bg-purple-500/5 rounded-xl border border-purple-200/50 dark:border-purple-500/20">
                 <svg class="w-5 h-5 text-purple-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg>
                 <div class="flex-1 min-w-0">
                     <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $keyword->reply_media_original_name }}</p>
@@ -116,7 +135,7 @@
             </div>
             @endif
 
-            <div x-show="replyType !== 'text'" x-cloak>
+            <div x-show="replyType !== 'text' && replyType !== 'ai'" x-cloak>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">{{ $keyword->reply_media_path ? 'Replace Media File' : 'Upload Media File' }}</label>
                 <input type="file" name="reply_media"
                        :accept="replyType === 'image' ? 'image/*' : (replyType === 'video' ? 'video/*' : (replyType === 'audio' ? 'audio/*' : '*'))"
@@ -124,8 +143,8 @@
             </div>
         </div>
 
-        {{-- Buttons --}}
-        <div class="glass-card p-6 space-y-5">
+        {{-- Buttons (not for AI type) --}}
+        <div x-show="replyType !== 'ai'" x-cloak class="glass-card p-6 space-y-5">
             <div class="flex items-center justify-between">
                 <h3 class="text-md font-bold text-gray-900 dark:text-white">🔘 Inline Buttons</h3>
                 <button type="button" @click="addButton()"
@@ -179,7 +198,7 @@
                                       class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500"></textarea>
                         </div>
                         <div x-show="btn.reply_type !== 'text'">
-                            <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Upload Media for Button</label>
+                            <label class="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Upload Media</label>
                             <input type="file" :name="'button_media_' + index"
                                    class="w-full text-sm text-gray-500 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-purple-100 dark:file:bg-purple-500/15 file:text-purple-700 dark:file:text-purple-400 file:cursor-pointer">
                             <div x-show="btn.reply_media_original_name" class="text-[10px] text-gray-400 mt-1" x-text="'Current: ' + (btn.reply_media_original_name || '')"></div>
@@ -210,24 +229,10 @@ function keywordEditForm() {
     return {
         replyType: '{{ old("reply_type", $keyword->reply_type) }}',
         buttons: {!! json_encode($keyword->buttons ?? []) !!} || [],
-
         addButton() {
-            this.buttons.push({
-                text: '',
-                action_type: 'callback',
-                action_value: '',
-                reply_type: 'text',
-                reply_text: '',
-                reply_media_path: null,
-                reply_media_original_name: null,
-                reply_media_mime: null,
-                reply_media_size: null,
-            });
+            this.buttons.push({ text: '', action_type: 'callback', action_value: '', reply_type: 'text', reply_text: '', reply_media_path: null, reply_media_original_name: null, reply_media_mime: null, reply_media_size: null });
         },
-
-        removeButton(index) {
-            this.buttons.splice(index, 1);
-        },
+        removeButton(index) { this.buttons.splice(index, 1); },
     }
 }
 </script>

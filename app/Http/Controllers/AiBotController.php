@@ -48,15 +48,12 @@ class AiBotController extends Controller
             'total_groups'    => $groups->count(),
             'total_keywords'  => AiBotKeyword::whereIn('ai_bot_id', $botIds)->count(),
             'active_keywords' => AiBotKeyword::whereIn('ai_bot_id', $botIds)->where('is_active', true)->count(),
-            'replies_today'   => AiBotLog::whereIn('ai_bot_id', $botIds)
-                ->where('action', 'replied')
-                ->whereDate('created_at', today())->count(),
-            'total_replies'   => AiBotLog::whereIn('ai_bot_id', $botIds)
-                ->where('action', 'replied')->count(),
             'total_logs'      => AiBotLog::whereIn('ai_bot_id', $botIds)->count(),
             'today_replies'   => AiBotLog::whereIn('ai_bot_id', $botIds)
-                ->where('action', 'replied')
+                ->whereIn('action', ['replied', 'ai_replied'])
                 ->whereDate('created_at', today())->count(),
+            'ai_replies'      => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'ai_replied')->count(),
+            'total_ai_tokens' => AiBot::whereIn('id', $botIds)->sum('ai_total_tokens_used'),
         ];
 
         return view('ai-bot.index', compact('bots', 'groups', 'stats'));
@@ -72,20 +69,32 @@ class AiBotController extends Controller
             ? Company::all()
             : Company::where('id', auth()->user()->company_id)->get();
 
-        return view('ai-bot.bots.create', compact('companies'));
+        $aiModels = config('aibot.models', []);
+
+        return view('ai-bot.bots.create', compact('companies', 'aiModels'));
     }
 
     public function botsStore(Request $request)
     {
         $validated = $request->validate([
-            'company_id'       => 'required|exists:companies,id',
-            'name'             => 'required|string|max:255',
-            'bot_token'        => 'required|string',
-            'welcome_message'  => 'nullable|string|max:2000',
-            'default_reply'    => 'nullable|string|max:2000',
-            'respond_in_groups'  => 'nullable|boolean',
-            'respond_in_private' => 'nullable|boolean',
-            'auto_delete_logs_days' => 'nullable|integer|min:1|max:365',
+            'company_id'              => 'required|exists:companies,id',
+            'name'                    => 'required|string|max:255',
+            'bot_token'               => 'required|string',
+            'welcome_message'         => 'nullable|string|max:2000',
+            'default_reply'           => 'nullable|string|max:2000',
+            'respond_in_groups'       => 'nullable|boolean',
+            'respond_in_private'      => 'nullable|boolean',
+            'auto_delete_logs_days'   => 'nullable|integer|min:1|max:365',
+            // AI fields
+            'ai_provider'             => 'nullable|in:gemini,openai',
+            'ai_api_token'            => 'nullable|string',
+            'ai_model'                => 'nullable|string|max:100',
+            'ai_system_instruction'   => 'nullable|string|max:10000',
+            'ai_knowledge_base'       => 'nullable|string|max:100000',
+            'ai_knowledge_file'       => 'nullable|file|max:10240|mimes:txt,pdf,md,csv,json',
+            'ai_use_global_token'     => 'nullable|boolean',
+            'ai_max_tokens'           => 'nullable|integer|min:100|max:8000',
+            'ai_temperature'          => 'nullable|numeric|min:0|max:2',
         ]);
 
         $tgResponse = Http::get("https://api.telegram.org/bot{$validated['bot_token']}/getMe");
@@ -95,18 +104,38 @@ class AiBotController extends Controller
 
         $botUsername = $tgResponse->json('result.username');
 
+        // Handle knowledge file upload
+        $knowledgeFilePath = null;
+        $knowledgeFileName = null;
+        if ($request->hasFile('ai_knowledge_file')) {
+            $file = $request->file('ai_knowledge_file');
+            $knowledgeFilePath = $file->store('ai_bot_knowledge', 'public');
+            $knowledgeFileName = $file->getClientOriginalName();
+        }
+
         $bot = AiBot::create([
-            'company_id'       => $validated['company_id'],
-            'name'             => $validated['name'],
-            'bot_token'        => $validated['bot_token'],
-            'bot_username'     => $botUsername,
-            'webhook_token'    => Str::random(64),
-            'is_active'        => true,
-            'welcome_message'  => $validated['welcome_message'] ?? null,
-            'default_reply'    => $validated['default_reply'] ?? null,
-            'respond_in_groups'  => $request->boolean('respond_in_groups', true),
-            'respond_in_private' => $request->boolean('respond_in_private', true),
-            'auto_delete_logs_days' => $validated['auto_delete_logs_days'] ?? null,
+            'company_id'              => $validated['company_id'],
+            'name'                    => $validated['name'],
+            'bot_token'               => $validated['bot_token'],
+            'bot_username'            => $botUsername,
+            'webhook_token'           => Str::random(64),
+            'is_active'               => true,
+            'welcome_message'         => $validated['welcome_message'] ?? null,
+            'default_reply'           => $validated['default_reply'] ?? null,
+            'respond_in_groups'       => $request->boolean('respond_in_groups', true),
+            'respond_in_private'      => $request->boolean('respond_in_private', true),
+            'auto_delete_logs_days'   => $validated['auto_delete_logs_days'] ?? null,
+            // AI fields
+            'ai_provider'             => $validated['ai_provider'] ?? null,
+            'ai_api_token'            => $validated['ai_api_token'] ?? null,
+            'ai_model'                => $validated['ai_model'] ?? null,
+            'ai_system_instruction'   => $validated['ai_system_instruction'] ?? null,
+            'ai_knowledge_base'       => $validated['ai_knowledge_base'] ?? null,
+            'ai_knowledge_file_path'  => $knowledgeFilePath,
+            'ai_knowledge_file_name'  => $knowledgeFileName,
+            'ai_use_global_token'     => $request->boolean('ai_use_global_token', true),
+            'ai_max_tokens'           => $validated['ai_max_tokens'] ?? 1000,
+            'ai_temperature'          => $validated['ai_temperature'] ?? 0.7,
         ]);
 
         $result = $this->service->setWebhook($bot);
@@ -128,7 +157,9 @@ class AiBotController extends Controller
             ? Company::all()
             : Company::where('id', auth()->user()->company_id)->get();
 
-        return view('ai-bot.bots.edit', compact('bot', 'companies'));
+        $aiModels = config('aibot.models', []);
+
+        return view('ai-bot.bots.edit', compact('bot', 'companies', 'aiModels'));
     }
 
     public function botsUpdate(Request $request, AiBot $bot)
@@ -136,23 +167,70 @@ class AiBotController extends Controller
         $this->authorizeBot($bot);
 
         $validated = $request->validate([
-            'name'             => 'required|string|max:255',
-            'is_active'        => 'nullable|boolean',
-            'welcome_message'  => 'nullable|string|max:2000',
-            'default_reply'    => 'nullable|string|max:2000',
-            'respond_in_groups'  => 'nullable|boolean',
-            'respond_in_private' => 'nullable|boolean',
-            'auto_delete_logs_days' => 'nullable|integer|min:1|max:365',
+            'name'                    => 'required|string|max:255',
+            'is_active'               => 'nullable|boolean',
+            'welcome_message'         => 'nullable|string|max:2000',
+            'default_reply'           => 'nullable|string|max:2000',
+            'respond_in_groups'       => 'nullable|boolean',
+            'respond_in_private'      => 'nullable|boolean',
+            'auto_delete_logs_days'   => 'nullable|integer|min:1|max:365',
+            // AI fields
+            'ai_provider'             => 'nullable|in:gemini,openai',
+            'ai_api_token'            => 'nullable|string',
+            'ai_model'                => 'nullable|string|max:100',
+            'ai_system_instruction'   => 'nullable|string|max:10000',
+            'ai_knowledge_base'       => 'nullable|string|max:100000',
+            'ai_knowledge_file'       => 'nullable|file|max:10240|mimes:txt,pdf,md,csv,json',
+            'remove_knowledge_file'   => 'nullable|boolean',
+            'ai_use_global_token'     => 'nullable|boolean',
+            'ai_max_tokens'           => 'nullable|integer|min:100|max:8000',
+            'ai_temperature'          => 'nullable|numeric|min:0|max:2',
         ]);
 
+        // Handle knowledge file
+        $knowledgeFilePath = $bot->ai_knowledge_file_path;
+        $knowledgeFileName = $bot->ai_knowledge_file_name;
+
+        if ($request->boolean('remove_knowledge_file') && $knowledgeFilePath) {
+            Storage::disk('public')->delete($knowledgeFilePath);
+            $knowledgeFilePath = null;
+            $knowledgeFileName = null;
+        }
+
+        if ($request->hasFile('ai_knowledge_file')) {
+            if ($bot->ai_knowledge_file_path) {
+                Storage::disk('public')->delete($bot->ai_knowledge_file_path);
+            }
+            $file = $request->file('ai_knowledge_file');
+            $knowledgeFilePath = $file->store('ai_bot_knowledge', 'public');
+            $knowledgeFileName = $file->getClientOriginalName();
+        }
+
+        // Handle AI token — keep existing if field is empty
+        $aiApiToken = $validated['ai_api_token'] ?? null;
+        if (empty($aiApiToken)) {
+            $aiApiToken = $bot->ai_api_token;
+        }
+
         $bot->update([
-            'name'             => $validated['name'],
-            'is_active'        => $request->boolean('is_active', true),
-            'welcome_message'  => $validated['welcome_message'],
-            'default_reply'    => $validated['default_reply'],
-            'respond_in_groups'  => $request->boolean('respond_in_groups', true),
-            'respond_in_private' => $request->boolean('respond_in_private', true),
-            'auto_delete_logs_days' => $validated['auto_delete_logs_days'],
+            'name'                    => $validated['name'],
+            'is_active'               => $request->boolean('is_active', true),
+            'welcome_message'         => $validated['welcome_message'],
+            'default_reply'           => $validated['default_reply'],
+            'respond_in_groups'       => $request->boolean('respond_in_groups', true),
+            'respond_in_private'      => $request->boolean('respond_in_private', true),
+            'auto_delete_logs_days'   => $validated['auto_delete_logs_days'],
+            // AI fields
+            'ai_provider'             => $validated['ai_provider'] ?? null,
+            'ai_api_token'            => $aiApiToken,
+            'ai_model'                => $validated['ai_model'] ?? null,
+            'ai_system_instruction'   => $validated['ai_system_instruction'],
+            'ai_knowledge_base'       => $validated['ai_knowledge_base'],
+            'ai_knowledge_file_path'  => $knowledgeFilePath,
+            'ai_knowledge_file_name'  => $knowledgeFileName,
+            'ai_use_global_token'     => $request->boolean('ai_use_global_token', true),
+            'ai_max_tokens'           => $validated['ai_max_tokens'] ?? 1000,
+            'ai_temperature'          => $validated['ai_temperature'] ?? 0.7,
         ]);
 
         return redirect()->route('ai-bot.index')->with('success', 'Bot updated.');
@@ -162,6 +240,12 @@ class AiBotController extends Controller
     {
         $this->authorizeBot($bot);
         $this->service->removeWebhook($bot);
+
+        // Clean up knowledge file
+        if ($bot->ai_knowledge_file_path) {
+            Storage::disk('public')->delete($bot->ai_knowledge_file_path);
+        }
+
         $bot->delete();
 
         return redirect()->route('ai-bot.index')->with('success', 'Bot deleted.');
@@ -177,7 +261,7 @@ class AiBotController extends Controller
 
     // ═══════════════════════════════════════
     // KEYWORDS CRUD
-    // ═══���═══════════════════════════════════
+    // ═══════════════════════════════════════
 
     public function keywordsIndex(Request $request)
     {
@@ -208,6 +292,7 @@ class AiBotController extends Controller
             'total'      => AiBotKeyword::whereIn('ai_bot_id', $botIds)->count(),
             'active'     => AiBotKeyword::whereIn('ai_bot_id', $botIds)->where('is_active', true)->count(),
             'total_hits' => AiBotKeyword::whereIn('ai_bot_id', $botIds)->sum('hit_count'),
+            'ai_keywords' => AiBotKeyword::whereIn('ai_bot_id', $botIds)->where('reply_type', 'ai')->count(),
         ];
 
         return view('ai-bot.keywords.index', compact('keywords', 'bots', 'stats'));
@@ -225,27 +310,28 @@ class AiBotController extends Controller
     public function keywordsStore(Request $request)
     {
         $validated = $request->validate([
-            'ai_bot_id'          => 'required|exists:ai_bots,id',
-            'keyword'            => 'required|string|max:500',
-            'match_type'         => 'required|in:exact,contains,starts_with,regex',
-            'case_sensitive'     => 'nullable|boolean',
-            'reply_type'         => 'required|in:text,image,video,audio,file',
-            'reply_text'         => 'nullable|string|max:4000',
-            'reply_media'        => 'nullable|file|max:51200',
-            'priority'           => 'nullable|integer|min:0|max:999',
-            'is_active'          => 'nullable|boolean',
-            'respond_in_groups'  => 'nullable|boolean',
-            'respond_in_private' => 'nullable|boolean',
-            'buttons'            => 'nullable|json',
+            'ai_bot_id'              => 'required|exists:ai_bots,id',
+            'keyword'                => 'required|string|max:500',
+            'match_type'             => 'required|in:exact,contains,starts_with,regex',
+            'case_sensitive'         => 'nullable|boolean',
+            'reply_type'             => 'required|in:text,image,video,audio,file,ai',
+            'reply_text'             => 'nullable|string|max:4000',
+            'reply_media'            => 'nullable|file|max:51200',
+            'ai_instruction_override' => 'nullable|string|max:5000',
+            'priority'               => 'nullable|integer|min:0|max:999',
+            'is_active'              => 'nullable|boolean',
+            'respond_in_groups'      => 'nullable|boolean',
+            'respond_in_private'     => 'nullable|boolean',
+            'buttons'                => 'nullable|json',
         ]);
 
         $bot = AiBot::findOrFail($validated['ai_bot_id']);
         $this->authorizeBot($bot);
 
-        $mediaPath     = null;
+        $mediaPath = null;
         $mediaOrigName = null;
-        $mediaMime     = null;
-        $mediaSize     = null;
+        $mediaMime = null;
+        $mediaSize = null;
 
         if ($request->hasFile('reply_media')) {
             $file          = $request->file('reply_media');
@@ -275,6 +361,7 @@ class AiBotController extends Controller
             'reply_media_original_name' => $mediaOrigName,
             'reply_media_mime'          => $mediaMime,
             'reply_media_size'          => $mediaSize,
+            'ai_instruction_override'   => $validated['ai_instruction_override'] ?? null,
             'buttons'                   => $buttons,
             'priority'                  => $validated['priority'] ?? 0,
             'is_active'                 => $request->boolean('is_active', true),
@@ -301,18 +388,19 @@ class AiBotController extends Controller
         $this->authorizeKeyword($keyword);
 
         $validated = $request->validate([
-            'keyword'            => 'required|string|max:500',
-            'match_type'         => 'required|in:exact,contains,starts_with,regex',
-            'case_sensitive'     => 'nullable|boolean',
-            'reply_type'         => 'required|in:text,image,video,audio,file',
-            'reply_text'         => 'nullable|string|max:4000',
-            'reply_media'        => 'nullable|file|max:51200',
-            'remove_media'       => 'nullable|boolean',
-            'priority'           => 'nullable|integer|min:0|max:999',
-            'is_active'          => 'nullable|boolean',
-            'respond_in_groups'  => 'nullable|boolean',
-            'respond_in_private' => 'nullable|boolean',
-            'buttons'            => 'nullable|json',
+            'keyword'                 => 'required|string|max:500',
+            'match_type'              => 'required|in:exact,contains,starts_with,regex',
+            'case_sensitive'          => 'nullable|boolean',
+            'reply_type'              => 'required|in:text,image,video,audio,file,ai',
+            'reply_text'              => 'nullable|string|max:4000',
+            'reply_media'             => 'nullable|file|max:51200',
+            'remove_media'            => 'nullable|boolean',
+            'ai_instruction_override' => 'nullable|string|max:5000',
+            'priority'                => 'nullable|integer|min:0|max:999',
+            'is_active'               => 'nullable|boolean',
+            'respond_in_groups'       => 'nullable|boolean',
+            'respond_in_private'      => 'nullable|boolean',
+            'buttons'                 => 'nullable|json',
         ]);
 
         $mediaPath     = $keyword->reply_media_path;
@@ -322,10 +410,10 @@ class AiBotController extends Controller
 
         if ($request->boolean('remove_media') && $mediaPath) {
             Storage::disk('public')->delete($mediaPath);
-            $mediaPath     = null;
+            $mediaPath = null;
             $mediaOrigName = null;
-            $mediaMime     = null;
-            $mediaSize     = null;
+            $mediaMime = null;
+            $mediaSize = null;
         }
 
         if ($request->hasFile('reply_media')) {
@@ -361,6 +449,7 @@ class AiBotController extends Controller
             'reply_media_original_name' => $mediaOrigName,
             'reply_media_mime'          => $mediaMime,
             'reply_media_size'          => $mediaSize,
+            'ai_instruction_override'   => $validated['ai_instruction_override'] ?? null,
             'buttons'                   => $buttons,
             'priority'                  => $validated['priority'] ?? 0,
             'is_active'                 => $request->boolean('is_active', true),
@@ -388,7 +477,6 @@ class AiBotController extends Controller
         }
 
         $keyword->delete();
-
         return redirect()->route('ai-bot.keywords.index')->with('success', 'Keyword deleted.');
     }
 
@@ -418,15 +506,15 @@ class AiBotController extends Controller
         }
 
         $logs = $query->latest()->paginate(30);
-
         $bots = AiBot::whereIn('id', $botIds)->get();
 
         $stats = [
-            'total'         => AiBotLog::whereIn('ai_bot_id', $botIds)->count(),
-            'replies'       => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'replied')->count(),
-            'no_match'      => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'no_match')->count(),
-            'button_clicks' => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'button_clicked')->count(),
-            'errors'        => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'error')->count(),
+            'total'          => AiBotLog::whereIn('ai_bot_id', $botIds)->count(),
+            'replies'        => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'replied')->count(),
+            'ai_replies'     => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'ai_replied')->count(),
+            'no_match'       => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'no_match')->count(),
+            'button_clicks'  => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'button_clicked')->count(),
+            'errors'         => AiBotLog::whereIn('ai_bot_id', $botIds)->whereIn('action', ['error', 'ai_error'])->count(),
         ];
 
         return view('ai-bot.logs.index', compact('logs', 'bots', 'stats'));
@@ -462,7 +550,7 @@ class AiBotController extends Controller
         return back()->with('success', "{$deleted} log(s) deleted.");
     }
 
-    // ════════════════════════════���══════════
+    // ═══════════════════════════════════════
     // WEBHOOK ENDPOINT (public, no auth)
     // ═══════════════════════════════════════
 
@@ -532,7 +620,7 @@ class AiBotController extends Controller
 
     // ═══════════════════════════════════════
     // HELPERS
-    // ═════════════════════���═════════════════
+    // ═══════════════════════════════════════
 
     protected function accessibleBotIds($user): array
     {

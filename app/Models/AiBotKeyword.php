@@ -22,6 +22,7 @@ class AiBotKeyword extends Model
         'reply_media_original_name',
         'reply_media_mime',
         'reply_media_size',
+        'ai_instruction_override',
         'buttons',
         'priority',
         'is_active',
@@ -105,6 +106,7 @@ class AiBotKeyword extends Model
             'video' => '🎬 Video',
             'audio' => '🎵 Audio',
             'file'  => '📎 File',
+            'ai'    => '🧠 AI Reply',
             default => ucfirst($this->reply_type),
         };
     }
