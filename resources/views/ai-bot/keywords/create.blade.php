@@ -22,7 +22,7 @@
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Bot</label>
                 <select name="ai_bot_id" required class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-purple-500 focus:border-purple-500">
                     @foreach($bots as $bot)
-                        <option value="{{ $bot->id }}" {{ old('ai_bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }} (@{{ $bot->bot_username }})</option>
+                        <option value="{{ $bot->id }}" {{ old('ai_bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }} ({{ '@' . $bot->bot_username }})</option>
                     @endforeach
                 </select>
                 @error('ai_bot_id') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror

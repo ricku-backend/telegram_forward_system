@@ -25,8 +25,8 @@ class AiBotLog extends Model
         'action',
         'reply_type',
         'reply_sent',
-        'error_message',
         'button_clicked',
+        'error_message',
     ];
 
     public function aiBot()
@@ -39,22 +39,43 @@ class AiBotLog extends Model
         return $this->belongsTo(AiBotKeyword::class, 'keyword_id');
     }
 
+    /**
+     * Get the detected user chat record for profile photo.
+     */
+    public function detectedUser()
+    {
+        return $this->hasOne(AiBotDetectedChat::class, 'chat_id', 'user_id')
+            ->where('ai_bot_id', $this->ai_bot_id)
+            ->where('chat_type', 'private');
+    }
+
+    /**
+     * Get the detected user (manual lookup, works better for eager loading).
+     */
+    public function getDetectedUserAttribute()
+    {
+        if ($this->relationLoaded('detectedUserLookup')) {
+            return $this->getRelation('detectedUserLookup');
+        }
+
+        if (!$this->user_id || !$this->ai_bot_id) return null;
+
+        return AiBotDetectedChat::where('ai_bot_id', $this->ai_bot_id)
+            ->where('chat_id', $this->user_id)
+            ->where('chat_type', 'private')
+            ->first();
+    }
+
     public function getActionBadgeAttribute(): array
     {
         return match ($this->action) {
             'replied'        => ['bg' => 'bg-green-100 dark:bg-green-500/15', 'text' => 'text-green-700 dark:text-green-400', 'label' => '✅ Replied'],
-            'no_match'       => ['bg' => 'bg-gray-100 dark:bg-gray-500/15', 'text' => 'text-gray-700 dark:text-gray-400', 'label' => '⬜ No Match'],
-            'button_clicked' => ['bg' => 'bg-blue-100 dark:bg-blue-500/15', 'text' => 'text-blue-700 dark:text-blue-400', 'label' => '🔘 Button'],
-            'start'          => ['bg' => 'bg-purple-100 dark:bg-purple-500/15', 'text' => 'text-purple-700 dark:text-purple-400', 'label' => '🚀 Start'],
+            'default_reply'  => ['bg' => 'bg-cyan-100 dark:bg-cyan-500/15', 'text' => 'text-cyan-700 dark:text-cyan-400', 'label' => '💬 Default'],
+            'no_match'       => ['bg' => 'bg-amber-100 dark:bg-amber-500/15', 'text' => 'text-amber-700 dark:text-amber-400', 'label' => '❓ No Match'],
+            'button_clicked' => ['bg' => 'bg-purple-100 dark:bg-purple-500/15', 'text' => 'text-purple-700 dark:text-purple-400', 'label' => '🔘 Button'],
+            'start'          => ['bg' => 'bg-blue-100 dark:bg-blue-500/15', 'text' => 'text-blue-700 dark:text-blue-400', 'label' => '👋 Start'],
             'error'          => ['bg' => 'bg-red-100 dark:bg-red-500/15', 'text' => 'text-red-700 dark:text-red-400', 'label' => '❌ Error'],
-            'default_reply'  => ['bg' => 'bg-amber-100 dark:bg-amber-500/15', 'text' => 'text-amber-700 dark:text-amber-400', 'label' => '💬 Default'],
             default          => ['bg' => 'bg-gray-100 dark:bg-gray-500/15', 'text' => 'text-gray-700 dark:text-gray-400', 'label' => ucfirst($this->action)],
         };
-    }
-
-    public function getDisplayNameAttribute(): string
-    {
-        $name = trim(($this->first_name ?? '') . ' ' . ($this->username ? '@' . $this->username : ''));
-        return $name ?: 'User #' . ($this->user_id ?? $this->chat_id);
     }
 }

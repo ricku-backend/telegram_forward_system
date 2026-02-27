@@ -117,10 +117,10 @@ class AiBotService
      */
     protected function processKeywordMatch(string $text, array $message, AiBot $bot, string $chatId, string $chatType, $threadId): void
     {
-        $from     = $message['from'] ?? [];
-        $username = $from['username'] ?? null;
+        $from      = $message['from'] ?? [];
+        $username  = $from['username'] ?? null;
         $firstName = $from['first_name'] ?? null;
-        $userId   = (string) ($from['id'] ?? '');
+        $userId    = (string) ($from['id'] ?? '');
         $chatTitle = $message['chat']['title'] ?? null;
 
         $keywords = AiBotKeyword::where('ai_bot_id', $bot->id)
@@ -147,22 +147,22 @@ class AiBotService
             $result = $this->sendKeywordReply($matched, $bot, $chatId, $threadId);
 
             AiBotLog::create([
-                'ai_bot_id'        => $bot->id,
-                'keyword_id'       => $matched->id,
-                'chat_id'          => $chatId,
-                'chat_type'        => $chatType,
-                'chat_title'       => $chatTitle,
-                'username'         => $username,
-                'first_name'       => $firstName,
-                'user_id'          => $userId,
+                'ai_bot_id'         => $bot->id,
+                'keyword_id'        => $matched->id,
+                'chat_id'           => $chatId,
+                'chat_type'         => $chatType,
+                'chat_title'        => $chatTitle,
+                'username'          => $username,
+                'first_name'        => $firstName,
+                'user_id'           => $userId,
                 'message_thread_id' => $threadId,
-                'incoming_text'    => mb_substr($text, 0, 2000),
-                'matched_keyword'  => $matched->keyword,
-                'match_type'       => $matched->match_type,
-                'action'           => $result['success'] ? 'replied' : 'error',
-                'reply_type'       => $matched->reply_type,
-                'reply_sent'       => mb_substr($matched->reply_text ?? '[media]', 0, 2000),
-                'error_message'    => $result['success'] ? null : $result['message'],
+                'incoming_text'     => mb_substr($text, 0, 2000),
+                'matched_keyword'   => $matched->keyword,
+                'match_type'        => $matched->match_type,
+                'action'            => $result['success'] ? 'replied' : 'error',
+                'reply_type'        => $matched->reply_type,
+                'reply_sent'        => mb_substr($matched->reply_text ?? '[media]', 0, 2000),
+                'error_message'     => $result['success'] ? null : $result['message'],
             ]);
         } else {
             // Default reply
@@ -170,31 +170,31 @@ class AiBotService
                 $this->sendTextMessage($bot, $chatId, $bot->default_reply, $threadId);
 
                 AiBotLog::create([
-                    'ai_bot_id'        => $bot->id,
-                    'chat_id'          => $chatId,
-                    'chat_type'        => $chatType,
-                    'chat_title'       => $chatTitle,
-                    'username'         => $username,
-                    'first_name'       => $firstName,
-                    'user_id'          => $userId,
+                    'ai_bot_id'         => $bot->id,
+                    'chat_id'           => $chatId,
+                    'chat_type'         => $chatType,
+                    'chat_title'        => $chatTitle,
+                    'username'          => $username,
+                    'first_name'        => $firstName,
+                    'user_id'           => $userId,
                     'message_thread_id' => $threadId,
-                    'incoming_text'    => mb_substr($text, 0, 2000),
-                    'action'           => 'default_reply',
-                    'reply_type'       => 'text',
-                    'reply_sent'       => mb_substr($bot->default_reply, 0, 2000),
+                    'incoming_text'     => mb_substr($text, 0, 2000),
+                    'action'            => 'default_reply',
+                    'reply_type'        => 'text',
+                    'reply_sent'        => mb_substr($bot->default_reply, 0, 2000),
                 ]);
             } else {
                 AiBotLog::create([
-                    'ai_bot_id'        => $bot->id,
-                    'chat_id'          => $chatId,
-                    'chat_type'        => $chatType,
-                    'chat_title'       => $chatTitle,
-                    'username'         => $username,
-                    'first_name'       => $firstName,
-                    'user_id'          => $userId,
+                    'ai_bot_id'         => $bot->id,
+                    'chat_id'           => $chatId,
+                    'chat_type'         => $chatType,
+                    'chat_title'        => $chatTitle,
+                    'username'          => $username,
+                    'first_name'        => $firstName,
+                    'user_id'           => $userId,
                     'message_thread_id' => $threadId,
-                    'incoming_text'    => mb_substr($text, 0, 2000),
-                    'action'           => 'no_match',
+                    'incoming_text'     => mb_substr($text, 0, 2000),
+                    'action'            => 'no_match',
                 ]);
             }
         }
@@ -245,7 +245,6 @@ class AiBotService
     protected function sendMedia(AiBot $bot, string $chatId, AiBotKeyword $keyword, string $method, string $field, $threadId, ?array $keyboard): array
     {
         if (!$keyword->reply_media_path || !Storage::disk('public')->exists($keyword->reply_media_path)) {
-            // Fallback to text if media is missing
             if ($keyword->reply_text) {
                 return $this->sendTextReply($bot, $chatId, $keyword->reply_text, $threadId, $keyboard);
             }
@@ -254,9 +253,7 @@ class AiBotService
 
         $filePath = Storage::disk('public')->path($keyword->reply_media_path);
 
-        $params = [
-            'chat_id' => $chatId,
-        ];
+        $params = ['chat_id' => $chatId];
 
         if ($keyword->reply_text) {
             $params['caption']    = $keyword->reply_text;
@@ -311,11 +308,9 @@ class AiBotService
             if ($actionType === 'url' && !empty($btn['action_value'])) {
                 $currentRow[] = ['text' => $text, 'url' => $btn['action_value']];
             } else {
-                // callback_data encodes: kw_{keyword_id}_btn_{button_index}
                 $currentRow[] = ['text' => $text, 'callback_data' => "aikw_{$keyword->id}_btn_{$i}"];
             }
 
-            // Max 3 buttons per row
             if (count($currentRow) >= 3) {
                 $rows[] = $currentRow;
                 $currentRow = [];
@@ -344,10 +339,14 @@ class AiBotService
         $firstName  = $from['first_name'] ?? null;
         $userId     = (string) ($from['id'] ?? '');
 
-        // Parse: aikw_{keyword_id}_btn_{button_index}
+        // Auto-detect the user who clicked the button
+        if (!empty($from['id'])) {
+            $this->autoDetectUser($from, $bot);
+        }
+
         if (preg_match('/^aikw_(\d+)_btn_(\d+)$/', $data, $matches)) {
-            $keywordId  = (int) $matches[1];
-            $buttonIdx  = (int) $matches[2];
+            $keywordId = (int) $matches[1];
+            $buttonIdx = (int) $matches[2];
 
             $keyword = AiBotKeyword::find($keywordId);
 
@@ -356,19 +355,17 @@ class AiBotService
                 $btn     = $buttons[$buttonIdx] ?? null;
 
                 if ($btn) {
-                    $btnText      = $btn['text'] ?? 'Button';
-                    $replyType    = $btn['reply_type'] ?? 'text';
-                    $replyText    = $btn['reply_text'] ?? null;
-                    $replyMedia   = $btn['reply_media_path'] ?? null;
+                    $btnText        = $btn['text'] ?? 'Button';
+                    $replyType      = $btn['reply_type'] ?? 'text';
+                    $replyText      = $btn['reply_text'] ?? null;
+                    $replyMedia     = $btn['reply_media_path'] ?? null;
                     $replyMediaName = $btn['reply_media_original_name'] ?? null;
 
-                    // Answer callback to remove spinner
                     Http::post("https://api.telegram.org/bot{$bot->bot_token}/answerCallbackQuery", [
                         'callback_query_id' => $callbackId,
                         'text'              => $btnText,
                     ]);
 
-                    // Send button reply
                     if ($replyType !== 'text' && $replyMedia && Storage::disk('public')->exists($replyMedia)) {
                         $filePath = Storage::disk('public')->path($replyMedia);
                         $methodMap = [
@@ -396,19 +393,19 @@ class AiBotService
                     }
 
                     AiBotLog::create([
-                        'ai_bot_id'        => $bot->id,
-                        'keyword_id'       => $keyword->id,
-                        'chat_id'          => $chatId,
-                        'chat_type'        => $chatType,
-                        'chat_title'       => $chatTitle,
-                        'username'         => $username,
-                        'first_name'       => $firstName,
-                        'user_id'          => $userId,
+                        'ai_bot_id'         => $bot->id,
+                        'keyword_id'        => $keyword->id,
+                        'chat_id'           => $chatId,
+                        'chat_type'         => $chatType,
+                        'chat_title'        => $chatTitle,
+                        'username'          => $username,
+                        'first_name'        => $firstName,
+                        'user_id'           => $userId,
                         'message_thread_id' => $threadId,
-                        'action'           => 'button_clicked',
-                        'button_clicked'   => $btnText,
-                        'reply_type'       => $replyType,
-                        'reply_sent'       => mb_substr($replyText ?? '[media]', 0, 2000),
+                        'action'            => 'button_clicked',
+                        'button_clicked'    => $btnText,
+                        'reply_type'        => $replyType,
+                        'reply_sent'        => mb_substr($replyText ?? '[media]', 0, 2000),
                     ]);
 
                     return;
@@ -427,28 +424,27 @@ class AiBotService
      */
     protected function handleStartCommand(array $message, AiBot $bot, $threadId): void
     {
-        $chat     = $message['chat'] ?? [];
-        $from     = $message['from'] ?? [];
-        $chatId   = (string) ($chat['id'] ?? '');
-        $chatType = $chat['type'] ?? 'private';
+        $chat   = $message['chat'] ?? [];
+        $from   = $message['from'] ?? [];
+        $chatId = (string) ($chat['id'] ?? '');
 
         $welcomeMsg = $bot->welcome_message ?: "👋 *Welcome!*\n\nI'm *{$bot->name}*. Send me a message and I'll do my best to help you!";
 
         $this->sendTextMessage($bot, $chatId, $welcomeMsg, $threadId);
 
         AiBotLog::create([
-            'ai_bot_id'        => $bot->id,
-            'chat_id'          => $chatId,
-            'chat_type'        => $chatType,
-            'chat_title'       => $chat['title'] ?? null,
-            'username'         => $from['username'] ?? null,
-            'first_name'       => $from['first_name'] ?? null,
-            'user_id'          => (string) ($from['id'] ?? ''),
+            'ai_bot_id'         => $bot->id,
+            'chat_id'           => $chatId,
+            'chat_type'         => $chat['type'] ?? 'private',
+            'chat_title'        => $chat['title'] ?? null,
+            'username'          => $from['username'] ?? null,
+            'first_name'        => $from['first_name'] ?? null,
+            'user_id'           => (string) ($from['id'] ?? ''),
             'message_thread_id' => $threadId,
-            'incoming_text'    => '/start',
-            'action'           => 'start',
-            'reply_type'       => 'text',
-            'reply_sent'       => mb_substr($welcomeMsg, 0, 2000),
+            'incoming_text'     => '/start',
+            'action'            => 'start',
+            'reply_type'        => 'text',
+            'reply_sent'        => mb_substr($welcomeMsg, 0, 2000),
         ]);
     }
 
@@ -495,10 +491,10 @@ class AiBotService
             AiBotDetectedChat::updateOrCreate(
                 ['ai_bot_id' => $bot->id, 'chat_id' => $chatId],
                 [
-                    'chat_type'  => $chatType,
-                    'chat_title' => $chatTitle,
-                    'username'   => $chat['username'] ?? null,
-                    'is_forum'   => $isForum,
+                    'chat_type'    => $chatType,
+                    'chat_title'   => $chatTitle,
+                    'username'     => $chat['username'] ?? null,
+                    'is_forum'     => $isForum,
                     'last_seen_at' => now(),
                 ]
             );
@@ -511,13 +507,13 @@ class AiBotService
 
                 if (!$existing) {
                     AiBotGroup::create([
-                        'ai_bot_id'       => $bot->id,
-                        'group_name'      => $chatTitle ?? 'Group ' . $chatId,
-                        'group_chat_id'   => $chatId,
-                        'is_forum'        => $isForum,
-                        'group_type'      => $chatType,
-                        'is_active'       => true,
-                        'auto_detected'   => true,
+                        'ai_bot_id'        => $bot->id,
+                        'group_name'       => $chatTitle ?? 'Group ' . $chatId,
+                        'group_chat_id'    => $chatId,
+                        'is_forum'         => $isForum,
+                        'group_type'       => $chatType,
+                        'is_active'        => true,
+                        'auto_detected'    => true,
                         'last_activity_at' => now(),
                     ]);
                 }
@@ -537,10 +533,10 @@ class AiBotService
         $detectedChat = AiBotDetectedChat::updateOrCreate(
             ['ai_bot_id' => $bot->id, 'chat_id' => $chatId],
             [
-                'chat_type'  => $chatType,
-                'chat_title' => $chat['title'] ?? null,
-                'username'   => $chat['username'] ?? null,
-                'is_forum'   => $isForum,
+                'chat_type'    => $chatType,
+                'chat_title'   => $chat['title'] ?? null,
+                'username'     => $chat['username'] ?? null,
+                'is_forum'     => $isForum,
                 'last_seen_at' => now(),
             ]
         );
@@ -552,13 +548,13 @@ class AiBotService
 
         if (!$existing) {
             AiBotGroup::create([
-                'ai_bot_id'       => $bot->id,
-                'group_name'      => $chat['title'] ?? 'Group ' . $chatId,
-                'group_chat_id'   => $chatId,
-                'is_forum'        => $isForum,
-                'group_type'      => $chatType,
-                'is_active'       => true,
-                'auto_detected'   => true,
+                'ai_bot_id'        => $bot->id,
+                'group_name'       => $chat['title'] ?? 'Group ' . $chatId,
+                'group_chat_id'    => $chatId,
+                'is_forum'         => $isForum,
+                'group_type'       => $chatType,
+                'is_active'        => true,
+                'auto_detected'    => true,
                 'last_activity_at' => now(),
             ]);
         } else {
@@ -599,35 +595,105 @@ class AiBotService
                 $tName      = $topicName ?? "Topic #{$threadId}";
 
                 AiBotGroup::create([
-                    'ai_bot_id'        => $bot->id,
-                    'group_name'       => "{$groupTitle} → {$tName}",
-                    'group_chat_id'    => $chatId,
+                    'ai_bot_id'         => $bot->id,
+                    'group_name'        => "{$groupTitle} → {$tName}",
+                    'group_chat_id'     => $chatId,
                     'message_thread_id' => (string) $threadId,
-                    'topic_name'       => $tName,
-                    'is_forum'         => true,
-                    'group_type'       => $chatType,
-                    'is_active'        => true,
-                    'auto_detected'    => true,
-                    'last_activity_at' => now(),
+                    'topic_name'        => $tName,
+                    'is_forum'          => true,
+                    'group_type'        => $chatType,
+                    'is_active'         => true,
+                    'auto_detected'     => true,
+                    'last_activity_at'  => now(),
                 ]);
             }
         }
     }
 
+    /**
+     * Auto-detect user and fetch their Telegram profile photo.
+     */
     protected function autoDetectUser(array $from, AiBot $bot): void
     {
         $userId = (string) $from['id'];
 
-        AiBotDetectedChat::updateOrCreate(
+        $detected = AiBotDetectedChat::updateOrCreate(
             ['ai_bot_id' => $bot->id, 'chat_id' => $userId],
             [
-                'chat_type'  => 'private',
-                'username'   => $from['username'] ?? null,
-                'first_name' => $from['first_name'] ?? null,
-                'last_name'  => $from['last_name'] ?? null,
-                'is_forum'   => false,
+                'chat_type'    => 'private',
+                'username'     => $from['username'] ?? null,
+                'first_name'   => $from['first_name'] ?? null,
+                'last_name'    => $from['last_name'] ?? null,
+                'is_forum'     => false,
                 'last_seen_at' => now(),
             ]
         );
+
+        // Fetch profile photo from Telegram
+        $this->fetchProfilePhoto($bot, $userId, $detected);
+    }
+
+    /**
+     * Fetch and store user's Telegram profile photo.
+     */
+    protected function fetchProfilePhoto(AiBot $bot, string $userId, AiBotDetectedChat $detected): void
+    {
+        try {
+            // Skip if we already fetched recently (within 24 hours)
+            if ($detected->profile_photo_url && $detected->updated_at && $detected->updated_at->diffInHours(now()) < 24) {
+                return;
+            }
+
+            $response = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getUserProfilePhotos", [
+                'user_id' => $userId,
+                'limit'   => 1,
+            ]);
+
+            if (!$response->successful()) return;
+
+            $result     = $response->json('result') ?? [];
+            $totalCount = $result['total_count'] ?? 0;
+            $photos     = $result['photos'] ?? [];
+
+            if ($totalCount > 0 && !empty($photos)) {
+                $photoSizes = $photos[0];
+                // Pick a medium-sized photo (index 1) or fallback to first
+                $photoSize = $photoSizes[min(1, count($photoSizes) - 1)] ?? $photoSizes[0];
+                $fileId    = $photoSize['file_id'] ?? null;
+
+                if (!$fileId) return;
+
+                // Skip if same photo already stored
+                if ($detected->profile_photo_file_id === $fileId) {
+                    $detected->touch();
+                    return;
+                }
+
+                $fileResponse = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getFile", ['file_id' => $fileId]);
+                $filePath     = $fileResponse->json('result.file_path');
+
+                if ($filePath) {
+                    $photoUrl = "https://api.telegram.org/file/bot{$bot->bot_token}/{$filePath}";
+                    $contents = @file_get_contents($photoUrl);
+
+                    if ($contents) {
+                        // Delete old photo if exists
+                        if ($detected->profile_photo_url && Storage::disk('public')->exists($detected->profile_photo_url)) {
+                            Storage::disk('public')->delete($detected->profile_photo_url);
+                        }
+
+                        $filename = "ai_bot_avatars/{$userId}_" . time() . '.jpg';
+                        Storage::disk('public')->put($filename, $contents);
+
+                        $detected->update([
+                            'profile_photo_url'     => $filename,
+                            'profile_photo_file_id' => $fileId,
+                        ]);
+                    }
+                }
+            }
+        } catch (\Exception $e) {
+            Log::warning("AiBot: Failed to fetch profile photo for {$userId}: " . $e->getMessage());
+        }
     }
 }

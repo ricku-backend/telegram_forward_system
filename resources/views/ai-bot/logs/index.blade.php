@@ -79,8 +79,9 @@
                     <option value="">All Actions</option>
                     <option value="replied" {{ request('action') === 'replied' ? 'selected' : '' }}>✅ Replied</option>
                     <option value="no_match" {{ request('action') === 'no_match' ? 'selected' : '' }}>❓ No Match</option>
+                    <option value="default_reply" {{ request('action') === 'default_reply' ? 'selected' : '' }}>💬 Default Reply</option>
                     <option value="button_clicked" {{ request('action') === 'button_clicked' ? 'selected' : '' }}>🔘 Button Click</option>
-                    <option value="welcome" {{ request('action') === 'welcome' ? 'selected' : '' }}>👋 Welcome</option>
+                    <option value="start" {{ request('action') === 'start' ? 'selected' : '' }}>👋 /start</option>
                     <option value="error" {{ request('action') === 'error' ? 'selected' : '' }}>❌ Error</option>
                 </select>
             </div>
@@ -119,6 +120,13 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
                         @foreach($logs as $log)
+                        @php
+                            // Look up detected chat for profile photo
+                            $detectedUser = $log->detectedUser;
+                            $profileUrl = $detectedUser?->profile_photo_full_url;
+                            $displayName = $log->first_name ?? $log->username ?? 'Unknown';
+                            $initials = strtoupper(substr($displayName, 0, 2));
+                        @endphp
                         <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
                             <td class="px-3 py-3">
                                 <input type="checkbox" class="log-checkbox rounded border-gray-300 dark:border-gray-600 text-purple-500 focus:ring-purple-500"
@@ -129,10 +137,24 @@
                             <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">{{ $log->created_at->format('M d, H:i') }}</td>
                             <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">{{ $log->aiBot->name ?? '—' }}</td>
                             <td class="px-4 py-3">
-                                <div class="text-xs font-medium text-gray-900 dark:text-white">{{ $log->first_name ?? $log->username ?? 'Unknown' }}</div>
-                                @if($log->username)
-                                    <div class="text-[10px] text-gray-500 dark:text-gray-400">@{{ $log->username }}</div>
-                                @endif
+                                <div class="flex items-center space-x-2.5">
+                                    @if($profileUrl)
+                                        <img src="{{ $profileUrl }}" alt="{{ $displayName }}" class="w-8 h-8 rounded-full object-cover flex-shrink-0 ring-2 ring-white dark:ring-gray-700">
+                                    @else
+                                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-400 to-violet-500 flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0">
+                                            {{ $initials }}
+                                        </div>
+                                    @endif
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-medium text-gray-900 dark:text-white truncate">{{ $displayName }}</div>
+                                        @if($log->username)
+                                            <div class="text-[10px] text-gray-500 dark:text-gray-400">{{ '@'.$log->username }}</div>
+                                        @endif
+                                        @if($log->user_id)
+                                            <div class="text-[9px] text-gray-400 dark:text-gray-500">ID: {{ $log->user_id }}</div>
+                                        @endif
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-4 py-3">
                                 <div class="text-xs text-gray-700 dark:text-gray-300 truncate max-w-[200px]">{{ $log->incoming_text ?? '—' }}</div>
