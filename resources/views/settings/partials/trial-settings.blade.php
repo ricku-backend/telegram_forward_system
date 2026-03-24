@@ -8,8 +8,8 @@
                 </svg>
             </div>
             <div>
-                <h3 class="text-base font-semibold text-gray-900 dark:text-white">Free Trial Settings</h3>
-                <p class="text-xs text-gray-500 dark:text-gray-400">Control free trial popups on the landing page and plans page.</p>
+                <h3 class="text-base font-semibold text-white">Free Trial Settings</h3>
+                <p class="text-xs text-gray-400 dark:text-gray-400">Control free trial popups on the landing page and plans page.</p>
             </div>
         </div>
     </div>
@@ -22,16 +22,16 @@
             @csrf @method('PATCH')
 
             {{-- Master Toggle --}}
-            <div class="flex items-center justify-between p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
+            <div class="flex items-center justify-between p-4 rounded-xl bg-white/5 dark:bg-white/5 ring-1 ring-white/10 dark:ring-gray-700/40">
                 <div>
-                    <p class="text-sm font-medium text-gray-900 dark:text-white">Enable Free Trial System</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Master switch — disabling this turns off all trial popups</p>
+                    <p class="text-sm font-medium text-white">Enable Free Trial System</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">Master switch — disabling this turns off all trial popups</p>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer">
                     <input type="hidden" name="trial_enabled" value="0">
                     <input type="checkbox" name="trial_enabled" value="1" x-model="trialEnabled"
                            class="sr-only peer">
-                    <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-teal-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                    <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-teal-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white/5 after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                 </label>
             </div>
 
@@ -40,30 +40,30 @@
                 {{-- Individual Toggles --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {{-- Landing Page Toggle --}}
-                    <div class="flex items-center justify-between p-4 rounded-xl ring-1 ring-gray-200/60 dark:ring-gray-700/40 bg-white dark:bg-gray-800/30">
+                    <div class="flex items-center justify-between p-4 rounded-xl ring-1 ring-white/10 dark:ring-gray-700/40 bg-white/10 dark:bg-white/10">
                         <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">🌐 Landing Page Popup</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Show trial offer to new visitors</p>
+                            <p class="text-sm font-medium text-white">🌐 Landing Page Popup</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">Show trial offer to new visitors</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="hidden" name="trial_landing_enabled" value="0">
                             <input type="checkbox" name="trial_landing_enabled" value="1" x-model="landingEnabled"
                                    class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                            <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-blue-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white/5 after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                         </label>
                     </div>
 
                     {{-- Plans Page Toggle --}}
-                    <div class="flex items-center justify-between p-4 rounded-xl ring-1 ring-gray-200/60 dark:ring-gray-700/40 bg-white dark:bg-gray-800/30">
+                    <div class="flex items-center justify-between p-4 rounded-xl ring-1 ring-white/10 dark:ring-gray-700/40 bg-white/10 dark:bg-white/10">
                         <div>
-                            <p class="text-sm font-medium text-gray-900 dark:text-white">📋 Plans Page Popup</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Show trial offer to Free plan users</p>
+                            <p class="text-sm font-medium text-white">📋 Plans Page Popup</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">Show trial offer to Free plan users</p>
                         </div>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="hidden" name="trial_plans_enabled" value="0">
                             <input type="checkbox" name="trial_plans_enabled" value="1" x-model="plansEnabled"
                                    class="sr-only peer">
-                            <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-purple-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+                            <div class="w-11 h-6 bg-gray-200 dark:bg-gray-700 rounded-full peer peer-checked:after:translate-x-full peer-checked:bg-purple-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white/5 after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
                         </label>
                     </div>
                 </div>
@@ -71,16 +71,16 @@
                 {{-- Trial Configuration --}}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="trial_days" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Trial Duration (Days)</label>
+                        <label for="trial_days" class="block text-sm font-medium text-gray-300 mb-1.5">Trial Duration (Days)</label>
                         <input type="number" name="trial_days" id="trial_days" value="{{ old('trial_days', $trialDays) }}"
                                min="1" max="90" required
-                               class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-teal-500">
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">How many days the free trial lasts (1–90)</p>
+                               class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-teal-500">
+                        <p class="mt-1 text-xs text-gray-400 dark:text-gray-400">How many days the free trial lasts (1–90)</p>
                     </div>
                     <div>
-                        <label for="trial_plan_id" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Trial Upgrades To Plan</label>
+                        <label for="trial_plan_id" class="block text-sm font-medium text-gray-300 mb-1.5">Trial Upgrades To Plan</label>
                         <select name="trial_plan_id" id="trial_plan_id"
-                                class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-teal-500">
+                                class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-teal-500">
                             <option value="">Auto (first paid plan)</option>
                             @foreach($allPlans as $plan)
                                 <option value="{{ $plan->id }}" {{ $trialPlanId == $plan->id ? 'selected' : '' }}>
@@ -88,24 +88,24 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Which plan users get during the trial</p>
+                        <p class="mt-1 text-xs text-gray-400 dark:text-gray-400">Which plan users get during the trial</p>
                     </div>
                 </div>
 
                 {{-- Popup Content --}}
                 <div class="space-y-4">
                     <div>
-                        <label for="trial_headline" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Popup Headline</label>
+                        <label for="trial_headline" class="block text-sm font-medium text-gray-300 mb-1.5">Popup Headline</label>
                         <input type="text" name="trial_headline" id="trial_headline"
                                value="{{ old('trial_headline', $trialHeadline) }}"
                                maxlength="255" placeholder="Try It Free for 7 Days!"
-                               class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-teal-500">
+                               class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
-                        <label for="trial_description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Popup Description</label>
+                        <label for="trial_description" class="block text-sm font-medium text-gray-300 mb-1.5">Popup Description</label>
                         <textarea name="trial_description" id="trial_description" rows="2" maxlength="500"
                                   placeholder="Get full access to all forwarding bot features. No credit card required."
-                                  class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-teal-500">{{ old('trial_description', $trialDescription) }}</textarea>
+                                  class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-teal-500">{{ old('trial_description', $trialDescription) }}</textarea>
                     </div>
                 </div>
 
@@ -128,7 +128,7 @@
                 </div>
             </div>
 
-            <div class="flex justify-end pt-4 border-t border-gray-200/60 dark:border-gray-700/40">
+            <div class="flex justify-end pt-4 border-t border-white/10/60 dark:dark:border-white/12/40">
                 <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-cyan-500 text-white font-medium text-sm shadow-lg shadow-teal-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
                     Save Trial Settings
                 </button>

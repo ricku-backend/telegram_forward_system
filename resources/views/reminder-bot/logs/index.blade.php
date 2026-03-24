@@ -7,8 +7,8 @@
 
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-2xl font-bold text-gray-900 dark:text-white">📊 Reminder Logs</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Audit trail of all reminder activity</p>
+            <h2 class="text-2xl font-bold text-white">📊 Reminder Logs</h2>
+            <p class="text-sm text-gray-400 dark:text-gray-400 mt-1">Audit trail of all reminder activity</p>
         </div>
     </div>
 
@@ -16,13 +16,13 @@
     <div class="glass-card p-4">
         <form method="GET" class="flex flex-wrap items-end gap-3">
             <div class="flex-1 min-w-[200px]">
-                <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Search</label>
+                <label class="text-xs text-gray-400 dark:text-gray-400 mb-1 block">Search</label>
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Customer, username, message..."
-                       class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm focus:ring-amber-500 focus:border-amber-500">
+                       class="w-full rounded-lg border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white text-sm focus:ring-amber-500 focus:border-amber-500">
             </div>
             <div class="w-40">
-                <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Action</label>
-                <select name="action" class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm focus:ring-amber-500 focus:border-amber-500">
+                <label class="text-xs text-gray-400 dark:text-gray-400 mb-1 block">Action</label>
+                <select name="action" class="w-full rounded-lg border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white text-sm focus:ring-amber-500 focus:border-amber-500">
                     <option value="">All</option>
                     @foreach(['sent' => '✅ Sent', 'send_failed' => '❌ Failed', 'instant_sent' => '⚡ Instant', 'renewed' => '🔄 Renewed', 'created' => '➕ Created'] as $val => $lbl)
                         <option value="{{ $val }}" {{ request('action') === $val ? 'selected' : '' }}>{{ $lbl }}</option>
@@ -30,7 +30,7 @@
                 </select>
             </div>
             <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium rounded-lg transition">Filter</button>
-            <a href="{{ route('reminder-bot.logs.index') }}" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition">Clear</a>
+            <a href="{{ route('reminder-bot.logs.index') }}" class="px-4 py-2 bg-white/10 dark:bg-gray-700 text-gray-300 text-sm font-medium rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition">Clear</a>
         </form>
     </div>
 
@@ -39,12 +39,12 @@
         @if($logs->isEmpty())
             <div class="text-center py-16">
                 <div class="text-4xl mb-3">📊</div>
-                <p class="text-gray-500 dark:text-gray-400">No logs found.</p>
+                <p class="text-gray-400 dark:text-gray-400">No logs found.</p>
             </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead class="bg-gray-50/80 dark:bg-gray-800/50 text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    <thead class="bg-white/5/80 dark:bg-white/5 text-xs uppercase tracking-wider text-gray-400 dark:text-gray-400">
                         <tr>
                             <th class="px-4 py-3 text-left">Time</th>
                             <th class="px-4 py-3 text-center">Action</th>
@@ -57,8 +57,8 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 dark:divide-gray-700/50">
                         @foreach($logs as $log)
-                        <tr class="hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
-                            <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                        <tr class="hover:bg-white/10/50 dark:hover:bg-gray-800/30 transition-colors">
+                            <td class="px-4 py-3 text-xs text-gray-400 dark:text-gray-400 whitespace-nowrap">
                                 {{ $log->created_at->format('M d, H:i') }}
                                 <br><span class="text-[10px]">{{ $log->created_at->diffForHumans() }}</span>
                             </td>
@@ -67,15 +67,15 @@
                                 <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-medium {{ $ab['bg'] }} {{ $ab['text'] }}">{{ $ab['label'] }}</span>
                             </td>
                             <td class="px-4 py-3">
-                                <p class="font-medium text-gray-900 dark:text-white text-sm">{{ $log->customer_name ?? '-' }}</p>
-                                @if($log->telegram_username)<p class="text-xs text-gray-500">{{ '@' . $log->telegram_username }}</p>@endif
+                                <p class="font-medium text-white text-sm">{{ $log->customer_name ?? '-' }}</p>
+                                @if($log->telegram_username)<p class="text-xs text-gray-400">{{ '@' . $log->telegram_username }}</p>@endif
                             </td>
-                            <td class="px-4 py-3 text-xs text-gray-600 dark:text-gray-400">{{ $log->reminderBot?->name ?? '-' }}</td>
+                            <td class="px-4 py-3 text-xs text-gray-300 dark:text-gray-400">{{ $log->reminderBot?->name ?? '-' }}</td>
                             <td class="px-4 py-3">
-                                @if($log->message_sent)<p class="text-xs text-gray-600 dark:text-gray-400 truncate max-w-[200px]">{{ Str::limit($log->message_sent, 80) }}</p>@endif
+                                @if($log->message_sent)<p class="text-xs text-gray-300 dark:text-gray-400 truncate max-w-[200px]">{{ Str::limit($log->message_sent, 80) }}</p>@endif
                                 @if($log->error_message)<p class="text-xs text-red-500 truncate max-w-[200px]">{{ Str::limit($log->error_message, 80) }}</p>@endif
                             </td>
-                            <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
+                            <td class="px-4 py-3 text-xs text-gray-400 dark:text-gray-400">
                                 {{ $log->triggered_by }}
                                 @if($log->triggeredByUser)<br>{{ $log->triggeredByUser->name }}@endif
                             </td>
@@ -98,7 +98,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="p-4 border-t border-gray-100 dark:border-gray-700/50">
+            <div class="p-4 border-t border-gray-100 dark:dark:border-white/12/50">
                 {{ $logs->withQueryString()->links() }}
             </div>
         @endif

@@ -251,7 +251,7 @@
                                         :class="!isPlanAvailable({{ $plan->id }})
                                             ? 'opacity-50 cursor-not-allowed bg-white/10 text-white/50'
                                             : '{{ $isHighlighted
-                                                ? "bg-white text-[#4E2B96] hover:bg-gray-100 shadow-xl"
+                                                ? "bg-white/5 text-[#4E2B96] hover:bg-white/10 shadow-xl"
                                                 : "bg-white/10 text-white hover:bg-white/20 border border-white/5" }}'"
                                         class="w-full px-6 py-3 text-sm font-semibold text-center transition-all duration-300 rounded-xl"
                                         onclick="return confirm('Switch to the {{ $plan->name }} plan?')">

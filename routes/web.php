@@ -16,11 +16,15 @@ use App\Http\Controllers\MediaProxyController;
 use App\Http\Controllers\LandingPageController;
 use App\Http\Controllers\LandingSettingsController;
 use App\Http\Controllers\LegalPageController;
+use App\Http\Controllers\Admin\AppSettingsController;
 use App\Http\Controllers\SubscriptionPlanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReminderBotController;
 use App\Http\Controllers\SubscriberController;
 use App\Http\Controllers\AiBotController;
+use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ChannelAuditController;
+use App\Http\Controllers\Auth\SocialAuthController;
 use Illuminate\Support\Facades\Route;
 
 // ══════════════════════════════════════
@@ -50,6 +54,24 @@ Route::get('/', [LandingPageController::class, 'index'])->name('landing');
 Route::get('/terms', [LegalPageController::class, 'terms'])->name('legal.terms');
 Route::get('/privacy', [LegalPageController::class, 'privacy'])->name('legal.privacy');
 
+Route::get('/auth/{provider}/redirect', [SocialAuthController::class, 'redirect'])
+    ->name('auth.social.redirect')
+    ->where('provider', 'google|facebook|twitter');
+
+Route::get('/auth/{provider}/callback', [SocialAuthController::class, 'callback'])
+    ->name('auth.social.callback')
+    ->where('provider', 'google|facebook|twitter');
+
+Route::get('/auth/telegram/callback', [SocialAuthController::class, 'telegramCallback'])
+    ->name('auth.telegram.callback');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/auth/social/complete-profile', [SocialAuthController::class, 'showCompleteProfile'])
+        ->name('auth.social.complete-profile');
+    Route::post('/auth/social/complete-profile', [SocialAuthController::class, 'completeProfile'])
+        ->name('auth.social.complete-profile.store');
+});
+
 Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // Dashboard
@@ -60,6 +82,7 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+    Route::post('/profile/avatar/social', [ProfileController::class, 'useSocialAvatar'])->name('profile.avatar.social');
     Route::delete('/profile/avatar', [ProfileController::class, 'removeAvatar'])->name('profile.avatar.remove');
     Route::patch('/profile/font', [ProfileController::class, 'updateFont'])->name('profile.font');
 
@@ -209,6 +232,8 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
 
     // Site Settings (Super Admin only)
     Route::middleware('can:manage_settings')->group(function () {
+        Route::get('admin/settings', AppSettingsController::class)->name('admin.settings');
+
         Route::get('settings', [SiteSettingsController::class, 'index'])->name('settings.index');
         Route::patch('settings', [SiteSettingsController::class, 'update'])->name('settings.update');
         Route::patch('settings/auto-delete', [SiteSettingsController::class, 'updateAutoDelete'])->name('settings.auto-delete');
@@ -223,6 +248,10 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::patch('settings/legal', [SiteSettingsController::class, 'updateLegalSettings'])->name('settings.legal.update');
 
         Route::patch('settings/notification-templates', [SiteSettingsController::class, 'updateNotificationTemplates'])->name('settings.notification-templates.update');
+        Route::patch('settings/channel-welcome', [SiteSettingsController::class, 'updateChannelWelcomeSettings'])->name('settings.channel-welcome.update');
+        Route::patch('settings/channel-audit-export', [SiteSettingsController::class, 'updateChannelAuditExportSettings'])->name('settings.channel-audit-export.update');
+        Route::patch('settings/security', [SiteSettingsController::class, 'updateSecuritySettings'])->name('settings.security.update');
+        Route::patch('settings/social-login', [SiteSettingsController::class, 'updateSocialLoginSettings'])->name('settings.social-login.update');
 
         // ★ NEW: Free Trial Settings
         Route::patch('settings/trial', [SiteSettingsController::class, 'updateTrialSettings'])->name('settings.trial.update');
@@ -289,6 +318,11 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
     // Telegram Groups
     Route::middleware('can:view_groups')->group(function () {
         Route::get('groups', [TelegramGroupController::class, 'index'])->name('groups.index');
+        Route::get('channels', [ChannelController::class, 'index'])->name('channels.index');
+        Route::get('channels/audit/history', [ChannelAuditController::class, 'globalIndex'])->name('channels.audit.global');
+        Route::get('channels/{channel}', [ChannelController::class, 'show'])->whereNumber('channel')->name('channels.show');
+        Route::get('channels/{channel}/audit', [ChannelAuditController::class, 'index'])->whereNumber('channel')->name('channels.audit');
+        Route::get('channels/{channel}/audit/summary', [ChannelAuditController::class, 'summary'])->whereNumber('channel')->name('channels.audit.summary');
     });
     Route::middleware('can:manage_groups')->group(function () {
         Route::get('groups/create', [TelegramGroupController::class, 'create'])->name('groups.create');
@@ -296,6 +330,14 @@ Route::middleware(['auth', 'verified', 'tenant'])->group(function () {
         Route::get('groups/{group}/edit', [TelegramGroupController::class, 'edit'])->name('groups.edit');
         Route::put('groups/{group}', [TelegramGroupController::class, 'update'])->name('groups.update');
         Route::delete('groups/{group}', [TelegramGroupController::class, 'destroy'])->name('groups.destroy');
+
+        Route::get('channels/create', [ChannelController::class, 'create'])->name('channels.create');
+        Route::post('channels', [ChannelController::class, 'store'])->name('channels.store');
+        Route::get('channels/{channel}/edit', [ChannelController::class, 'edit'])->whereNumber('channel')->name('channels.edit');
+        Route::put('channels/{channel}', [ChannelController::class, 'update'])->whereNumber('channel')->name('channels.update');
+        Route::delete('channels/{channel}', [ChannelController::class, 'destroy'])->whereNumber('channel')->name('channels.destroy');
+        Route::post('channels/{channel}/toggle', [ChannelController::class, 'toggleActive'])->whereNumber('channel')->name('channels.toggle');
+        Route::post('channels/{channel}/sync', [ChannelController::class, 'syncMemberCount'])->whereNumber('channel')->name('channels.sync');
     });
 
     // Forward Keywords

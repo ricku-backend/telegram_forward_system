@@ -55,7 +55,7 @@
                     <div class="flex items-center space-x-2">
                         <button @click="downloadRecoveryCodes('txt')"
                                 type="button"
-                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 ring-1 ring-gray-200 dark:ring-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 dark:bg-white/5 text-gray-300 ring-1 ring-gray-200 dark:ring-gray-700 hover:bg-white/10 dark:hover:bg-gray-700/50 transition-colors">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                             </svg>
@@ -63,7 +63,7 @@
                         </button>
                         <button @click="downloadRecoveryCodes('pdf')"
                                 type="button"
-                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 ring-1 ring-gray-200 dark:ring-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 dark:bg-white/5 text-gray-300 ring-1 ring-gray-200 dark:ring-gray-700 hover:bg-white/10 dark:hover:bg-gray-700/50 transition-colors">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                             </svg>
@@ -74,7 +74,7 @@
                 <p class="text-xs text-amber-600 dark:text-amber-400 mb-3">Save these codes in a safe place. Each code can only be used once.</p>
                 <div class="grid grid-cols-2 gap-2" id="recovery-codes-grid">
                     @foreach(session('2fa_recovery_codes') as $code)
-                    <code class="recovery-code-item px-3 py-2 rounded-lg bg-white dark:bg-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 ring-1 ring-gray-200 dark:ring-gray-700 text-center select-all">{{ $code }}</code>
+                    <code class="recovery-code-item px-3 py-2 rounded-lg bg-white/5 dark:bg-white/5 text-xs font-mono text-gray-200 dark:text-gray-200 ring-1 ring-gray-200 dark:ring-gray-700 text-center select-all">{{ $code }}</code>
                     @endforeach
                 </div>
             </div>
@@ -91,25 +91,25 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Disable 2FA</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">This will remove the extra security layer.</p>
+                        <h3 class="text-lg font-semibold text-white">Disable 2FA</h3>
+                        <p class="text-xs text-gray-400 dark:text-gray-400">This will remove the extra security layer.</p>
                     </div>
                 </div>
 
                 <form method="POST" action="{{ route('two-factor.disable') }}">
                     @csrf
                     <div class="mb-5">
-                        <label for="disable_password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Confirm your password</label>
+                        <label for="disable_password" class="block text-sm font-medium text-gray-300 mb-1.5">Confirm your password</label>
                         <input type="password" name="password" id="disable_password" required
                                placeholder="••••••••"
-                               class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm">
+                               class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white placeholder-gray-400 focus:ring-2 focus:ring-red-500 focus:border-red-500 text-sm">
                         @error('password')
                             <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
                         @enderror
                     </div>
                     <div class="flex justify-end space-x-3">
                         <button type="button" @click="showDisableModal = false"
-                                class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors">
+                                class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-white/10 dark:hover:bg-gray-700/50 transition-colors">
                             Cancel
                         </button>
                         <button type="submit"
@@ -132,22 +132,22 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">View Recovery Codes</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Enter your password to view codes.</p>
+                        <h3 class="text-lg font-semibold text-white">View Recovery Codes</h3>
+                        <p class="text-xs text-gray-400 dark:text-gray-400">Enter your password to view codes.</p>
                     </div>
                 </div>
 
                 <form method="POST" action="{{ route('two-factor.recovery-codes') }}">
                     @csrf
                     <div class="mb-5">
-                        <label for="recovery_password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">Password</label>
+                        <label for="recovery_password" class="block text-sm font-medium text-gray-300 mb-1.5">Password</label>
                         <input type="password" name="password" id="recovery_password" required
                                placeholder="••••••••"
-                               class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
+                               class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm">
                     </div>
                     <div class="flex justify-end space-x-3">
                         <button type="button" @click="showRecoveryModal = false"
-                                class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors">
+                                class="px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-white/10 dark:hover:bg-gray-700/50 transition-colors">
                             Cancel
                         </button>
                         <button type="submit"
@@ -173,15 +173,15 @@
 
             <!-- QR Code -->
             <div class="flex flex-col items-center py-4">
-                <div class="p-4 bg-white rounded-2xl shadow-xl ring-1 ring-gray-200/60">
+                <div class="p-4 bg-white/5 rounded-2xl shadow-xl ring-1 ring-white/10">
                     <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={{ urlencode(session('2fa_qr_url')) }}"
                          alt="2FA QR Code"
                          class="w-48 h-48">
                 </div>
                 <div class="mt-4 text-center">
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-1.5">Can't scan? Enter this code manually:</p>
-                    <div class="inline-flex items-center px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 ring-1 ring-gray-200 dark:ring-gray-700">
-                        <code class="text-sm font-mono font-bold text-gray-900 dark:text-white tracking-widest select-all">{{ session('2fa_secret') }}</code>
+                    <p class="text-xs text-gray-400 dark:text-gray-400 mb-1.5">Can't scan? Enter this code manually:</p>
+                    <div class="inline-flex items-center px-4 py-2.5 rounded-xl bg-white/10 dark:bg-white/5 ring-1 ring-gray-200 dark:ring-gray-700">
+                        <code class="text-sm font-mono font-bold text-white tracking-widest select-all">{{ session('2fa_secret') }}</code>
                         <button type="button" onclick="navigator.clipboard.writeText('{{ session('2fa_secret') }}')" class="ml-3 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
@@ -212,7 +212,7 @@
                                required
                                autofocus
                                placeholder="000000"
-                               class="w-full sm:w-48 px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-center text-xl font-mono tracking-[0.5em] placeholder-gray-300 dark:placeholder-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                               class="w-full sm:w-48 px-4 py-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-center text-xl font-mono tracking-[0.5em] placeholder-gray-300 dark:placeholder-gray-600 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                         @error('code')
                             <p class="mt-1 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
                         @enderror
@@ -237,13 +237,13 @@
                 </div>
             </div>
 
-            <div class="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
+            <div class="p-5 rounded-xl bg-white/5 dark:bg-white/10 ring-1 ring-white/10 dark:ring-gray-700/40">
                 <div class="flex items-center justify-between mb-3">
-                    <p class="text-sm font-medium text-gray-700 dark:text-gray-300">Recovery Codes</p>
+                    <p class="text-sm font-medium text-gray-300">Recovery Codes</p>
                     <div class="flex items-center space-x-2">
                         <button @click="downloadRecoveryCodes('txt')"
                                 type="button"
-                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 ring-1 ring-gray-200 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors">
+                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 dark:bg-gray-700 text-gray-300 ring-1 ring-gray-200 dark:ring-gray-600 hover:bg-white/10 dark:hover:bg-gray-600/50 transition-colors">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                             </svg>
@@ -251,7 +251,7 @@
                         </button>
                         <button @click="downloadRecoveryCodes('pdf')"
                                 type="button"
-                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300 ring-1 ring-gray-200 dark:ring-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors">
+                                class="inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 dark:bg-gray-700 text-gray-300 ring-1 ring-gray-200 dark:ring-gray-600 hover:bg-white/10 dark:hover:bg-gray-600/50 transition-colors">
                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
                             </svg>
@@ -261,7 +261,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2" id="recovery-codes-grid">
                     @foreach(session('2fa_recovery_codes') as $code)
-                    <code class="recovery-code-item px-3 py-2 rounded-lg bg-white dark:bg-gray-800 text-xs font-mono text-gray-800 dark:text-gray-200 ring-1 ring-gray-200 dark:ring-gray-700 text-center select-all">{{ $code }}</code>
+                    <code class="recovery-code-item px-3 py-2 rounded-lg bg-white/5 dark:bg-white/5 text-xs font-mono text-gray-200 dark:text-gray-200 ring-1 ring-gray-200 dark:ring-gray-700 text-center select-all">{{ $code }}</code>
                     @endforeach
                 </div>
             </div>
@@ -272,13 +272,13 @@
         <!-- ===== 2FA NOT ENABLED ===== -->
         <div class="flex flex-col sm:flex-row sm:items-center gap-5">
             <div class="flex-1">
-                <div class="flex items-start space-x-3 p-4 rounded-xl bg-gray-50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="flex items-start space-x-3 p-4 rounded-xl bg-white/5 dark:bg-white/10 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                     </svg>
                     <div>
-                        <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">Not enabled yet</p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">When enabled, you'll need to enter a code from your authenticator app each time you sign in. This prevents unauthorized access even if your password is compromised.</p>
+                        <p class="text-sm font-semibold text-gray-300">Not enabled yet</p>
+                        <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">When enabled, you'll need to enter a code from your authenticator app each time you sign in. This prevents unauthorized access even if your password is compromised.</p>
                     </div>
                 </div>
             </div>

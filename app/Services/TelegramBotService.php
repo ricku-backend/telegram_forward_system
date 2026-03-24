@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Events\MessageForwarded;
+use App\Events\NewAuditLog;
 use App\Models\TelegramBot;
 use App\Models\TelegramGroup;
 use App\Models\TelegramDetectedChat;
 use App\Models\ForwardKeyword;
 use App\Models\ForwardLog;
 use App\Models\ScheduledForward;
+use App\Models\User;
 use Telegram\Bot\Api;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -16,10 +19,12 @@ use Carbon\Carbon;
 class TelegramBotService
 {
     protected $telegram;
+    protected $channelService;
 
-    public function __construct()
+    public function __construct(ChannelService $channelService)
     {
         $this->telegram = new Api();
+        $this->channelService = $channelService;
     }
 
     /**
@@ -34,7 +39,7 @@ class TelegramBotService
 
             $response = $this->telegram->setWebhook([
                 'url' => $url,
-                'allowed_updates' => ['message', 'edited_message', 'my_chat_member', 'chat_member'],
+                'allowed_updates' => ['message', 'edited_message', 'my_chat_member', 'chat_member', 'channel_post'],
             ]);
 
             $this->setBotCommands($bot);
@@ -67,12 +72,12 @@ class TelegramBotService
             foreach ($keywords as $keyword) {
                 $cmd = strtolower(ltrim($keyword->keyword, '/'));
                 if (preg_match('/^[a-z0-9_]+$/', $cmd) && strlen($cmd) <= 32) {
-                    $targetCount = count($keyword->target_group_ids ?? []);
+                    $targetCount = count($keyword->target_group_ids ?? []) + count($keyword->target_channel_ids ?? []);
 
                     $topicTargets = $keyword->getTargetGroups()->filter(fn($g) => $g->message_thread_id && $g->topic_name);
                     $topicList = $topicTargets->pluck('topic_name')->unique()->implode(', ');
 
-                    $desc = "Forward to {$targetCount} group(s)";
+                    $desc = "Forward to {$targetCount} target(s)";
                     if ($topicList) {
                         $desc .= ". Topics: {$topicList}";
                     }
@@ -128,6 +133,20 @@ class TelegramBotService
         try {
             if (isset($rawData['my_chat_member'])) {
                 $this->handleMyChatMember($rawData['my_chat_member'], $bot);
+                $this->channelService->handleBotMembershipUpdate($rawData['my_chat_member'], $bot);
+                return;
+            }
+
+            if (isset($rawData['chat_member'])) {
+                $this->channelService->handleChatMemberUpdate($rawData['chat_member'], $bot);
+                return;
+            }
+
+            if (isset($rawData['channel_post'])) {
+                $this->channelService->handleChannelPost([
+                    'bot' => $bot,
+                    'update' => $rawData['channel_post'],
+                ]);
                 return;
             }
 
@@ -148,6 +167,7 @@ class TelegramBotService
 
             Log::info('Received message', [
                 'chat_id' => $message->getChat()->getId(),
+                'message_id' => $message->getMessageId(),
                 'chat_type' => $message->getChat()->getType(),
                 'from_user' => $message->getFrom()->getUsername() ?? $message->getFrom()->getFirstName(),
                 'text' => $text,
@@ -186,6 +206,8 @@ class TelegramBotService
         $keywords = ForwardKeyword::where('telegram_bot_id', $bot->id)
             ->where('is_active', true)
             ->get();
+
+        $matchedAnyKeyword = false;
 
         foreach ($keywords as $keyword) {
             $kwBase = ltrim($keyword->keyword, '/');
@@ -227,15 +249,30 @@ class TelegramBotService
             }
 
             if ($matched) {
+                $matchedAnyKeyword = true;
                 if ($message->getReplyToMessage()) {
                     $originalMessage = $message->getReplyToMessage();
                     $messageType = $this->getMessageType($originalMessage);
-                    $this->forwardMessage($originalMessage, $keyword, $bot, $messageType, $topicName);
+                    $forwarded = $this->forwardMessage($originalMessage, $keyword, $bot, $messageType, $topicName);
                 } else {
                     $messageType = $this->getMessageType($message);
-                    $this->forwardMessage($message, $keyword, $bot, $messageType, $topicName);
+                    $forwarded = $this->forwardMessage($message, $keyword, $bot, $messageType, $topicName);
+                }
+
+                if (!$forwarded) {
+                    $hint = "No target received this forward. Ensure this bot is an admin in the target channel and send the command at the start of the message (example: /" . ltrim($kwBase, '/') . ").";
+                    $this->sendMessage($bot, $message->getChat()->getId(), $hint);
                 }
             }
+        }
+
+        if (!$matchedAnyKeyword && str_contains($text, '/')) {
+            Log::info('No keyword matched for slash message', [
+                'chat_id' => $message->getChat()->getId(),
+                'message_id' => $message->getMessageId(),
+                'text' => $text,
+                'known_keywords' => $keywords->pluck('keyword')->values()->all(),
+            ]);
         }
     }
 
@@ -263,12 +300,31 @@ class TelegramBotService
     /**
      * Forward message with topic support.
      */
-    protected function forwardMessage($message, ForwardKeyword $keyword, TelegramBot $bot, $messageType, ?string $topicName = null)
+    protected function forwardMessage($message, ForwardKeyword $keyword, TelegramBot $bot, $messageType, ?string $topicName = null): bool
     {
         $this->telegram->setAccessToken($bot->bot_token);
 
         $targetGroups = $this->resolveTargetGroups($keyword, $topicName);
+        $targetChannels = $keyword->getTargetChannels($bot->id);
         $forwardedTo = [];
+
+        Log::info('Forward attempt started', [
+            'bot_id' => $bot->id,
+            'keyword' => $keyword->keyword,
+            'source_chat_id' => $message->getChat()->getId(),
+            'source_message_id' => $message->getMessageId(),
+            'topic_name' => $topicName,
+            'target_groups_count' => $targetGroups->count(),
+            'target_channels_count' => $targetChannels->count(),
+        ]);
+
+        if ($targetGroups->isEmpty() && $targetChannels->isEmpty()) {
+            Log::warning('Forward skipped because no target groups/channels configured', [
+                'bot_id' => $bot->id,
+                'keyword' => $keyword->keyword,
+            ]);
+            return false;
+        }
 
         foreach ($targetGroups as $group) {
             if (!$group->is_active) continue;
@@ -295,9 +351,50 @@ class TelegramBotService
             }
         }
 
+        foreach ($targetChannels as $channel) {
+            if (!$channel->is_active || empty($channel->channel_id)) {
+                continue;
+            }
+
+            try {
+                $this->telegram->forwardMessage([
+                    'chat_id' => $channel->channel_id,
+                    'from_chat_id' => $message->getChat()->getId(),
+                    'message_id' => $message->getMessageId(),
+                ]);
+
+                $forwardedTo[] = $channel->channel_id;
+                Log::info("Forwarded {$messageType} to channel {$channel->channel_name}");
+            } catch (\Exception $e) {
+                try {
+                    // Fallback for protected/restricted chats where forwardMessage is blocked.
+                    $this->telegram->copyMessage([
+                        'chat_id' => $channel->channel_id,
+                        'from_chat_id' => $message->getChat()->getId(),
+                        'message_id' => $message->getMessageId(),
+                    ]);
+
+                    $forwardedTo[] = $channel->channel_id;
+                    Log::info("Copied {$messageType} to channel {$channel->channel_name} after forward fallback");
+                } catch (\Exception $copyError) {
+                    Log::error("Failed to forward/copy to channel {$channel->channel_name}: " . $copyError->getMessage());
+                }
+            }
+        }
+
         if (!empty($forwardedTo)) {
             $this->logForward($message, $keyword, $bot, $forwardedTo, $messageType);
+            return true;
         }
+
+        Log::warning('Forward attempt completed with zero deliveries', [
+            'bot_id' => $bot->id,
+            'keyword' => $keyword->keyword,
+            'source_chat_id' => $message->getChat()->getId(),
+            'source_message_id' => $message->getMessageId(),
+        ]);
+
+        return false;
     }
 
     /**
@@ -405,7 +502,8 @@ class TelegramBotService
             $text = "📋 *Available Commands*\n\n";
             foreach ($keywords as $keyword) {
                 $groupCount = count($keyword->target_group_ids ?? []);
-                $text .= "• `{$keyword->keyword}` → {$groupCount} group(s)\n";
+                $channelCount = count($keyword->target_channel_ids ?? []);
+                $text .= "• `{$keyword->keyword}` → {$groupCount} group(s), {$channelCount} channel(s)\n";
 
                 $topicTargets = $keyword->getTargetGroups()->filter(fn($g) => $g->message_thread_id && $g->topic_name);
                 foreach ($topicTargets as $topic) {
@@ -717,7 +815,7 @@ class TelegramBotService
 
         if (!$defaultKeyword) {
             $this->sendMessage($bot, $message->getChat()->getId(),
-                "No default forward groups configured. Create a /forward keyword first.");
+                "No default forward targets configured. Create a /forward keyword first.");
             return;
         }
 
@@ -726,6 +824,7 @@ class TelegramBotService
             'keyword' => '/schedule',
             'message_content' => $messageContent,
             'target_group_ids' => $defaultKeyword->target_group_ids,
+            'target_channel_ids' => $defaultKeyword->target_channel_ids,
             'created_by_user_id' => $message->getFrom()->getId(),
             'created_by_username' => $message->getFrom()->getUsername() ?? $message->getFrom()->getFirstName(),
             'scheduled_at' => Carbon::parse($scheduledTime),
@@ -767,7 +866,7 @@ class TelegramBotService
             // Extract media metadata
             $mediaData = $this->extractMediaData($message, $messageType);
 
-            return ForwardLog::create(array_merge([
+            $log = ForwardLog::create(array_merge([
                 'telegram_bot_id' => $bot->id,
                 'from_chat_id' => (string) $message->getChat()->getId(),
                 'from_user_id' => $fromUserId,
@@ -780,10 +879,45 @@ class TelegramBotService
                 'message_id' => $message->getMessageId(),
                 'forwarded_at' => now(),
             ], $mediaData));
+
+            $toGroup = count($forwardedTo) > 0 ? implode(', ', array_map('strval', $forwardedTo)) : 'No target';
+            $preview = (string) ($message->getText() ?? $message->getCaption() ?? "[{$messageType}]");
+
+            foreach ($this->recipientUserIdsForCompany((int) $bot->company_id) as $recipientUserId) {
+                event(new MessageForwarded(
+                    userId: $recipientUserId,
+                    bot_id: (int) $bot->id,
+                    from_group: (string) $log->from_chat_id,
+                    to_group: $toGroup,
+                    message_preview: mb_substr($preview, 0, 120),
+                    timestamp: now()->toDateTimeString(),
+                ));
+
+                event(new NewAuditLog(
+                    userId: $recipientUserId,
+                    type: 'forward',
+                    description: 'Forwarded by ' . ($log->from_username ?: ('User ' . $log->from_user_id)) . ' via ' . $keyword->keyword,
+                    created_at: now()->toDateTimeString(),
+                ));
+            }
+
+            return $log;
         } catch (\Exception $e) {
             Log::error('FAILED to create ForwardLog: ' . $e->getMessage());
             throw $e;
         }
+    }
+
+    protected function recipientUserIdsForCompany(int $companyId): array
+    {
+        return User::query()
+            ->where(function ($query) use ($companyId) {
+                $query->where('company_id', $companyId)
+                    ->orWhere('role', 'super_admin');
+            })
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /**

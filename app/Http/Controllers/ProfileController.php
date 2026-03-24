@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\SocialAccount;
 use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,10 @@ class ProfileController extends Controller
             'user' => $request->user(),
             'currentFont' => $request->user()->font_preference ?? '__global__',
             'globalFontName' => SiteSetting::fontConfig(SiteSetting::globalFont())['name'],
+            'socialAccounts' => $request->user()->socialAccounts()
+                ->whereNotNull('provider_avatar')
+                ->orderByDesc('updated_at')
+                ->get(),
         ]);
     }
 
@@ -64,6 +69,31 @@ class ProfileController extends Controller
         $user->update(['avatar' => null]);
 
         return Redirect::route('profile.edit')->with('status', 'avatar-removed');
+    }
+
+    public function useSocialAvatar(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'social_account_id' => ['required', 'integer'],
+        ]);
+
+        $user = $request->user();
+
+        $account = SocialAccount::where('id', $request->integer('social_account_id'))
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        if (!filled($account->provider_avatar)) {
+            return Redirect::route('profile.edit')->with('error', 'This social account has no profile image available.');
+        }
+
+        if ($user->avatar && !str_starts_with((string) $user->avatar, 'http') && Storage::disk('public')->exists($user->avatar)) {
+            Storage::disk('public')->delete($user->avatar);
+        }
+
+        $user->update(['avatar' => $account->provider_avatar]);
+
+        return Redirect::route('profile.edit')->with('status', 'avatar-updated');
     }
 
     /**

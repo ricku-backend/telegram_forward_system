@@ -1,43 +1,102 @@
+import "@hotwired/turbo";
 import "../css/app.css";
 import "./bootstrap";
-import Alpine from "alpinejs";
+import "./echo";
+import { Livewire, Alpine } from "../../vendor/livewire/livewire/dist/livewire.esm";
+import Collapse from "@alpinejs/collapse";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 
-document.addEventListener("alpine:init", () => {
-    Alpine.data("darkMode", () => ({
-        dark: window.__INITIAL_DARK_MODE__ || false,
+window.html2canvas = html2canvas;
+window.jsPDF = jsPDF;
 
-        toggle() {
-            this.dark = !this.dark;
-            this.updateTheme();
+const AlpineInstance = window.Alpine || Alpine;
+
+if (!window.__APP_ALPINE_COLLAPSE_INSTALLED__) {
+    AlpineInstance.plugin(Collapse);
+    window.__APP_ALPINE_COLLAPSE_INSTALLED__ = true;
+}
+
+const registerAlpineState = () => {
+    if (window.__APP_ALPINE_STATE_REGISTERED__) {
+        return;
+    }
+
+    window.__APP_ALPINE_STATE_REGISTERED__ = true;
+
+    /* ---- 2-mode theme switcher (light / dark) ---- */
+    AlpineInstance.data("themeMode", () => ({
+        mode: window.__INITIAL_THEME_MODE__ || window.__DEFAULT_THEME_MODE__ || "light",
+        previousMode: window.__INITIAL_THEME_MODE__ || window.__DEFAULT_THEME_MODE__ || "light",
+        modes: ["light", "dark"],
+
+        get modeIndex() {
+            return this.modes.indexOf(this.mode);
         },
 
-        updateTheme() {
-            if (this.dark) {
-                document.documentElement.classList.add("dark");
-                localStorage.setItem("darkMode", "true");
+        setMode(newMode) {
+            if (newMode === this.mode) return;
+            this.previousMode = this.mode;
+            this.mode = newMode;
+            const html = document.documentElement;
+            html.classList.remove("dark", "dim");
+            if (newMode === "dark") {
+                html.classList.add("dark");
+            }
+            localStorage.setItem("themeMode", newMode);
+        },
+    }));
+
+    /* ---- Backward compat: darkMode (guest layout etc.) ---- */
+    AlpineInstance.data("darkMode", () => ({
+        dark: window.__INITIAL_THEME_MODE__ === "dark",
+
+        toggle() {
+            const html = document.documentElement;
+            if (html.classList.contains("dark")) {
+                html.classList.remove("dark", "dim");
+                localStorage.setItem("themeMode", "light");
+                this.dark = false;
             } else {
-                document.documentElement.classList.remove("dark");
-                localStorage.setItem("darkMode", "false");
+                html.classList.add("dark");
+                localStorage.setItem("themeMode", "dark");
+                this.dark = true;
             }
         },
     }));
 
-    Alpine.store("sidebar", {
-        open: false,
-        collapsed: window.__INITIAL_SIDEBAR_COLLAPSED__ || false,
-    });
-});
+    if (!AlpineInstance.store("sidebar")) {
+        AlpineInstance.store("sidebar", {
+            open: false,
+            collapsed: window.__INITIAL_SIDEBAR_COLLAPSED__ || false,
+        });
+    }
+};
 
-window.Alpine = Alpine;
-Alpine.start();
+document.addEventListener("alpine:init", registerAlpineState);
+
+if (!window.__APP_LIVEWIRE_BOOTSTRAPPED__) {
+    window.Alpine = AlpineInstance;
+
+    if (window.livewireScriptConfig !== undefined) {
+        Livewire.start();
+    } else {
+        AlpineInstance.start();
+    }
+
+    window.__APP_LIVEWIRE_BOOTSTRAPPED__ = true;
+}
+
+registerAlpineState();
 
 /*
- * After Alpine has fully initialized and rendered the first frame,
- * remove 'no-transition' from body so all future interactions animate.
- * Double rAF ensures the browser has painted the correct state first.
+ * Wait until the page is fully loaded before enabling transitions.
+ * This avoids early layout forcing while styles are still being applied.
  */
-requestAnimationFrame(() => {
+window.addEventListener("load", () => {
     requestAnimationFrame(() => {
-        document.body.classList.remove("no-transition");
+        requestAnimationFrame(() => {
+            document.body.classList.remove("no-transition");
+        });
     });
 });

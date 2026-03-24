@@ -8,8 +8,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
                 </div>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Verify Your Identity</h1>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Use your authenticator app to reset your password</p>
+                <h1 class="text-2xl font-bold text-white">Verify Your Identity</h1>
+                <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Use your authenticator app to reset your password</p>
             </div>
 
             <!-- Card -->
@@ -31,12 +31,12 @@
                     <div class="space-y-4">
                         <!-- Email -->
                         <div>
-                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                            <label for="email" class="block text-sm font-medium text-gray-300 mb-1.5">
                                 Email Address
                             </label>
                             <div class="relative">
                                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"/>
                                     </svg>
                                 </div>
@@ -47,7 +47,7 @@
                                        required
                                        autofocus
                                        placeholder="you@example.com"
-                                       class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm">
+                                       class="w-full pl-11 pr-4 py-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm">
                             </div>
                             @error('email')
                                 <p class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
@@ -56,7 +56,7 @@
 
                         <!-- 2FA Code -->
                         <div>
-                            <label for="code" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                            <label for="code" class="block text-sm font-medium text-gray-300 mb-1.5">
                                 Authenticator Code or Recovery Code
                             </label>
                             <input type="text"
@@ -65,7 +65,7 @@
                                    required
                                    autocomplete="one-time-code"
                                    placeholder="000000 or recovery-code"
-                                   class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-center font-mono text-lg placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
+                                   class="w-full px-4 py-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-center font-mono text-lg placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
                             @error('code')
                                 <p class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
                             @enderror
@@ -90,7 +90,7 @@
 
                 <!-- Back -->
                 <div class="mt-6 text-center">
-                    <a href="{{ route('password.request') }}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors">
+                    <a href="{{ route('password.request') }}" class="text-sm text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors">
                         ← Back to reset options
                     </a>
                 </div>

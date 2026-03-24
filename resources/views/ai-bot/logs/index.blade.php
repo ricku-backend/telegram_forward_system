@@ -11,7 +11,7 @@
             <h2 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-blue-500 dark:from-purple-400 dark:to-blue-300 tracking-tight">
                 📊 AI Bot Logs
             </h2>
-            <p class="text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">Activity and reply logs for your AI bots</p>
+            <p class="text-sm font-medium text-gray-400 dark:text-gray-400 mt-1">Activity and reply logs for your AI bots</p>
         </div>
         <div class="flex items-center space-x-3">
             {{-- Bulk Delete --}}
@@ -39,37 +39,37 @@
 
     {{-- Stats --}}
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
-            <div class="text-3xl font-black text-gray-800 dark:text-gray-100">{{ number_format($stats['total']) }}</div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-1">Total Logs</div>
+        <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
+            <div class="text-3xl font-black text-gray-200 dark:text-gray-100">{{ number_format($stats['total']) }}</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-400 mt-1">Total Logs</div>
         </div>
-        <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
+        <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
             <div class="text-3xl font-black text-emerald-500 dark:text-emerald-400">{{ number_format($stats['replies']) }}</div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-1">Replies Sent</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-400 mt-1">Replies Sent</div>
         </div>
-        <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
+        <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
             <div class="text-3xl font-black text-amber-500 dark:text-amber-400">{{ number_format($stats['no_match']) }}</div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-1">No Match</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-400 mt-1">No Match</div>
         </div>
-        <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
+        <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
             <div class="text-3xl font-black text-purple-500 dark:text-purple-400">{{ number_format($stats['button_clicks']) }}</div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-1">Button Clicks</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-400 mt-1">Button Clicks</div>
         </div>
-        <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
+        <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5 text-center transform hover:-translate-y-1 transition-all duration-300">
             <div class="text-3xl font-black text-rose-500 dark:text-rose-400">{{ number_format($stats['errors']) }}</div>
-            <div class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-1">Errors</div>
+            <div class="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-400 mt-1">Errors</div>
         </div>
     </div>
 
     {{-- Filters --}}
-    <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5">
+    <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl p-5">
         <form method="GET" class="flex flex-wrap gap-4 items-center">
             <div class="flex-1 min-w-[200px]">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search logs..."
-                       class="w-full bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-2xl border-gray-200 dark:border-gray-700 dark:text-white text-sm focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all shadow-inner">
+                       class="w-full bg-white/50 dark:bg-white/5 backdrop-blur-sm rounded-2xl border-white/10 dark:dark:border-white/12 dark:text-white text-sm focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all shadow-inner">
             </div>
             <div>
-                <select name="bot_id" class="bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-2xl border-gray-200 dark:border-gray-700 dark:text-white text-sm focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all shadow-inner">
+                <select name="bot_id" class="bg-white/50 dark:bg-white/5 backdrop-blur-sm rounded-2xl border-white/10 dark:dark:border-white/12 dark:text-white text-sm focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all shadow-inner">
                     <option value="">All Bots</option>
                     @foreach($bots as $bot)
                         <option value="{{ $bot->id }}" {{ request('bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
@@ -77,7 +77,7 @@
                 </select>
             </div>
             <div>
-                <select name="action" class="bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-2xl border-gray-200 dark:border-gray-700 dark:text-white text-sm focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all shadow-inner">
+                <select name="action" class="bg-white/50 dark:bg-white/5 backdrop-blur-sm rounded-2xl border-white/10 dark:dark:border-white/12 dark:text-white text-sm focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500 transition-all shadow-inner">
                     <option value="">All Actions</option>
                     <option value="replied" {{ request('action') === 'replied' ? 'selected' : '' }}>✅ Replied</option>
                     <option value="no_match" {{ request('action') === 'no_match' ? 'selected' : '' }}>❓ No Match</option>
@@ -91,7 +91,7 @@
                 Filter
             </button>
             @if(request()->hasAny(['search', 'bot_id', 'action']))
-                <a href="{{ route('ai-bot.logs.index') }}" class="px-5 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 bg-gray-100/50 dark:bg-gray-700/50 hover:bg-gray-200/80 dark:hover:bg-gray-600/80 rounded-2xl backdrop-blur-md transition-all duration-300">
+                <a href="{{ route('ai-bot.logs.index') }}" class="px-5 py-2.5 text-sm font-medium text-gray-300 dark:text-gray-300 bg-white/10/50 dark:bg-gray-700/50 hover:bg-gray-200/80 dark:hover:bg-gray-600/80 rounded-2xl backdrop-blur-md transition-all duration-300">
                     Clear
                 </a>
             @endif
@@ -99,30 +99,30 @@
     </div>
 
     {{-- Logs Table --}}
-    <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl overflow-hidden">
+    <div class="bg-white/5 dark:bg-white/5/40 backdrop-blur-xl border border-white/60 dark:dark:border-white/12/50 shadow-lg shadow-gray-200/20 dark:shadow-black/20 rounded-3xl overflow-hidden">
         @if($logs->isEmpty())
             <div class="text-center py-16">
                 <div class="text-6xl mb-4 drop-shadow-md">📊</div>
-                <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200">No logs found</h3>
-                <p class="text-gray-500 dark:text-gray-400 mt-1">Try adjusting your filters or check back later.</p>
+                <h3 class="text-lg font-bold text-gray-200 dark:text-gray-200">No logs found</h3>
+                <p class="text-gray-400 dark:text-gray-400 mt-1">Try adjusting your filters or check back later.</p>
             </div>
         @else
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead class="bg-white/40 dark:bg-gray-900/40 backdrop-blur-md border-b border-gray-200/50 dark:border-gray-700/50">
+                    <thead class="bg-white/40 dark:bg-gray-900/40 backdrop-blur-md border-b border-white/10/50 dark:dark:border-white/12/50">
                         <tr>
                             <th class="px-4 py-4 text-left w-8">
                                 <input type="checkbox" x-model="selectAll"
                                        @change="selectedIds = selectAll ? [...document.querySelectorAll('.log-checkbox')].map(el => el.value) : []"
-                                       class="rounded-md border-gray-300 dark:border-gray-600 text-purple-500 focus:ring-purple-500 dark:bg-gray-800">
+                                       class="rounded-md border-white/10 dark:border-white/10 text-purple-500 focus:ring-purple-500 dark:bg-white/5">
                             </th>
-                            <th class="px-4 py-4 text-left font-semibold text-gray-700 dark:text-gray-300 tracking-wide">Time</th>
-                            <th class="px-4 py-4 text-left font-semibold text-gray-700 dark:text-gray-300 tracking-wide">Bot</th>
-                            <th class="px-4 py-4 text-left font-semibold text-gray-700 dark:text-gray-300 tracking-wide">User</th>
-                            <th class="px-4 py-4 text-left font-semibold text-gray-700 dark:text-gray-300 tracking-wide">Message</th>
-                            <th class="px-4 py-4 text-left font-semibold text-gray-700 dark:text-gray-300 tracking-wide">Action</th>
-                            <th class="px-4 py-4 text-left font-semibold text-gray-700 dark:text-gray-300 tracking-wide">Matched</th>
-                            <th class="px-4 py-4 text-right font-semibold text-gray-700 dark:text-gray-300 tracking-wide"></th>
+                            <th class="px-4 py-4 text-left font-semibold text-gray-300 tracking-wide">Time</th>
+                            <th class="px-4 py-4 text-left font-semibold text-gray-300 tracking-wide">Bot</th>
+                            <th class="px-4 py-4 text-left font-semibold text-gray-300 tracking-wide">User</th>
+                            <th class="px-4 py-4 text-left font-semibold text-gray-300 tracking-wide">Message</th>
+                            <th class="px-4 py-4 text-left font-semibold text-gray-300 tracking-wide">Action</th>
+                            <th class="px-4 py-4 text-left font-semibold text-gray-300 tracking-wide">Matched</th>
+                            <th class="px-4 py-4 text-right font-semibold text-gray-300 tracking-wide"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100/50 dark:divide-gray-700/30">
@@ -136,16 +136,16 @@
                         @endphp
                         <tr class="hover:bg-white/50 dark:hover:bg-gray-700/30 transition-colors duration-200">
                             <td class="px-4 py-3.5">
-                                <input type="checkbox" class="log-checkbox rounded-md border-gray-300 dark:border-gray-600 text-purple-500 focus:ring-purple-500 dark:bg-gray-800"
+                                <input type="checkbox" class="log-checkbox rounded-md border-white/10 dark:border-white/10 text-purple-500 focus:ring-purple-500 dark:bg-white/5"
                                        value="{{ $log->id }}"
                                        x-model="selectedIds"
                                        :checked="selectedIds.includes('{{ $log->id }}')">
                             </td>
-                            <td class="px-4 py-3.5 text-xs font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                            <td class="px-4 py-3.5 text-xs font-medium text-gray-400 dark:text-gray-400 whitespace-nowrap">
                                 {{ $log->created_at->format('M d, H:i') }}
                             </td>
-                            <td class="px-4 py-3.5 text-xs font-semibold text-gray-700 dark:text-gray-300">
-                                <span class="bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700">{{ $log->aiBot->name ?? '—' }}</span>
+                            <td class="px-4 py-3.5 text-xs font-semibold text-gray-300">
+                                <span class="bg-white/10 dark:bg-white/5 px-2.5 py-1 rounded-lg border border-white/10 dark:dark:border-white/12">{{ $log->aiBot->name ?? '—' }}</span>
                             </td>
                             <td class="px-4 py-3.5">
                                 <div class="flex items-center space-x-3">
@@ -157,18 +157,18 @@
                                         </div>
                                     @endif
                                     <div class="min-w-0">
-                                        <div class="text-sm font-bold text-gray-900 dark:text-white truncate">{{ $displayName }}</div>
+                                        <div class="text-sm font-bold text-white truncate">{{ $displayName }}</div>
                                         @if($log->username)
                                             <div class="text-[11px] font-medium text-purple-500 dark:text-purple-400">{{ '@'.$log->username }}</div>
                                         @endif
                                         @if($log->user_id)
-                                            <div class="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">ID: {{ $log->user_id }}</div>
+                                            <div class="text-[10px] text-gray-400 dark:text-gray-400 mt-0.5">ID: {{ $log->user_id }}</div>
                                         @endif
                                     </div>
                                 </div>
                             </td>
                             <td class="px-4 py-3.5">
-                                <div class="text-sm text-gray-700 dark:text-gray-300 truncate max-w-[250px] font-medium">{{ $log->incoming_text ?? '—' }}</div>
+                                <div class="text-sm text-gray-300 truncate max-w-[250px] font-medium">{{ $log->incoming_text ?? '—' }}</div>
                             </td>
                             <td class="px-4 py-3.5">
                                 @php
@@ -178,13 +178,13 @@
                                     {{ $badge['label'] }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3.5 text-xs font-medium text-gray-600 dark:text-gray-400 truncate max-w-[150px]">
+                            <td class="px-4 py-3.5 text-xs font-medium text-gray-300 dark:text-gray-400 truncate max-w-[150px]">
                                 {{ $log->matched_keyword ?? '—' }}
                             </td>
                             <td class="px-4 py-3.5 text-right">
                                 <form action="{{ route('ai-bot.logs.destroy', $log) }}" method="POST" onsubmit="return confirm('Delete this log?')">
                                     @csrf @method('DELETE')
-                                    <button class="p-2 text-gray-400 hover:text-red-500 dark:text-gray-500 dark:hover:text-red-400 bg-white/50 dark:bg-gray-800/50 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-all duration-200">
+                                    <button class="p-2 text-gray-400 hover:text-red-500 dark:text-gray-400 dark:hover:text-red-400 bg-white/50 dark:bg-white/5 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-all duration-200">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                                     </button>
                                 </form>
@@ -194,7 +194,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="px-5 py-4 bg-white/30 dark:bg-gray-900/30 border-t border-gray-100/50 dark:border-gray-700/50 backdrop-blur-md">
+            <div class="px-5 py-4 bg-white/30 dark:bg-gray-900/30 border-t border-gray-100/50 dark:dark:border-white/12/50 backdrop-blur-md">
                 {{ $logs->withQueryString()->links() }}
             </div>
         @endif

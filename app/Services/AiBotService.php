@@ -20,9 +20,6 @@ class AiBotService
         $this->aiProvider = $aiProvider;
     }
 
-    /**
-     * Set webhook for an AI bot.
-     */
     public function setWebhook(AiBot $bot): array
     {
         $url = route('ai-bot.webhook', ['webhook_token' => $bot->webhook_token]);
@@ -39,9 +36,6 @@ class AiBotService
         return ['success' => false, 'message' => $response->json('description') ?? 'Unknown error'];
     }
 
-    /**
-     * Remove webhook for an AI bot.
-     */
     public function removeWebhook(AiBot $bot): array
     {
         $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/removeWebhook");
@@ -52,19 +46,14 @@ class AiBotService
         ];
     }
 
-    /**
-     * Process incoming webhook update.
-     */
     public function processWebhook(array $data, AiBot $bot): void
     {
         try {
-            // Handle bot added/removed from group
             if (isset($data['my_chat_member'])) {
                 $this->handleMyChatMember($data['my_chat_member'], $bot);
                 return;
             }
 
-            // Handle callback queries (button clicks)
             if (isset($data['callback_query'])) {
                 $this->handleCallbackQuery($data['callback_query'], $bot);
                 return;
@@ -82,37 +71,37 @@ class AiBotService
             $isForum           = $chat['is_forum'] ?? false;
             $forumTopicCreated = $message['forum_topic_created'] ?? null;
 
-            // Auto-detect group
             if (in_array($chatType, ['group', 'supergroup'])) {
                 $this->autoDetectGroup($chat, $bot, $threadId, $isTopicMessage, $isForum, $forumTopicCreated);
             }
 
-            // Auto-detect user
             if (!empty($from['id'])) {
                 $this->autoDetectUser($from, $bot);
             }
 
-            $text = trim($message['text'] ?? '');
-            if ($text === '') return;
+            // Get text from message OR caption (for photo/document/voice messages)
+            $text = trim($message['text'] ?? $message['caption'] ?? '');
 
-            // Handle /start command
-            if (str_starts_with(strtolower($text), '/start')) {
+            // Detect attached media (image, PDF, voice, audio)
+            $attachedMedia = $this->extractAttachedMedia($message);
+
+            // If no text and no media, skip
+            if ($text === '' && !$attachedMedia) return;
+
+            if ($text !== '' && str_starts_with(strtolower($text), '/start')) {
                 $this->handleStartCommand($message, $bot, $threadId);
                 return;
             }
 
-            // Handle /getid command
-            if (str_starts_with(strtolower($text), '/getid')) {
+            if ($text !== '' && str_starts_with(strtolower($text), '/getid')) {
                 $this->handleGetIdCommand($message, $bot, $threadId, $isForum);
                 return;
             }
 
-            // Check scope: should we respond in this chat type?
             if ($chatType === 'private' && !$bot->respond_in_private) return;
             if (in_array($chatType, ['group', 'supergroup']) && !$bot->respond_in_groups) return;
 
-            // Match keywords
-            $this->processKeywordMatch($text, $message, $bot, $chatId, $chatType, $threadId);
+            $this->processKeywordMatch($text, $message, $bot, $chatId, $chatType, $threadId, $attachedMedia);
 
         } catch (\Exception $e) {
             Log::error("AiBot webhook error: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
@@ -120,9 +109,125 @@ class AiBotService
     }
 
     /**
-     * Match incoming text against keywords and reply.
+     * Extract photo, document, voice, or audio from a Telegram message.
      */
-    protected function processKeywordMatch(string $text, array $message, AiBot $bot, string $chatId, string $chatType, $threadId): void
+    protected function extractAttachedMedia(array $message): ?array
+    {
+        // ─── Photo ───
+        if (!empty($message['photo'])) {
+            $photos  = $message['photo'];
+            $largest = end($photos);
+            return [
+                'type'      => 'photo',
+                'file_id'   => $largest['file_id'],
+                'mime_type' => 'image/jpeg',
+            ];
+        }
+
+        // ─── Voice message (recorded in Telegram) ───
+        // Telegram voice messages are OGG/Opus format
+        if (!empty($message['voice'])) {
+            $voice = $message['voice'];
+            return [
+                'type'      => 'voice',
+                'file_id'   => $voice['file_id'],
+                'mime_type' => 'audio/ogg',
+                'duration'  => $voice['duration'] ?? 0,
+            ];
+        }
+
+        // ─── Audio file (mp3, m4a, etc sent as audio) ───
+        if (!empty($message['audio'])) {
+            $audio    = $message['audio'];
+            $mimeType = $audio['mime_type'] ?? 'audio/mpeg';
+
+            $supportedAudio = [
+                'audio/mpeg',       // mp3
+                'audio/mp4',        // m4a
+                'audio/ogg',        // ogg
+                'audio/wav',        // wav
+                'audio/webm',       // webm
+                'audio/flac',       // flac
+                'audio/x-m4a',      // m4a alternate
+            ];
+
+            if (in_array($mimeType, $supportedAudio)) {
+                return [
+                    'type'      => 'audio',
+                    'file_id'   => $audio['file_id'],
+                    'mime_type' => $mimeType,
+                    'duration'  => $audio['duration'] ?? 0,
+                    'title'     => $audio['title'] ?? null,
+                ];
+            }
+        }
+
+        // ─── Document (PDF, image files sent as files) ───
+        if (!empty($message['document'])) {
+            $doc      = $message['document'];
+            $mimeType = $doc['mime_type'] ?? 'application/octet-stream';
+
+            $supported = [
+                'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+                'application/pdf',
+            ];
+
+            if (in_array($mimeType, $supported)) {
+                return [
+                    'type'      => 'document',
+                    'file_id'   => $doc['file_id'],
+                    'mime_type' => $mimeType,
+                    'file_name' => $doc['file_name'] ?? 'file',
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Download a Telegram file and return base64-encoded contents.
+     */
+    protected function downloadTelegramFile(AiBot $bot, string $fileId): ?array
+    {
+        try {
+            $fileResponse = Http::get("https://api.telegram.org/bot{$bot->bot_token}/getFile", [
+                'file_id' => $fileId,
+            ]);
+
+            if (!$fileResponse->successful()) {
+                Log::warning("AiBot: Failed to get file info", ['file_id' => $fileId]);
+                return null;
+            }
+
+            $filePath = $fileResponse->json('result.file_path');
+            if (!$filePath) return null;
+
+            $fileUrl      = "https://api.telegram.org/file/bot{$bot->bot_token}/{$filePath}";
+            $fileContents = @file_get_contents($fileUrl);
+
+            if (!$fileContents) {
+                Log::warning("AiBot: Failed to download file", ['url' => $fileUrl]);
+                return null;
+            }
+
+            // Gemini inline limit is 20MB
+            if (strlen($fileContents) > 20 * 1024 * 1024) {
+                Log::warning("AiBot: File too large for inline Gemini upload", ['size' => strlen($fileContents)]);
+                return null;
+            }
+
+            return [
+                'data' => base64_encode($fileContents),
+                'size' => strlen($fileContents),
+            ];
+        } catch (\Exception $e) {
+            Log::warning("AiBot: Exception downloading file: " . $e->getMessage());
+            return null;
+        }
+    }
+
+    protected function processKeywordMatch(string $text, array $message, AiBot $bot, string $chatId, string $chatType, $threadId, ?array $attachedMedia = null): void
     {
         $from      = $message['from'] ?? [];
         $username  = $from['username'] ?? null;
@@ -139,11 +244,25 @@ class AiBotService
         $matched = null;
 
         foreach ($keywords as $kw) {
-            // Check scope
             if ($chatType === 'private' && !$kw->respond_in_private) continue;
             if (in_array($chatType, ['group', 'supergroup']) && !$kw->respond_in_groups) continue;
 
             if ($kw->matches($text)) {
+                $matched = $kw;
+                break;
+            }
+
+            // ─── FIX: Voice/audio with no text should still trigger AI keyword ───
+            if ($attachedMedia
+                && in_array($attachedMedia['type'], ['voice', 'audio'])
+                && $kw->reply_type === 'ai'
+                && $text === '') {
+                $matched = $kw;
+                break;
+            }
+
+            // Also match media-only messages for AI keywords
+            if ($attachedMedia && $kw->reply_type === 'ai' && $text === '') {
                 $matched = $kw;
                 break;
             }
@@ -152,9 +271,12 @@ class AiBotService
         if ($matched) {
             $matched->increment('hit_count');
 
-            // ★ Handle AI reply type
             if ($matched->reply_type === 'ai') {
-                $this->handleAiReply($text, $matched, $bot, $chatId, $chatType, $chatTitle, $username, $firstName, $userId, $threadId);
+                $this->handleAiReply(
+                    $text, $matched, $bot, $chatId, $chatType,
+                    $chatTitle, $username, $firstName, $userId, $threadId,
+                    $attachedMedia
+                );
                 return;
             }
 
@@ -179,7 +301,6 @@ class AiBotService
                 'error_message'     => $result['success'] ? null : $result['message'],
             ]);
         } else {
-            // Default reply
             if ($bot->default_reply) {
                 $this->sendTextMessage($bot, $chatId, $bot->default_reply, $threadId);
 
@@ -215,11 +336,21 @@ class AiBotService
     }
 
     /**
-     * ★ Handle AI-powered reply using Gemini or OpenAI.
+     * Handle AI reply — supports text, image, PDF, voice, and audio.
      */
-    protected function handleAiReply(string $userText, AiBotKeyword $keyword, AiBot $bot, string $chatId, string $chatType, ?string $chatTitle, ?string $username, ?string $firstName, string $userId, $threadId): void
-    {
-        // Check if AI is configured on the bot
+    protected function handleAiReply(
+        string $userText,
+        AiBotKeyword $keyword,
+        AiBot $bot,
+        string $chatId,
+        string $chatType,
+        ?string $chatTitle,
+        ?string $username,
+        ?string $firstName,
+        string $userId,
+        $threadId,
+        ?array $attachedMedia = null
+    ): void {
         if (!$bot->isAiEnabled()) {
             $fallback = $keyword->reply_text ?: "Sorry, AI reply is not configured yet.";
             $this->sendTextMessage($bot, $chatId, $fallback, $threadId);
@@ -244,20 +375,142 @@ class AiBotService
             return;
         }
 
-        // Send "typing..." indicator so user sees activity
+        // Per-user cooldown
+        $cooldownKey = "aibot_{$bot->id}_user_{$userId}_cooldown";
+        if (\Illuminate\Support\Facades\Cache::has($cooldownKey)) {
+            Log::info('AiBot: user cooldown active', ['bot_id' => $bot->id, 'user_id' => $userId]);
+            $this->sendTextMessage($bot, $chatId, "⏳ Please wait a moment before sending another message.", $threadId);
+            return;
+        }
+        \Illuminate\Support\Facades\Cache::put($cooldownKey, true, now()->addSeconds(5));
+
+        // Typing indicator
         Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendChatAction", [
             'chat_id' => $chatId,
             'action'  => 'typing',
         ]);
 
-        // Call AI provider (Gemini or OpenAI)
-        $result = $this->aiProvider->generateReply($bot, $userText, $keyword->ai_instruction_override);
+        // ─── Handle media download ───
+        $mediaData = null;
+
+        if ($attachedMedia) {
+            $mediaType = $attachedMedia['type'];
+
+            // ─── Voice/Audio — only Gemini supports inline audio ───
+            if (in_array($mediaType, ['voice', 'audio'])) {
+                if ($bot->ai_provider === 'gemini') {
+                    $downloaded = $this->downloadTelegramFile($bot, $attachedMedia['file_id']);
+                    if ($downloaded) {
+                        $mediaData = [
+                            'mime_type' => $attachedMedia['mime_type'],
+                            'data'      => $downloaded['data'],
+                        ];
+                        Log::info("AiBot: Voice/audio downloaded for Gemini", [
+                            'bot_id'    => $bot->id,
+                            'type'      => $mediaType,
+                            'mime_type' => $attachedMedia['mime_type'],
+                            'duration'  => $attachedMedia['duration'] ?? 0,
+                            'size'      => $downloaded['size'],
+                        ]);
+                    } else {
+                        $this->sendTextMessage($bot, $chatId, "⚠️ I couldn't process your voice message. Please try again.", $threadId);
+                        return;
+                    }
+                } else {
+                    // OpenAI does not support inline audio
+                    $this->sendTextMessage($bot, $chatId, "⚠️ Voice messages are only supported with Google Gemini. Please switch your AI provider to Gemini.", $threadId);
+                    return;
+                }
+            }
+
+            // ─── Image ───
+            elseif ($mediaType === 'photo') {
+                if ($bot->ai_provider === 'gemini') {
+                    $downloaded = $this->downloadTelegramFile($bot, $attachedMedia['file_id']);
+                    if ($downloaded) {
+                        $mediaData = [
+                            'mime_type' => $attachedMedia['mime_type'],
+                            'data'      => $downloaded['data'],
+                        ];
+                    } else {
+                        $this->sendTextMessage($bot, $chatId, "⚠️ I couldn't read that image. Please try again.", $threadId);
+                        return;
+                    }
+                } elseif ($bot->ai_provider === 'openai') {
+                    $downloaded = $this->downloadTelegramFile($bot, $attachedMedia['file_id']);
+                    if ($downloaded) {
+                        $mediaData = [
+                            'mime_type' => $attachedMedia['mime_type'],
+                            'data'      => $downloaded['data'],
+                        ];
+                    }
+                }
+            }
+
+            // ─── Document (PDF/image file) ───
+            elseif ($mediaType === 'document') {
+                if ($bot->ai_provider === 'gemini') {
+                    $downloaded = $this->downloadTelegramFile($bot, $attachedMedia['file_id']);
+                    if ($downloaded) {
+                        $mediaData = [
+                            'mime_type' => $attachedMedia['mime_type'],
+                            'data'      => $downloaded['data'],
+                        ];
+                        Log::info("AiBot: Document downloaded for AI vision", [
+                            'bot_id'    => $bot->id,
+                            'type'      => $mediaType,
+                            'mime_type' => $attachedMedia['mime_type'],
+                            'size'      => $downloaded['size'],
+                        ]);
+                    } else {
+                        $this->sendTextMessage($bot, $chatId, "⚠️ I couldn't read that file. Please try again.", $threadId);
+                        return;
+                    }
+                } elseif ($bot->ai_provider === 'openai') {
+                    if (str_starts_with($attachedMedia['mime_type'], 'image/')) {
+                        $downloaded = $this->downloadTelegramFile($bot, $attachedMedia['file_id']);
+                        if ($downloaded) {
+                            $mediaData = [
+                                'mime_type' => $attachedMedia['mime_type'],
+                                'data'      => $downloaded['data'],
+                            ];
+                        }
+                    } else {
+                        $this->sendTextMessage($bot, $chatId, "⚠️ OpenAI only supports image files, not PDFs.", $threadId);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Default prompt if no text provided
+        $promptText = $userText;
+        if ($promptText === '' && $mediaData) {
+            $mediaType  = $attachedMedia['type'] ?? 'file';
+            $promptText = match ($mediaType) {
+                'voice' => 'Please transcribe this voice message and respond to what was said.',
+                'audio' => 'Please transcribe this audio and respond to what was said.',
+                'photo' => 'Please describe or analyze this image.',
+                default => 'Please describe or analyze this file.',
+            };
+        }
+
+        // Boost max_tokens for media
+        $originalMaxTokens = $bot->ai_max_tokens;
+        if ($mediaData) {
+            $bot->ai_max_tokens = max((int) ($bot->ai_max_tokens ?? 1000), 2000);
+        }
+
+        $result = $this->aiProvider->generateReply($bot, $promptText, $keyword->ai_instruction_override, $mediaData);
+
+        // Restore
+        if ($mediaData) {
+            $bot->ai_max_tokens = $originalMaxTokens;
+        }
 
         if ($result['success'] && $result['reply']) {
-            // Send AI response to user
             $this->sendTextMessage($bot, $chatId, $result['reply'], $threadId);
 
-            // Track token usage on the bot
             if ($result['tokens_used'] > 0) {
                 $bot->increment('ai_total_tokens_used', $result['tokens_used']);
             }
@@ -272,7 +525,7 @@ class AiBotService
                 'first_name'        => $firstName,
                 'user_id'           => $userId,
                 'message_thread_id' => $threadId,
-                'incoming_text'     => mb_substr($userText, 0, 2000),
+                'incoming_text'     => mb_substr($userText ?: '[voice/media]', 0, 2000),
                 'matched_keyword'   => $keyword->keyword,
                 'match_type'        => $keyword->match_type,
                 'action'            => 'ai_replied',
@@ -283,9 +536,7 @@ class AiBotService
                 'ai_tokens_used'    => $result['tokens_used'],
             ]);
         } else {
-            // AI failed — send fallback text
-                       // AI failed — send fallback text
-            $fallback = $keyword->reply_text ?: "⏳ Sorry, I'm receiving too many requests right now. Please wait a moment and try again.";
+            $fallback = $keyword->reply_text ?: "⏳ Sorry, I couldn't process that right now. Please try again.";
             $this->sendTextMessage($bot, $chatId, $fallback, $threadId);
 
             AiBotLog::create([
@@ -298,7 +549,7 @@ class AiBotService
                 'first_name'        => $firstName,
                 'user_id'           => $userId,
                 'message_thread_id' => $threadId,
-                'incoming_text'     => mb_substr($userText, 0, 2000),
+                'incoming_text'     => mb_substr($userText ?: '[voice/media]', 0, 2000),
                 'matched_keyword'   => $keyword->keyword,
                 'match_type'        => $keyword->match_type,
                 'action'            => 'ai_error',
@@ -311,9 +562,6 @@ class AiBotService
         }
     }
 
-    /**
-     * Send keyword reply (text or media) with optional buttons.
-     */
     protected function sendKeywordReply(AiBotKeyword $keyword, AiBot $bot, string $chatId, $threadId): array
     {
         $keyboard = $this->buildKeywordButtons($keyword);
@@ -363,8 +611,7 @@ class AiBotService
         }
 
         $filePath = Storage::disk('public')->path($keyword->reply_media_path);
-
-        $params = ['chat_id' => $chatId];
+        $params   = ['chat_id' => $chatId];
 
         if ($keyword->reply_text) {
             $params['caption']    = $keyword->reply_text;
@@ -385,35 +632,109 @@ class AiBotService
         return ['success' => $ok, 'message' => $ok ? 'Sent' : ($response->json('description') ?? 'Unknown')];
     }
 
+    /**
+     * Send text message — auto-splits over 4096 chars, sanitizes Markdown.
+     */
     protected function sendTextMessage(AiBot $bot, string $chatId, string $text, $threadId): array
     {
-        $params = [
-            'chat_id'    => $chatId,
-            'text'       => $text,
-            'parse_mode' => 'Markdown',
-        ];
+        $text      = $this->sanitizeForTelegram($text);
+        $maxLength = 4000;
+        $chunks    = [];
 
-        if ($threadId) $params['message_thread_id'] = (int) $threadId;
+        if (mb_strlen($text) <= $maxLength) {
+            $chunks[] = $text;
+        } else {
+            $paragraphs = explode("\n\n", $text);
+            $current    = '';
 
-        $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
-        $ok = $response->successful() && ($response->json('ok') ?? false);
+            foreach ($paragraphs as $paragraph) {
+                if (mb_strlen($current) + mb_strlen($paragraph) + 2 <= $maxLength) {
+                    $current .= ($current ? "\n\n" : '') . $paragraph;
+                } else {
+                    if ($current) $chunks[] = $current;
+                    if (mb_strlen($paragraph) > $maxLength) {
+                        $subChunks = mb_str_split($paragraph, $maxLength);
+                        foreach ($subChunks as $i => $sub) {
+                            if ($i === count($subChunks) - 1) {
+                                $current = $sub;
+                            } else {
+                                $chunks[] = $sub;
+                            }
+                        }
+                    } else {
+                        $current = $paragraph;
+                    }
+                }
+            }
+            if ($current) $chunks[] = $current;
+        }
 
-        return ['success' => $ok, 'message' => $ok ? 'Sent' : ($response->json('description') ?? 'Unknown')];
+        $lastResult = ['success' => false, 'message' => 'No content'];
+
+        foreach ($chunks as $chunk) {
+            $params = [
+                'chat_id'    => $chatId,
+                'text'       => $chunk,
+                'parse_mode' => 'Markdown',
+            ];
+
+            if ($threadId) $params['message_thread_id'] = (int) $threadId;
+
+            $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+
+            if (!$response->successful()) {
+                $errorDesc = strtolower($response->json('description') ?? '');
+                if (str_contains($errorDesc, 'parse')
+                    || str_contains($errorDesc, 'bad request')
+                    || str_contains($errorDesc, "can't parse")) {
+                    Log::warning("AiBot: Markdown failed, retrying plain text", ['error' => $errorDesc]);
+                    unset($params['parse_mode']);
+                    $response = Http::post("https://api.telegram.org/bot{$bot->bot_token}/sendMessage", $params);
+                }
+            }
+
+            $ok         = $response->successful() && ($response->json('ok') ?? false);
+            $lastResult = ['success' => $ok, 'message' => $ok ? 'Sent' : ($response->json('description') ?? 'Unknown')];
+        }
+
+        return $lastResult;
     }
 
     /**
-     * Build inline keyboard from keyword buttons config.
+     * Sanitize AI-generated text for Telegram Markdown v1.
      */
+    protected function sanitizeForTelegram(string $text): string
+    {
+        // Convert **bold** → *bold*
+        $text = preg_replace('/\*\*(.+?)\*\*/s', '*$1*', $text);
+
+        // Convert "* bullet" → "• bullet"
+        $text = preg_replace('/^\* /m', '• ', $text);
+        $text = preg_replace('/^  \* /m', '  • ', $text);
+        $text = preg_replace('/^    \* /m', '    • ', $text);
+
+        // Remove markdown headers
+        $text = preg_replace('/^#{1,6}\s+/m', '', $text);
+
+        // Remove horizontal rules
+        $text = preg_replace('/^[-*_]{3,}$/m', '', $text);
+
+        // Clean excessive blank lines
+        $text = preg_replace('/\n{3,}/', "\n\n", $text);
+
+        return trim($text);
+    }
+
     protected function buildKeywordButtons(AiBotKeyword $keyword): ?array
     {
         $buttons = $keyword->buttons;
         if (!$buttons || !is_array($buttons) || empty($buttons)) return null;
 
-        $rows = [];
+        $rows       = [];
         $currentRow = [];
 
         foreach ($buttons as $i => $btn) {
-            $text = $btn['text'] ?? 'Button';
+            $text       = $btn['text'] ?? 'Button';
             $actionType = $btn['action_type'] ?? 'callback';
 
             if ($actionType === 'url' && !empty($btn['action_value'])) {
@@ -423,7 +744,7 @@ class AiBotService
             }
 
             if (count($currentRow) >= 3) {
-                $rows[] = $currentRow;
+                $rows[]     = $currentRow;
                 $currentRow = [];
             }
         }
@@ -433,9 +754,6 @@ class AiBotService
         return !empty($rows) ? ['inline_keyboard' => $rows] : null;
     }
 
-    /**
-     * Handle callback query (button press).
-     */
     protected function handleCallbackQuery(array $callback, AiBot $bot): void
     {
         $data       = $callback['data'] ?? '';
@@ -450,7 +768,6 @@ class AiBotService
         $firstName  = $from['first_name'] ?? null;
         $userId     = (string) ($from['id'] ?? '');
 
-        // Auto-detect the user who clicked the button
         if (!empty($from['id'])) {
             $this->autoDetectUser($from, $bot);
         }
@@ -458,8 +775,7 @@ class AiBotService
         if (preg_match('/^aikw_(\d+)_btn_(\d+)$/', $data, $matches)) {
             $keywordId = (int) $matches[1];
             $buttonIdx = (int) $matches[2];
-
-            $keyword = AiBotKeyword::find($keywordId);
+            $keyword   = AiBotKeyword::find($keywordId);
 
             if ($keyword && $keyword->ai_bot_id === $bot->id) {
                 $buttons = $keyword->buttons ?? [];
@@ -478,16 +794,16 @@ class AiBotService
                     ]);
 
                     if ($replyType !== 'text' && $replyMedia && Storage::disk('public')->exists($replyMedia)) {
-                        $filePath = Storage::disk('public')->path($replyMedia);
+                        $filePath  = Storage::disk('public')->path($replyMedia);
                         $methodMap = [
                             'image' => ['sendPhoto', 'photo'],
                             'video' => ['sendVideo', 'video'],
                             'audio' => ['sendAudio', 'audio'],
                             'file'  => ['sendDocument', 'document'],
                         ];
-                        $m = $methodMap[$replyType] ?? ['sendDocument', 'document'];
-
+                        $m      = $methodMap[$replyType] ?? ['sendDocument', 'document'];
                         $params = ['chat_id' => $chatId];
+
                         if ($replyText) {
                             $params['caption']    = $replyText;
                             $params['parse_mode'] = 'Markdown';
@@ -518,7 +834,6 @@ class AiBotService
                         'reply_type'        => $replyType,
                         'reply_sent'        => mb_substr($replyText ?? '[media]', 0, 2000),
                     ]);
-
                     return;
                 }
             }
@@ -530,15 +845,11 @@ class AiBotService
         }
     }
 
-    /**
-     * Handle /start command.
-     */
     protected function handleStartCommand(array $message, AiBot $bot, $threadId): void
     {
-        $chat   = $message['chat'] ?? [];
-        $from   = $message['from'] ?? [];
-        $chatId = (string) ($chat['id'] ?? '');
-
+        $chat       = $message['chat'] ?? [];
+        $from       = $message['from'] ?? [];
+        $chatId     = (string) ($chat['id'] ?? '');
         $welcomeMsg = $bot->welcome_message ?: "👋 *Welcome!*\n\nI'm *{$bot->name}*. Send me a message and I'll do my best to help you!";
 
         $this->sendTextMessage($bot, $chatId, $welcomeMsg, $threadId);
@@ -559,21 +870,20 @@ class AiBotService
         ]);
     }
 
-    /**
-     * Handle /getid command.
-     */
     protected function handleGetIdCommand(array $message, AiBot $bot, $threadId, $isForum): void
     {
-        $chat = $message['chat'] ?? [];
-        $from = $message['from'] ?? [];
-
-        $info = "📋 *AI Bot — ID Info*\n\n";
+        $chat  = $message['chat'] ?? [];
+        $from  = $message['from'] ?? [];
+        $info  = "📋 *AI Bot — ID Info*\n\n";
         $info .= "👤 *Your User ID:* `{$from['id']}`\n";
+
         if (!empty($from['username'])) {
             $info .= "👤 *Username:* @{$from['username']}\n";
         }
+
         $info .= "💬 *Chat ID:* `{$chat['id']}`\n";
         $info .= "📝 *Chat Type:* `{$chat['type']}`\n";
+
         if (!empty($chat['title'])) {
             $info .= "📌 *Chat Title:* {$chat['title']}\n";
         }
@@ -586,8 +896,6 @@ class AiBotService
 
         $this->sendTextMessage($bot, (string) $chat['id'], $info, $threadId);
     }
-
-    // ─── Webhook Handlers ───
 
     protected function handleMyChatMember(array $myChatMember, AiBot $bot): void
     {
@@ -721,13 +1029,9 @@ class AiBotService
         }
     }
 
-    /**
-     * Auto-detect user and fetch their Telegram profile photo.
-     */
     protected function autoDetectUser(array $from, AiBot $bot): void
     {
-        $userId = (string) $from['id'];
-
+        $userId   = (string) $from['id'];
         $detected = AiBotDetectedChat::updateOrCreate(
             ['ai_bot_id' => $bot->id, 'chat_id' => $userId],
             [
@@ -740,17 +1044,12 @@ class AiBotService
             ]
         );
 
-        // Fetch profile photo from Telegram
         $this->fetchProfilePhoto($bot, $userId, $detected);
     }
 
-    /**
-     * Fetch and store user's Telegram profile photo.
-     */
     protected function fetchProfilePhoto(AiBot $bot, string $userId, AiBotDetectedChat $detected): void
     {
         try {
-            // Skip if we already fetched recently (within 24 hours)
             if ($detected->profile_photo_url && $detected->updated_at && $detected->updated_at->diffInHours(now()) < 24) {
                 return;
             }
@@ -773,7 +1072,6 @@ class AiBotService
 
                 if (!$fileId) return;
 
-                // Skip if same photo already stored
                 if ($detected->profile_photo_file_id === $fileId) {
                     $detected->touch();
                     return;
@@ -787,7 +1085,6 @@ class AiBotService
                     $contents = @file_get_contents($photoUrl);
 
                     if ($contents) {
-                        // Delete old photo if exists
                         if ($detected->profile_photo_url && Storage::disk('public')->exists($detected->profile_photo_url)) {
                             Storage::disk('public')->delete($detected->profile_photo_url);
                         }

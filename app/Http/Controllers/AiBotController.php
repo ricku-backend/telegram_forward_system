@@ -113,6 +113,26 @@ class AiBotController extends Controller
             $knowledgeFileName = $file->getClientOriginalName();
         }
 
+        // ─── FIX: Correctly resolve ai_use_global_token from form ───
+        // The form sends '1' (string) when checked, '0' when hidden input only.
+        // We read it as integer from raw input to avoid Alpine.js double-submit issues.
+        $useGlobalToken = (int) $request->input('ai_use_global_token', 0) === 1;
+
+        // ─── FIX: Only save own token if NOT using global token ───
+        $aiApiToken = null;
+        if (!$useGlobalToken) {
+            $rawToken = trim($request->input('ai_api_token', ''));
+            $aiApiToken = $rawToken !== '' ? $rawToken : null;
+        }
+
+        // ─── FIX: Validate that a token exists when provider is set ───
+        $aiProvider = $validated['ai_provider'] ?? null;
+        if ($aiProvider && !$useGlobalToken && empty($aiApiToken)) {
+            return back()->withInput()->withErrors([
+                'ai_api_token' => 'Please provide an API token, or enable "Use Global Token".',
+            ]);
+        }
+
         $bot = AiBot::create([
             'company_id'              => $validated['company_id'],
             'name'                    => $validated['name'],
@@ -126,16 +146,23 @@ class AiBotController extends Controller
             'respond_in_private'      => $request->boolean('respond_in_private', true),
             'auto_delete_logs_days'   => $validated['auto_delete_logs_days'] ?? null,
             // AI fields
-            'ai_provider'             => $validated['ai_provider'] ?? null,
-            'ai_api_token'            => $validated['ai_api_token'] ?? null,
+            'ai_provider'             => $aiProvider,
+            'ai_api_token'            => $aiApiToken,
             'ai_model'                => $validated['ai_model'] ?? null,
             'ai_system_instruction'   => $validated['ai_system_instruction'] ?? null,
             'ai_knowledge_base'       => $validated['ai_knowledge_base'] ?? null,
             'ai_knowledge_file_path'  => $knowledgeFilePath,
             'ai_knowledge_file_name'  => $knowledgeFileName,
-            'ai_use_global_token'     => $request->boolean('ai_use_global_token', true),
+            'ai_use_global_token'     => $useGlobalToken,
             'ai_max_tokens'           => $validated['ai_max_tokens'] ?? 1000,
             'ai_temperature'          => $validated['ai_temperature'] ?? 0.7,
+        ]);
+
+        Log::info('AiBot created', [
+            'bot_id'           => $bot->id,
+            'ai_provider'      => $aiProvider,
+            'use_global_token' => $useGlobalToken,
+            'has_own_token'    => !empty($aiApiToken),
         ]);
 
         $result = $this->service->setWebhook($bot);
@@ -206,10 +233,35 @@ class AiBotController extends Controller
             $knowledgeFileName = $file->getClientOriginalName();
         }
 
-        // Handle AI token — keep existing if field is empty
-        $aiApiToken = $validated['ai_api_token'] ?? null;
-        if (empty($aiApiToken)) {
-            $aiApiToken = $bot->ai_api_token;
+        // ─── FIX: Correctly resolve ai_use_global_token from raw input ───
+        $useGlobalToken = (int) $request->input('ai_use_global_token', 0) === 1;
+
+        $aiProvider = $validated['ai_provider'] ?? null;
+
+        // ─── FIX: Resolve the AI token correctly ───
+        if (!$aiProvider) {
+            // Provider cleared — wipe token too
+            $aiApiToken = null;
+        } elseif ($useGlobalToken) {
+            // Using global token — clear own token from DB
+            $aiApiToken = null;
+        } else {
+            // Using own token
+            $rawToken = trim($request->input('ai_api_token', ''));
+            if ($rawToken !== '') {
+                // New token submitted — use it
+                $aiApiToken = $rawToken;
+            } else {
+                // Empty field — keep the existing token
+                $aiApiToken = $bot->ai_api_token;
+            }
+        }
+
+        // ─── FIX: Validate token presence when provider is set and not using global ───
+        if ($aiProvider && !$useGlobalToken && empty($aiApiToken)) {
+            return back()->withInput()->withErrors([
+                'ai_api_token' => 'Please provide an API token, or enable "Use Global Token".',
+            ]);
         }
 
         $bot->update([
@@ -221,16 +273,23 @@ class AiBotController extends Controller
             'respond_in_private'      => $request->boolean('respond_in_private', true),
             'auto_delete_logs_days'   => $validated['auto_delete_logs_days'],
             // AI fields
-            'ai_provider'             => $validated['ai_provider'] ?? null,
+            'ai_provider'             => $aiProvider,
             'ai_api_token'            => $aiApiToken,
             'ai_model'                => $validated['ai_model'] ?? null,
             'ai_system_instruction'   => $validated['ai_system_instruction'],
             'ai_knowledge_base'       => $validated['ai_knowledge_base'],
             'ai_knowledge_file_path'  => $knowledgeFilePath,
             'ai_knowledge_file_name'  => $knowledgeFileName,
-            'ai_use_global_token'     => $request->boolean('ai_use_global_token', true),
+            'ai_use_global_token'     => $useGlobalToken,
             'ai_max_tokens'           => $validated['ai_max_tokens'] ?? 1000,
             'ai_temperature'          => $validated['ai_temperature'] ?? 0.7,
+        ]);
+
+        Log::info('AiBot updated', [
+            'bot_id'           => $bot->id,
+            'ai_provider'      => $aiProvider,
+            'use_global_token' => $useGlobalToken,
+            'has_own_token'    => !empty($aiApiToken),
         ]);
 
         return redirect()->route('ai-bot.index')->with('success', 'Bot updated.');
@@ -289,9 +348,9 @@ class AiBotController extends Controller
         $bots = AiBot::whereIn('id', $botIds)->get();
 
         $stats = [
-            'total'      => AiBotKeyword::whereIn('ai_bot_id', $botIds)->count(),
-            'active'     => AiBotKeyword::whereIn('ai_bot_id', $botIds)->where('is_active', true)->count(),
-            'total_hits' => AiBotKeyword::whereIn('ai_bot_id', $botIds)->sum('hit_count'),
+            'total'       => AiBotKeyword::whereIn('ai_bot_id', $botIds)->count(),
+            'active'      => AiBotKeyword::whereIn('ai_bot_id', $botIds)->where('is_active', true)->count(),
+            'total_hits'  => AiBotKeyword::whereIn('ai_bot_id', $botIds)->sum('hit_count'),
             'ai_keywords' => AiBotKeyword::whereIn('ai_bot_id', $botIds)->where('reply_type', 'ai')->count(),
         ];
 
@@ -310,28 +369,28 @@ class AiBotController extends Controller
     public function keywordsStore(Request $request)
     {
         $validated = $request->validate([
-            'ai_bot_id'              => 'required|exists:ai_bots,id',
-            'keyword'                => 'required|string|max:500',
-            'match_type'             => 'required|in:exact,contains,starts_with,regex',
-            'case_sensitive'         => 'nullable|boolean',
-            'reply_type'             => 'required|in:text,image,video,audio,file,ai',
-            'reply_text'             => 'nullable|string|max:4000',
-            'reply_media'            => 'nullable|file|max:51200',
+            'ai_bot_id'               => 'required|exists:ai_bots,id',
+            'keyword'                 => 'required|string|max:500',
+            'match_type'              => 'required|in:exact,contains,starts_with,regex',
+            'case_sensitive'          => 'nullable|boolean',
+            'reply_type'              => 'required|in:text,image,video,audio,file,ai',
+            'reply_text'              => 'nullable|string|max:4000',
+            'reply_media'             => 'nullable|file|max:51200',
             'ai_instruction_override' => 'nullable|string|max:5000',
-            'priority'               => 'nullable|integer|min:0|max:999',
-            'is_active'              => 'nullable|boolean',
-            'respond_in_groups'      => 'nullable|boolean',
-            'respond_in_private'     => 'nullable|boolean',
-            'buttons'                => 'nullable|json',
+            'priority'                => 'nullable|integer|min:0|max:999',
+            'is_active'               => 'nullable|boolean',
+            'respond_in_groups'       => 'nullable|boolean',
+            'respond_in_private'      => 'nullable|boolean',
+            'buttons'                 => 'nullable|json',
         ]);
 
         $bot = AiBot::findOrFail($validated['ai_bot_id']);
         $this->authorizeBot($bot);
 
-        $mediaPath = null;
+        $mediaPath     = null;
         $mediaOrigName = null;
-        $mediaMime = null;
-        $mediaSize = null;
+        $mediaMime     = null;
+        $mediaSize     = null;
 
         if ($request->hasFile('reply_media')) {
             $file          = $request->file('reply_media');
@@ -410,10 +469,10 @@ class AiBotController extends Controller
 
         if ($request->boolean('remove_media') && $mediaPath) {
             Storage::disk('public')->delete($mediaPath);
-            $mediaPath = null;
+            $mediaPath     = null;
             $mediaOrigName = null;
-            $mediaMime = null;
-            $mediaSize = null;
+            $mediaMime     = null;
+            $mediaSize     = null;
         }
 
         if ($request->hasFile('reply_media')) {
@@ -509,12 +568,12 @@ class AiBotController extends Controller
         $bots = AiBot::whereIn('id', $botIds)->get();
 
         $stats = [
-            'total'          => AiBotLog::whereIn('ai_bot_id', $botIds)->count(),
-            'replies'        => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'replied')->count(),
-            'ai_replies'     => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'ai_replied')->count(),
-            'no_match'       => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'no_match')->count(),
-            'button_clicks'  => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'button_clicked')->count(),
-            'errors'         => AiBotLog::whereIn('ai_bot_id', $botIds)->whereIn('action', ['error', 'ai_error'])->count(),
+            'total'         => AiBotLog::whereIn('ai_bot_id', $botIds)->count(),
+            'replies'       => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'replied')->count(),
+            'ai_replies'    => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'ai_replied')->count(),
+            'no_match'      => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'no_match')->count(),
+            'button_clicks' => AiBotLog::whereIn('ai_bot_id', $botIds)->where('action', 'button_clicked')->count(),
+            'errors'        => AiBotLog::whereIn('ai_bot_id', $botIds)->whereIn('action', ['error', 'ai_error'])->count(),
         ];
 
         return view('ai-bot.logs.index', compact('logs', 'bots', 'stats'));

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasSubscription;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -23,6 +24,9 @@ class User extends Authenticatable
         'revoked_permissions',
         'font_preference',
         'agreed_to_terms_at',
+        'registered_via',
+        'last_login_via',
+        'profile_completed_at',
         'two_factor_secret',
         'two_factor_recovery_codes',
         'two_factor_confirmed_at',
@@ -41,6 +45,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
             'agreed_to_terms_at' => 'datetime',
+            'profile_completed_at' => 'datetime',
             'password' => 'hashed',
             'revoked_permissions' => 'array',
         ];
@@ -52,6 +57,10 @@ class User extends Authenticatable
 
     public function getAvatarUrlAttribute(): string
     {
+        if ($this->avatar && (str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://'))) {
+            return $this->avatar;
+        }
+
         if ($this->avatar && Storage::disk('public')->exists($this->avatar)) {
             return Storage::disk('public')->url($this->avatar);
         }
@@ -89,6 +98,16 @@ class User extends Authenticatable
     {
         return $this->belongsToMany(TelegramGroup::class, 'user_telegram_groups')
                     ->withTimestamps();
+    }
+
+    public function socialAccounts(): HasMany
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
+    public function primarySocialAccount()
+    {
+        return $this->hasOne(SocialAccount::class)->latestOfMany();
     }
 
     // ──────────────────────────────────────

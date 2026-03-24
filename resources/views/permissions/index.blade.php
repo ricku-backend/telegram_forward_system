@@ -11,11 +11,11 @@
             <h2 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 dark:from-blue-400 dark:via-blue-500 dark:to-cyan-400 bg-clip-text text-transparent">
                 Permission Management
             </h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Control what each role can access across the application.</p>
+            <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Control what each role can access across the application.</p>
         </div>
         <div class="flex items-center space-x-3">
             <a href="{{ route('permissions.user-permissions') }}"
-               class="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700 transition-colors">
+               class="inline-flex items-center px-4 py-2.5 rounded-xl text-sm font-medium text-gray-300 hover:bg-white/10 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700 transition-colors">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
                 </svg>
@@ -38,8 +38,8 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             <div>
-                <p class="text-sm font-medium text-gray-900 dark:text-white">How permissions work</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p class="text-sm font-medium text-white">How permissions work</p>
+                <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">
                     <strong>Role Permissions</strong> (this page) apply to ALL users with that role.
                     Use <a href="{{ route('permissions.user-permissions') }}" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">User Permissions</a> to override for specific users.
                     Use <a href="{{ route('permissions.user-groups') }}" class="text-blue-600 dark:text-blue-400 hover:underline font-medium">Group Access</a> to assign Telegram groups to users.
@@ -67,10 +67,10 @@
                         @endif
                     </div>
                     <div>
-                        <h3 class="text-base font-semibold text-gray-900 dark:text-white capitalize">
+                        <h3 class="text-base font-semibold text-white capitalize">
                             {{ str_replace('_', ' ', $role->name) }}
                         </h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                        <p class="text-xs text-gray-400 dark:text-gray-400">
                             {{ $role->name === 'company_admin' ? 'Applies to all company admins' : 'Applies to all regular users' }}
                         </p>
                     </div>
@@ -90,34 +90,34 @@
                     @foreach($permissionGroups as $groupName => $group)
                     <div>
                         <div class="flex items-center space-x-2 mb-3">
-                            <svg class="w-4 h-4 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg class="w-4 h-4 text-gray-400 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $group['icon'] }}"/>
                             </svg>
-                            <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">{{ $groupName }}</h4>
+                            <h4 class="text-sm font-semibold text-gray-300 uppercase tracking-wider">{{ $groupName }}</h4>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             @foreach($group['permissions'] as $perm)
                             <label class="flex items-center p-3 rounded-xl cursor-pointer group
-                                          hover:bg-gray-50 dark:hover:bg-gray-800/30
-                                          ring-1 ring-gray-200/60 dark:ring-gray-700/40
+                                          hover:bg-white/10 dark:hover:bg-gray-800/30
+                                          ring-1 ring-white/10 dark:ring-gray-700/40
                                           transition-colors">
                                 <input type="checkbox"
                                        name="permissions[]"
                                        value="{{ $perm['name'] }}"
                                        {{ $role->hasPermissionTo($perm['name']) ? 'checked' : '' }}
-                                       class="w-4 h-4 rounded border-gray-300 dark:border-gray-600 text-blue-600 focus:ring-blue-500 bg-white/50 dark:bg-gray-800/50">
+                                       class="w-4 h-4 rounded border-white/10 dark:border-white/10 text-blue-600 focus:ring-blue-500 bg-white/50 dark:bg-white/5">
                                 <div class="ml-3 flex-1 min-w-0">
-                                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+                                    <span class="text-sm font-medium text-gray-300 group-hover:text-gray-200 dark:group-hover:text-white transition-colors">
                                         {{ $perm['label'] }}
                                     </span>
-                                    <p class="text-xs text-gray-400 dark:text-gray-500 font-mono">{{ $perm['name'] }}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-400 font-mono">{{ $perm['name'] }}</p>
                                 </div>
                             </label>
                             @endforeach
                         </div>
                     </div>
                     @if(!$loop->last)
-                    <div class="border-t border-gray-200/60 dark:border-gray-700/40"></div>
+                    <div class="border-t border-white/10/60 dark:dark:border-white/12/40"></div>
                     @endif
                     @endforeach
                 </div>

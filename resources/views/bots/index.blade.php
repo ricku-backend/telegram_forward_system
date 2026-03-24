@@ -10,7 +10,7 @@
             <h2 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 dark:from-blue-400 dark:via-blue-500 dark:to-cyan-400 bg-clip-text text-transparent">
                 Telegram Bots
             </h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your Telegram bots, webhooks and connections</p>
+            <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Manage your Telegram bots, webhooks and connections</p>
         </div>
         <div class="flex-shrink-0">
             <a href="{{ route('bots.create') }}"
@@ -33,8 +33,8 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Total</p>
-                    <p class="text-xl font-bold text-gray-900 dark:text-white">{{ $bots->total() }}</p>
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider">Total</p>
+                    <p class="text-xl font-bold text-white">{{ $bots->total() }}</p>
                 </div>
             </div>
         </div>
@@ -46,21 +46,21 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Active</p>
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider">Active</p>
                     <p class="text-xl font-bold text-green-600 dark:text-green-400">{{ $bots->where('is_active', true)->count() }}</p>
                 </div>
             </div>
         </div>
         <div class="glass-card p-4 sm:p-5">
             <div class="flex items-center space-x-3">
-                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-700/40">
-                    <svg class="w-5 h-5 text-gray-500 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-white/10 dark:bg-gray-700/40">
+                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636a9 9 0 010 12.728m0 0l-2.829-2.829m2.829 2.829L21 21M15.536 8.464a5 5 0 010 7.072m0 0l-2.829-2.829m-4.243 2.829a4.978 4.978 0 01-1.414-2.83m-1.414 5.658a9 9 0 01-2.167-9.238m7.824 2.167a1 1 0 111.414 1.414m-1.414-1.414L3 3"/>
                     </svg>
                 </div>
                 <div>
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Inactive</p>
-                    <p class="text-xl font-bold text-gray-500 dark:text-gray-400">{{ $bots->where('is_active', false)->count() }}</p>
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider">Inactive</p>
+                    <p class="text-xl font-bold text-gray-400 dark:text-gray-400">{{ $bots->where('is_active', false)->count() }}</p>
                 </div>
             </div>
         </div>
@@ -72,7 +72,7 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Groups</p>
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider">Groups</p>
                     <p class="text-xl font-bold text-purple-600 dark:text-purple-400">{{ $bots->sum(fn($b) => $b->groups->count()) }}</p>
                 </div>
             </div>
@@ -81,7 +81,7 @@
 
     <!-- Bot Cards -->
     @forelse($bots as $bot)
-    <div class="glass-card overflow-hidden card-hover" x-data="{ showActions: false }">
+    <div class="glass-card overflow-hidden card-hover" x-data="{ showActions: false }" data-bot-id="{{ $bot->id }}">
         <div class="p-5 sm:p-6">
             <!-- Top Row: Bot info + status -->
             <div class="flex items-start justify-between gap-4">
@@ -91,13 +91,13 @@
                                 {{ $bot->is_active 
                                     ? 'bg-gradient-to-br from-blue-500 to-cyan-500 dark:from-blue-600 dark:to-cyan-600 shadow-lg shadow-blue-500/25' 
                                     : 'bg-gray-200 dark:bg-gray-700' }}">
-                        <svg class="w-6 h-6 {{ $bot->is_active ? 'text-white' : 'text-gray-400 dark:text-gray-500' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-6 h-6 {{ $bot->is_active ? 'text-white' : 'text-gray-400 dark:text-gray-400' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
                         </svg>
                     </div>
                     <!-- Name & Username -->
                     <div class="min-w-0">
-                        <h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-white truncate">
+                        <h3 class="text-base sm:text-lg font-semibold text-white truncate">
                             {{ $bot->name }}
                         </h3>
                         @if($bot->bot_username)
@@ -109,7 +109,7 @@
                             </svg>
                         </a>
                         @else
-                        <p class="text-sm text-gray-400 dark:text-gray-500">No username set</p>
+                        <p class="text-sm text-gray-400 dark:text-gray-400">No username set</p>
                         @endif
                     </div>
                 </div>
@@ -117,19 +117,19 @@
                 <!-- Status Badge + More Button -->
                 <div class="flex items-center space-x-2 flex-shrink-0">
                     @if($bot->is_active)
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-400 ring-1 ring-green-600/10 dark:ring-green-400/20">
+                    <span id="bot-status-badge-{{ $bot->id }}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-400 ring-1 ring-green-600/10 dark:ring-green-400/20">
                         <span class="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400 mr-1.5 animate-pulse"></span>
                         Active
                     </span>
                     @else
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-500/15 text-gray-600 dark:text-gray-400 ring-1 ring-gray-600/10 dark:ring-gray-400/20">
+                    <span id="bot-status-badge-{{ $bot->id }}" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 dark:bg-gray-500/15 text-gray-300 dark:text-gray-400 ring-1 ring-gray-600/10 dark:ring-gray-400/20">
                         <span class="w-1.5 h-1.5 rounded-full bg-gray-400 dark:bg-gray-500 mr-1.5"></span>
                         Inactive
                     </span>
                     @endif
 
                     <!-- Mobile toggle for actions -->
-                    <button @click="showActions = !showActions" class="sm:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700/50">
+                    <button @click="showActions = !showActions" class="sm:hidden p-1.5 rounded-lg text-gray-400 hover:text-gray-300 dark:hover:text-gray-300 hover:bg-white/10 dark:hover:bg-gray-700/50">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
                         </svg>
@@ -140,8 +140,8 @@
             <!-- Info Pills Row -->
             <div class="mt-4 flex flex-wrap items-center gap-2 sm:gap-3">
                 <!-- Company -->
-                <div class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-gray-800/60 text-xs font-medium text-gray-600 dark:text-gray-400 ring-1 ring-gray-200/60 dark:ring-gray-700/60">
-                    <svg class="w-3.5 h-3.5 mr-1.5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="inline-flex items-center px-3 py-1.5 rounded-lg bg-white/5 dark:bg-white/5/60 text-xs font-medium text-gray-300 dark:text-gray-400 ring-1 ring-white/10 dark:ring-gray-700/60">
+                    <svg class="w-3.5 h-3.5 mr-1.5 text-gray-400 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                     </svg>
                     {{ $bot->company->name ?? 'No Company' }}
@@ -157,7 +157,7 @@
 
                 <!-- Webhook Status -->
                 <div class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium ring-1
-                            bg-gray-50 dark:bg-gray-800/60 text-gray-600 dark:text-gray-400 ring-gray-200/60 dark:ring-gray-700/60"
+                            bg-white/5 dark:bg-white/5/60 text-gray-300 dark:text-gray-400 ring-white/10 dark:ring-gray-700/60"
                      id="webhook-pill-{{ $bot->id }}">
                     <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
@@ -185,9 +185,9 @@
                     </a>
                     <a href="{{ route('bots.edit', $bot) }}"
                        class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-medium
-                              bg-gray-50 dark:bg-gray-800/60 text-gray-700 dark:text-gray-300
-                              hover:bg-gray-100 dark:hover:bg-gray-700/60
-                              ring-1 ring-gray-200/60 dark:ring-gray-700/60
+                              bg-white/5 dark:bg-white/5/60 text-gray-300
+                              hover:bg-white/10 dark:hover:bg-gray-700/60
+                              ring-1 ring-white/10 dark:ring-gray-700/60
                               transition-colors duration-150">
                         <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -237,8 +237,8 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
             </svg>
         </div>
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white">No bots yet</h3>
-        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400 max-w-sm mx-auto">
+        <h3 class="text-lg font-semibold text-white">No bots yet</h3>
+        <p class="mt-2 text-sm text-gray-400 dark:text-gray-400 max-w-sm mx-auto">
             Create your first Telegram bot to start forwarding messages between groups.
         </p>
         <div class="mt-6">
@@ -295,6 +295,22 @@ document.addEventListener('DOMContentLoaded', function() {
     @foreach($bots as $bot)
         checkWebhook({{ $bot->id }});
     @endforeach
+
+    const userId = {{ (int) auth()->id() }};
+    if (!window.Echo || !userId) return;
+
+    window.Echo.private('bots.' + userId).listen('BotStatusUpdated', (e) => {
+        const badge = document.getElementById(`bot-status-badge-${e.bot_id}`);
+        if (!badge) return;
+
+        if (e.status === 'active') {
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-400 ring-1 ring-green-600/10 dark:ring-green-400/20';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-green-500 dark:bg-green-400 mr-1.5 animate-pulse"></span>Active';
+        } else {
+            badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 dark:bg-gray-500/15 text-gray-300 dark:text-gray-400 ring-1 ring-gray-600/10 dark:ring-gray-400/20';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-gray-400 dark:bg-gray-500 mr-1.5"></span>Inactive';
+        }
+    });
 });
 </script>
 @endsection

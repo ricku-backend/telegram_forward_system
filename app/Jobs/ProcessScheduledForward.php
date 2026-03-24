@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\ScheduledForward;
 use App\Models\TelegramGroup;
+use App\Models\Channel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -46,7 +47,11 @@ class ProcessScheduledForward implements ShouldQueue
             }
 
             $telegram = new Api($bot->bot_token);
-            $targetGroups = TelegramGroup::whereIn('id', $scheduled->target_group_ids)
+            $targetGroups = TelegramGroup::whereIn('id', $scheduled->target_group_ids ?? [])
+                ->where('is_active', true)
+                ->get();
+
+            $targetChannels = Channel::whereIn('id', $scheduled->target_channel_ids ?? [])
                 ->where('is_active', true)
                 ->get();
 
@@ -92,6 +97,25 @@ class ProcessScheduledForward implements ShouldQueue
                 }
             }
 
+            foreach ($targetChannels as $channel) {
+                try {
+                    $params = [
+                        'chat_id' => $channel->channel_id,
+                    ];
+
+                    $result = $this->sendByType($telegram, $scheduled, $params, $mediaInput, $fileIdForReuse);
+
+                    if ($result && !$fileIdForReuse) {
+                        $fileIdForReuse = $this->extractFileIdFromResult($result, $scheduled->message_type);
+                    }
+
+                    $sentTo[] = $channel->channel_id;
+                    Log::info("Sent scheduled message to channel {$channel->channel_name}");
+                } catch (\Exception $e) {
+                    Log::error("Failed to send scheduled message to channel {$channel->channel_name}: " . $e->getMessage());
+                }
+            }
+
             // Store the Telegram file_id for potential future use
             $updateData = [
                 'is_sent' => true,
@@ -110,7 +134,7 @@ class ProcessScheduledForward implements ShouldQueue
                 $scheduled->update(['media_local_path' => null]);
             }
 
-            Log::info("Scheduled forward #{$scheduled->id} sent to " . count($sentTo) . " groups");
+            Log::info("Scheduled forward #{$scheduled->id} sent to " . count($sentTo) . " target chats");
 
         } catch (\Exception $e) {
             Log::error("Scheduled forward processing failed: " . $e->getMessage());

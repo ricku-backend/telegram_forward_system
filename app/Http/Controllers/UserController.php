@@ -15,11 +15,27 @@ class UserController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        
-        $users = User::with(['company', 'roles'])
+
+        $users = User::with(['company', 'roles', 'socialAccounts'])
             ->when(!$user->isSuperAdmin(), fn($q) => $q->where('company_id', $user->company_id))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = trim((string) $request->search);
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->filled('role'), fn($q) => $q->where('role', $request->role))
+            ->when($request->filled('status'), function ($q) use ($request) {
+                if ($request->status === 'verified') {
+                    $q->whereNotNull('email_verified_at');
+                } elseif ($request->status === 'unverified') {
+                    $q->whereNull('email_verified_at');
+                }
+            })
             ->latest()
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('users.index', compact('users'));
     }

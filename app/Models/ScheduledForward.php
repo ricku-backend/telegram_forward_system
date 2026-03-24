@@ -21,6 +21,7 @@ class ScheduledForward extends Model
         'media_file_size',
         'media_local_path',
         'target_group_ids',
+        'target_channel_ids',
         'created_by_user_id',
         'created_by_username',
         'scheduled_at',
@@ -30,6 +31,7 @@ class ScheduledForward extends Model
 
     protected $casts = [
         'target_group_ids' => 'array',
+        'target_channel_ids' => 'array',
         'scheduled_at' => 'datetime',
         'is_sent' => 'boolean',
         'sent_at' => 'datetime',

@@ -9,14 +9,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('telegram_bots', function (Blueprint $table) {
-            $table->text('bot_token')->change();
+            $table->dropUnique(['bot_token']);
+            $table->string('bot_token', 500)->change();
+            $table->unique('bot_token');
         });
     }
 
     public function down(): void
     {
         Schema::table('telegram_bots', function (Blueprint $table) {
+            $table->dropUnique(['bot_token']);
             $table->string('bot_token')->change();
+            $table->unique('bot_token');
         });
     }
 };

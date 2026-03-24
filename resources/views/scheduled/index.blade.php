@@ -10,7 +10,7 @@
             <h2 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 dark:from-blue-400 dark:via-blue-500 dark:to-cyan-400 bg-clip-text text-transparent">
                 Scheduled Messages
             </h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage and schedule message forwards with media support</p>
+            <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Manage and schedule message forwards with media support</p>
         </div>
         @can('manage_scheduled_forwards')
         <div class="mt-4 sm:mt-0">
@@ -27,8 +27,8 @@
         <div class="p-4">
             <form method="GET" class="flex flex-wrap gap-3 items-end">
                 <div>
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Status</label>
-                    <select name="status" class="px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-xs font-medium text-gray-400 dark:text-gray-400 mb-1">Status</label>
+                    <select name="status" class="px-3 py-2 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-blue-500">
                         <option value="">All Status</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>⏳ Pending</option>
                         <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>✓ Sent</option>
@@ -36,8 +36,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Bot</label>
-                    <select name="bot_id" class="px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-xs font-medium text-gray-400 dark:text-gray-400 mb-1">Bot</label>
+                    <select name="bot_id" class="px-3 py-2 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-blue-500">
                         <option value="">All Bots</option>
                         @foreach($bots as $bot)
                         <option value="{{ $bot->id }}" {{ request('bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
@@ -45,8 +45,8 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Type</label>
-                    <select name="type" class="px-3 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-xs font-medium text-gray-400 dark:text-gray-400 mb-1">Type</label>
+                    <select name="type" class="px-3 py-2 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-blue-500">
                         <option value="">All Types</option>
                         <option value="text" {{ request('type') == 'text' ? 'selected' : '' }}>💬 Text</option>
                         <option value="photo" {{ request('type') == 'photo' ? 'selected' : '' }}>📷 Photo</option>
@@ -55,11 +55,11 @@
                         <option value="audio" {{ request('type') == 'audio' ? 'selected' : '' }}>🎵 Audio</option>
                     </select>
                 </div>
-                <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 ring-1 ring-gray-200 dark:ring-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors">
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-300 ring-1 ring-gray-200 dark:ring-gray-700 hover:bg-white/10 dark:hover:bg-gray-700/50 transition-colors">
                     Filter
                 </button>
                 @if(request()->hasAny(['status', 'bot_id', 'type']))
-                <a href="{{ route('scheduled.index') }}" class="px-4 py-2 rounded-xl text-sm text-gray-500 dark:text-gray-400 hover:text-red-500 transition-colors">Clear</a>
+                <a href="{{ route('scheduled.index') }}" class="px-4 py-2 rounded-xl text-sm text-gray-400 dark:text-gray-400 hover:text-red-500 transition-colors">Clear</a>
                 @endif
             </form>
         </div>
@@ -92,22 +92,22 @@
                                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium {{ $badge['bg'] }} {{ $badge['text'] }}">
                                     {{ $badge['icon'] }} {{ $badge['label'] }}
                                 </span>
-                                <span class="text-xs text-gray-500 dark:text-gray-400">{{ $item->telegramBot->name ?? 'Unknown Bot' }}</span>
+                                <span class="text-xs text-gray-400 dark:text-gray-400">{{ $item->telegramBot->name ?? 'Unknown Bot' }}</span>
                             </div>
                             <div class="text-right">
-                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $item->scheduled_at->format('M d, Y') }}</p>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $item->scheduled_at->format('H:i') }} • {{ $item->scheduled_at->diffForHumans() }}</p>
+                                <p class="text-sm font-medium text-white">{{ $item->scheduled_at->format('M d, Y') }}</p>
+                                <p class="text-xs text-gray-400 dark:text-gray-400">{{ $item->scheduled_at->format('H:i') }} • {{ $item->scheduled_at->diffForHumans() }}</p>
                             </div>
                         </div>
 
                         {{-- Message preview --}}
-                        <p class="text-sm text-gray-900 dark:text-gray-300 mb-2 line-clamp-2">
+                        <p class="text-sm text-gray-200 dark:text-gray-300 mb-2 line-clamp-2">
                             {{ $item->message_content ?: ($item->has_media ? '[' . ucfirst($item->message_type) . ']' : 'No content') }}
                         </p>
 
                         {{-- Media file info --}}
                         @if($item->has_media)
-                        <div class="flex items-center text-xs text-gray-500 dark:text-gray-400 mb-2">
+                        <div class="flex items-center text-xs text-gray-400 dark:text-gray-400 mb-2">
                             <span class="mr-1">{{ $item->type_icon }}</span>
                             <span>{{ $item->media_file_name ?? ucfirst($item->message_type) }}</span>
                             @if($item->media_file_size_human)
@@ -119,10 +119,10 @@
 
                         {{-- Target groups --}}
                         <div class="flex items-center flex-wrap gap-1.5">
-                            <span class="text-xs text-gray-500 dark:text-gray-400">→</span>
+                            <span class="text-xs text-gray-400 dark:text-gray-400">→</span>
                             @php $groupNames = $item->target_group_names; @endphp
                             @foreach(array_slice($groupNames, 0, 3) as $name)
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">{{ $name }}</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-white/10 dark:bg-gray-700 text-gray-300">{{ $name }}</span>
                             @endforeach
                             @if(count($groupNames) > 3)
                             <span class="text-xs text-gray-400">+{{ count($groupNames) - 3 }} more</span>
@@ -132,7 +132,7 @@
                         </div>
 
                         {{-- Created by --}}
-                        <p class="mt-1 text-xs text-gray-400 dark:text-gray-500">By: {{ $item->created_by_username ?? 'Unknown' }}</p>
+                        <p class="mt-1 text-xs text-gray-400 dark:text-gray-400">By: {{ $item->created_by_username ?? 'Unknown' }}</p>
 
                         @if($item->is_sent && $item->sent_at)
                         <p class="mt-1 text-xs text-green-600 dark:text-green-400">✓ Sent at {{ $item->sent_at->format('M d, H:i') }}</p>
@@ -165,11 +165,11 @@
         @empty
         <div class="glass-card overflow-hidden">
             <div class="p-12 text-center">
-                <svg class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                <h3 class="mt-3 text-sm font-medium text-gray-900 dark:text-white">No scheduled messages</h3>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Schedule your first message to send later.</p>
+                <h3 class="mt-3 text-sm font-medium text-white">No scheduled messages</h3>
+                <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Schedule your first message to send later.</p>
                 @can('manage_scheduled_forwards')
                 <a href="{{ route('scheduled.create') }}" class="mt-4 inline-flex items-center px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-sm font-medium shadow-lg shadow-blue-500/25 hover:shadow-xl transition-all">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>

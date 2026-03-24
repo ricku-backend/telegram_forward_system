@@ -8,8 +8,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
-                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Identity Verified</h1>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Set your new password for <strong class="text-gray-700 dark:text-gray-300">{{ $email }}</strong></p>
+                <h1 class="text-2xl font-bold text-white">Identity Verified</h1>
+                <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Set your new password for <strong class="text-gray-300">{{ $email }}</strong></p>
             </div>
 
             <!-- Card -->
@@ -30,12 +30,12 @@
                     <div class="space-y-5">
                         <!-- New Password -->
                         <div>
-                            <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                            <label for="password" class="block text-sm font-medium text-gray-300 mb-1.5">
                                 New Password
                             </label>
                             <div class="relative" x-data="{ show: false }">
                                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                                     </svg>
                                 </div>
@@ -46,8 +46,8 @@
                                        autofocus
                                        autocomplete="new-password"
                                        placeholder="••••••••"
-                                       class="w-full pl-11 pr-12 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm">
-                                <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 transition-colors">
+                                       class="w-full pl-11 pr-12 py-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm">
+                                <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 dark:text-gray-400 hover:text-gray-300 dark:hover:text-gray-400 transition-colors">
                                     <svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -64,12 +64,12 @@
 
                         <!-- Confirm Password -->
                         <div>
-                            <label for="password_confirmation" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                            <label for="password_confirmation" class="block text-sm font-medium text-gray-300 mb-1.5">
                                 Confirm New Password
                             </label>
                             <div class="relative" x-data="{ show: false }">
                                 <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <svg class="w-5 h-5 text-gray-400 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                     </svg>
                                 </div>
@@ -79,8 +79,8 @@
                                        required
                                        autocomplete="new-password"
                                        placeholder="••••••••"
-                                       class="w-full pl-11 pr-12 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm">
-                                <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 transition-colors">
+                                       class="w-full pl-11 pr-12 py-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white placeholder-gray-400 dark:placeholder-gray-500 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors text-sm">
+                                <button type="button" @click="show = !show" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-400 dark:text-gray-400 hover:text-gray-300 dark:hover:text-gray-400 transition-colors">
                                     <svg x-show="!show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
@@ -93,8 +93,8 @@
                         </div>
 
                         <!-- Password requirements hint -->
-                        <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/40 ring-1 ring-gray-200/60 dark:ring-gray-700/60">
-                            <p class="text-xs text-gray-500 dark:text-gray-400 flex items-start">
+                        <div class="p-3 rounded-xl bg-white/5 dark:bg-white/5/40 ring-1 ring-white/10 dark:ring-gray-700/60">
+                            <p class="text-xs text-gray-400 dark:text-gray-400 flex items-start">
                                 <svg class="w-4 h-4 mr-1.5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
@@ -121,7 +121,7 @@
             </div>
 
             <!-- Footer -->
-            <p class="mt-8 text-center text-xs text-gray-400 dark:text-gray-500">
+            <p class="mt-8 text-center text-xs text-gray-400 dark:text-gray-400">
                 &copy; {{ date('Y') }} {{ config('app.name') }}. All rights reserved.
             </p>
         </div>

@@ -17,7 +17,7 @@
         <h2 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 dark:from-blue-400 dark:via-blue-500 dark:to-cyan-400 bg-clip-text text-transparent">
             Profile Settings
         </h2>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Manage your account settings and security preferences.</p>
+        <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Manage your account settings and security preferences.</p>
     </div>
 
     <!-- Success Messages -->
@@ -42,6 +42,13 @@
             <p class="text-sm text-green-700 dark:text-green-400">Font preference updated. Refresh the page to see the change.</p>
         </div>
     </div>
+    @elseif(session('error'))
+    <div class="rounded-xl bg-red-50 dark:bg-red-900/20 p-4 ring-1 ring-red-200 dark:ring-red-800">
+        <div class="flex items-center">
+            <svg class="w-5 h-5 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <p class="text-sm text-red-700 dark:text-red-400">{{ session('error') }}</p>
+        </div>
+    </div>
     @endif
 
     <!-- Profile Photo -->
@@ -54,8 +61,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Profile Photo</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Upload a profile picture. Max 2MB. JPG, PNG, GIF, or WebP.</p>
+                    <h3 class="text-base font-semibold text-white">Profile Photo</h3>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Upload a profile picture. Max 2MB. JPG, PNG, GIF, or WebP.</p>
                 </div>
             </div>
         </div>
@@ -88,10 +95,34 @@
                         </button>
                     </form>
                     @endif
-                    <p class="text-xs text-gray-400 dark:text-gray-500">Click the image or button to upload.</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Click the image or button to upload.</p>
                 </div>
             </div>
             @error('avatar')<p class="mt-3 text-sm text-red-600 dark:text-red-400">{{ $message }}</p>@enderror
+
+            @if(($socialAccounts ?? collect())->isNotEmpty())
+            <div class="mt-7 pt-6 border-t border-white/10/60 dark:dark:border-white/12/50">
+                <h4 class="text-sm font-semibold text-white mb-3">Use Social Profile Image</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    @foreach($socialAccounts as $social)
+                    <div class="rounded-xl border border-white/10 dark:dark:border-white/12 bg-white/5 dark:bg-white/5 p-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="{{ $social->provider_avatar }}" alt="{{ $social->provider }} avatar" class="w-10 h-10 rounded-full object-cover">
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold text-white capitalize truncate">{{ $social->provider }}</p>
+                                <p class="text-xs text-gray-400 dark:text-gray-400 truncate">{{ $social->provider_username ?: ($social->provider_email ?: 'Connected') }}</p>
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ route('profile.avatar.social') }}">
+                            @csrf
+                            <input type="hidden" name="social_account_id" value="{{ $social->id }}">
+                            <button type="submit" class="text-xs px-2.5 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">Use</button>
+                        </form>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </div>
     </section>
 
@@ -105,8 +136,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Font Preference</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Choose a personal font. This only affects your own view. Other users won't see this change.</p>
+                    <h3 class="text-base font-semibold text-white">Font Preference</h3>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Choose a personal font. This only affects your own view. Other users won't see this change.</p>
                 </div>
             </div>
         </div>
@@ -122,14 +153,14 @@
                                @change="selected = '__global__'; previewFamily = {!! json_encode(\App\Models\SiteSetting::fontConfig(\App\Models\SiteSetting::globalFont())['family']) !!}"
                                class="sr-only peer">
                         <div class="p-4 rounded-2xl ring-1 transition-all duration-200
-                                    ring-gray-200/60 dark:ring-gray-700/40
+                                    ring-white/10 dark:ring-gray-700/40
                                     peer-checked:ring-2 peer-checked:ring-blue-500 peer-checked:bg-blue-50/50 dark:peer-checked:bg-blue-900/20
                                     hover:ring-blue-300 dark:hover:ring-blue-600/40">
                             <div class="flex items-center space-x-3">
                                 <span class="text-lg">🌐</span>
                                 <div>
-                                    <p class="text-sm font-semibold text-gray-900 dark:text-white">Use Global Default ({{ $globalFontName }})</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Follow whatever the admin sets as the site font.</p>
+                                    <p class="text-sm font-semibold text-white">Use Global Default ({{ $globalFontName }})</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-400">Follow whatever the admin sets as the site font.</p>
                                 </div>
                             </div>
                         </div>
@@ -144,15 +175,15 @@
                     <label class="relative cursor-pointer group">
                         <input type="radio" name="font_preference" value="{{ $key }}"
                                {{ $currentFont === $key ? 'checked' : '' }}
-                               @change="selected = '{{ $key }}'; previewFamily = '{{ $font['family'] }}'"
+                               @change="selected = @js($key); previewFamily = @js($font['family'])"
                                class="sr-only peer">
                         <div class="p-3 rounded-2xl ring-1 transition-all duration-200
-                                    ring-gray-200/60 dark:ring-gray-700/40
+                                    ring-white/10 dark:ring-gray-700/40
                                     peer-checked:ring-2 peer-checked:ring-blue-500 peer-checked:bg-blue-50/50 dark:peer-checked:bg-blue-900/20
                                     hover:ring-blue-300 dark:hover:ring-blue-600/40 hover:shadow-md">
-                            <p class="text-sm font-semibold text-gray-900 dark:text-white" style="font-family: {{ $font['family'] }}">{{ $font['name'] }}</p>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $font['preview'] }}</p>
-                            <p class="text-xs text-gray-600 dark:text-gray-300 mt-1.5" style="font-family: {{ $font['family'] }}">Quick brown fox jumps.</p>
+                            <p class="text-sm font-semibold text-white" style="font-family: {{ $font['family'] }}">{{ $font['name'] }}</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5">{{ $font['preview'] }}</p>
+                            <p class="text-xs text-gray-400 dark:text-gray-300 mt-1.5" style="font-family: {{ $font['family'] }}">Quick brown fox jumps.</p>
                         </div>
                         <div class="absolute top-2 right-2 w-4 h-4 rounded-full bg-blue-500 text-white items-center justify-center hidden peer-checked:flex">
                             <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
@@ -161,11 +192,11 @@
                     @endforeach
                 </div>
 
-                <div class="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 ring-1 ring-gray-200/60 dark:ring-gray-700/40 mb-6"
+                <div class="p-4 rounded-xl bg-white/5 dark:bg-white/5 ring-1 ring-white/10 dark:ring-gray-700/40 mb-6"
                      :style="'font-family: ' + previewFamily">
-                    <p class="text-xs text-gray-400 dark:text-gray-500 mb-2">Your Preview:</p>
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Hello, {{ $user->name }}!</h3>
-                    <p class="text-sm text-gray-600 dark:text-gray-400">This is how the dashboard will look with your chosen font.</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400 mb-2">Your Preview:</p>
+                    <h3 class="text-lg font-bold text-white mb-1">Hello, {{ $user->name }}!</h3>
+                    <p class="text-sm text-gray-400 dark:text-gray-400">This is how the dashboard will look with your chosen font.</p>
                 </div>
 
                 <div class="flex justify-end">
@@ -187,8 +218,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Profile Information</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Update your name and email address.</p>
+                    <h3 class="text-base font-semibold text-white">Profile Information</h3>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Update your name and email address.</p>
                 </div>
             </div>
         </div>
@@ -207,8 +238,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Update Password</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Use a strong, unique password to keep your account secure.</p>
+                    <h3 class="text-base font-semibold text-white">Update Password</h3>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Use a strong, unique password to keep your account secure.</p>
                 </div>
             </div>
         </div>
@@ -228,8 +259,8 @@
                         </svg>
                     </div>
                     <div>
-                        <h3 class="text-base font-semibold text-gray-900 dark:text-white">Two-Factor Authentication</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">Add an extra layer of security to your account.</p>
+                        <h3 class="text-base font-semibold text-white">Two-Factor Authentication</h3>
+                        <p class="text-xs text-gray-400 dark:text-gray-400">Add an extra layer of security to your account.</p>
                     </div>
                 </div>
                 @if(auth()->user()->hasTwoFactorEnabled())
@@ -238,7 +269,7 @@
                         Enabled
                     </span>
                 @else
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 dark:bg-gray-500/15 text-gray-600 dark:text-gray-400 ring-1 ring-gray-600/10 dark:ring-gray-400/20">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 dark:bg-gray-500/15 text-gray-400 dark:text-gray-400 ring-1 ring-gray-600/10 dark:ring-gray-400/20">
                         Disabled
                     </span>
                 @endif
@@ -259,28 +290,28 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Account Information</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Your account details and role.</p>
+                    <h3 class="text-base font-semibold text-white">Account Information</h3>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Your account details and role.</p>
                 </div>
             </div>
         </div>
         <div class="p-6 sm:p-8">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Role</p>
-                    <p class="text-sm font-semibold text-gray-900 dark:text-white capitalize">{{ str_replace('_', ' ', auth()->user()->role) }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/10 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">Role</p>
+                    <p class="text-sm font-semibold text-white capitalize">{{ str_replace('_', ' ', auth()->user()->role) }}</p>
                 </div>
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Company</p>
-                    <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ auth()->user()->company->name ?? 'No Company' }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/10 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">Company</p>
+                    <p class="text-sm font-semibold text-white">{{ auth()->user()->company->name ?? 'No Company' }}</p>
                 </div>
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Member Since</p>
-                    <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ auth()->user()->created_at->format('M d, Y') }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/10 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">Member Since</p>
+                    <p class="text-sm font-semibold text-white">{{ auth()->user()->created_at->format('M d, Y') }}</p>
                 </div>
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <p class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">2FA Status</p>
-                    <p class="text-sm font-semibold {{ auth()->user()->hasTwoFactorEnabled() ? 'text-green-600 dark:text-green-400' : 'text-gray-500 dark:text-gray-400' }}">
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/10 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <p class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">2FA Status</p>
+                    <p class="text-sm font-semibold {{ auth()->user()->hasTwoFactorEnabled() ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-400' }}">
                         {{ auth()->user()->hasTwoFactorEnabled() ? 'Protected' : 'Not Enabled' }}
                     </p>
                 </div>
@@ -298,8 +329,8 @@
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-semibold text-gray-900 dark:text-white">Danger Zone</h3>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Permanently delete your account and all associated data.</p>
+                    <h3 class="text-base font-semibold text-white">Danger Zone</h3>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Permanently delete your account and all associated data.</p>
                 </div>
             </div>
         </div>

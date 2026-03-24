@@ -7,10 +7,10 @@
     {{-- Page Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
         <div>
-            <h2 class="text-4xl font-bold text-gray-900 dark:text-white tracking-tight">
+            <h2 class="text-4xl font-bold text-white tracking-tight">
                 Telegram Groups
             </h2>
-            <p class="mt-3 text-lg text-gray-500 dark:text-gray-400">
+            <p class="mt-3 text-lg text-gray-400 dark:text-gray-400">
                 Manage your groups and their specific topics.
             </p>
         </div>
@@ -40,23 +40,23 @@
                 }
             @endphp
 
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden transition-shadow hover:shadow-md duration-300">
+            <div class="bg-white/5 dark:bg-white/5 rounded-2xl shadow-sm border border-white/10 dark:dark:border-white/12 overflow-hidden transition-shadow hover:shadow-md duration-300">
                 
                 {{-- Card Header (Parent Group Info) --}}
-                <div class="bg-gray-50/50 dark:bg-gray-800/80 px-8 py-6 border-b border-gray-100 dark:border-gray-700 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div class="bg-white/5/50 dark:bg-white/5/80 px-8 py-6 border-b border-gray-100 dark:dark:border-white/12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                     <div class="flex items-center gap-5">
                         <div class="h-14 w-14 rounded-2xl bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-sm">
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         </div>
                         <div>
-                            <h3 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-3">
+                            <h3 class="text-2xl font-bold text-white flex items-center gap-3">
                                 {{ $displayName }}
                                 @if($parentGroup->department)
-                                <span class="px-3 py-1 rounded-lg text-sm font-semibold bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">{{ $parentGroup->department }}</span>
+                                <span class="px-3 py-1 rounded-lg text-sm font-semibold bg-gray-200 dark:bg-gray-700 text-gray-300 dark:text-gray-300">{{ $parentGroup->department }}</span>
                                 @endif
                             </h3>
-                            <div class="flex items-center gap-3 mt-2 text-base text-gray-500 dark:text-gray-400">
-                                <span class="font-mono bg-gray-100 dark:bg-gray-700/50 px-2 py-0.5 rounded text-sm tracking-wide">ID: {{ $chatId }}</span>
+                            <div class="flex items-center gap-3 mt-2 text-base text-gray-400 dark:text-gray-400">
+                                <span class="font-mono bg-white/10 dark:bg-gray-700/50 px-2 py-0.5 rounded text-sm tracking-wide">ID: {{ $chatId }}</span>
                             </div>
                         </div>
                     </div>
@@ -66,7 +66,7 @@
                 <div class="overflow-x-auto">
                     <table class="min-w-full text-left">
                         <thead>
-                            <tr class="text-xs sm:text-sm font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:border-gray-700/50">
+                            <tr class="text-xs sm:text-sm font-semibold text-gray-400 uppercase tracking-wider border-b border-gray-100 dark:dark:border-white/12/50">
                                 <th class="px-8 py-5 w-1/3">Topic / Channel</th>
                                 <th class="px-8 py-5">Topic ID</th>
                                 <th class="px-8 py-5">Bot</th>
@@ -76,7 +76,7 @@
                         </thead>
                         <tbody class="divide-y divide-gray-50 dark:divide-gray-700/30 text-base">
                             @foreach($groupItems as $item)
-                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700/20 transition-colors group">
+                            <tr class="hover:bg-white/10 dark:hover:bg-gray-700/20 transition-colors group">
                                 
                                 {{-- Topic Name --}}
                                 <td class="px-8 py-6">
@@ -86,17 +86,17 @@
                                             <div class="text-purple-500 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 p-2.5 rounded-xl">
                                                 <span class="text-xl font-bold leading-none w-5 h-5 flex items-center justify-center">#</span>
                                             </div>
-                                            <span class="font-semibold text-gray-800 dark:text-gray-200 text-lg">{{ $item->topic_name }}</span>
+                                            <span class="font-semibold text-gray-200 dark:text-gray-200 text-lg">{{ $item->topic_name }}</span>
                                         @elseif($item->is_forum)
                                             <div class="text-amber-500 bg-amber-50 dark:bg-amber-900/20 p-2.5 rounded-xl">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
                                             </div>
-                                            <span class="font-semibold text-gray-800 dark:text-gray-200 text-lg">General Forum</span>
+                                            <span class="font-semibold text-gray-200 dark:text-gray-200 text-lg">General Forum</span>
                                         @else
                                             <div class="text-blue-500 bg-blue-50 dark:bg-blue-900/20 p-2.5 rounded-xl">
                                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                                             </div>
-                                            <span class="font-medium text-gray-500 dark:text-gray-400 italic text-lg">Main Chat</span>
+                                            <span class="font-medium text-gray-400 dark:text-gray-400 italic text-lg">Main Chat</span>
                                         @endif
                                     </div>
                                 </td>
@@ -113,7 +113,7 @@
                                 </td>
 
                                 {{-- Bot Name --}}
-                                <td class="px-8 py-6 text-gray-600 dark:text-gray-400">
+                                <td class="px-8 py-6 text-gray-300 dark:text-gray-400">
                                     {{ $item->telegramBot->name ?? 'Unknown Bot' }}
                                 </td>
 
@@ -124,7 +124,7 @@
                                             Active
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center justify-center w-24 py-1 rounded-lg text-sm font-semibold bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 border border-gray-200 dark:border-gray-600">
+                                        <span class="inline-flex items-center justify-center w-24 py-1 rounded-lg text-sm font-semibold bg-white/10 text-gray-400 dark:bg-gray-700 dark:text-gray-400 border border-white/10 dark:border-white/10">
                                             Inactive
                                         </span>
                                     @endif
@@ -153,10 +153,10 @@
                 </div>
             </div>
         @empty
-            <div class="text-center py-16 bg-white dark:bg-gray-800 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
+            <div class="text-center py-16 bg-white/5 dark:bg-white/5 rounded-2xl border border-dashed border-white/15 dark:dark:border-white/12">
                 <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                <h3 class="mt-4 text-xl font-medium text-gray-900 dark:text-white">No groups defined</h3>
-                <p class="mt-2 text-base text-gray-500">Get started by creating a new group configuration.</p>
+                <h3 class="mt-4 text-xl font-medium text-white">No groups defined</h3>
+                <p class="mt-2 text-base text-gray-400">Get started by creating a new group configuration.</p>
             </div>
         @endforelse
     </div>

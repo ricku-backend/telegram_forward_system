@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\TelegramBot;
 use App\Models\TelegramGroup;
+use App\Models\Channel;
+use App\Models\ChannelAuditLog;
 use App\Models\ForwardLog;
 use App\Models\ScheduledForward;
 use App\Models\Subscription;
@@ -26,6 +28,8 @@ class DashboardController extends Controller
             'total_groups' => TelegramGroup::whereIn('telegram_bot_id', $botIds)
                 ->when($user->isUser(), fn($q) => $q->whereIn('id', $user->accessibleGroupIds()))
                 ->count(),
+            'total_channels' => Channel::whereIn('bot_id', $botIds)->count(),
+            'total_channel_members' => Channel::whereIn('bot_id', $botIds)->sum('member_count'),
             'total_forwards_today' => ForwardLog::whereIn('telegram_bot_id', $botIds)
                 ->when($user->isUser(), function ($q) use ($groupChatIds) {
                     $q->where(function ($sub) use ($groupChatIds) {
@@ -68,6 +72,12 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $recentChannelEvents = ChannelAuditLog::with(['channel', 'bot'])
+            ->whereIn('bot_id', $botIds)
+            ->recent()
+            ->limit(8)
+            ->get();
+
         // ── Free Trial Offer Popup ──
         // Show popup for non-super-admin users who have no active subscription
         // ★ NOW respects the admin setting for trial popup
@@ -101,6 +111,7 @@ class DashboardController extends Controller
             'recentForwards',
             'forwardsChart',
             'pendingScheduled',
+            'recentChannelEvents',
             'showTrialOffer',
             'trialPlans'
         ));

@@ -3,18 +3,15 @@
 @section('title', 'Users')
 
 @section('content')
-<div class="space-y-6">
-    {{-- Header --}}
+<div class="space-y-5">
     <div class="sm:flex sm:items-center sm:justify-between">
-        <div class="gsap-header">
-            <h2 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-blue-500 dark:from-purple-400 dark:to-blue-300 tracking-tight">
-                👥 Users
-            </h2>
-            <p class="mt-1 text-sm font-medium text-gray-500 dark:text-gray-400">Manage system users and their roles</p>
+        <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-cyan-400">User Management</h2>
+            <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Track users, account security, and social registration sources.</p>
         </div>
-        <div class="mt-4 sm:mt-0 gsap-header">
-            <a href="{{ route('users.create') }}" class="inline-flex items-center px-5 py-2.5 text-sm font-bold text-white bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 rounded-2xl shadow-md shadow-purple-500/30 hover:shadow-lg hover:shadow-purple-500/50 transition-all duration-300 transform hover:-translate-y-0.5">
-                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div class="mt-4 sm:mt-0">
+            <a href="{{ route('users.create') }}" class="inline-flex items-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-sm font-semibold shadow-lg shadow-blue-500/30 hover:-translate-y-0.5 transition-all">
+                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
                 Add User
@@ -22,117 +19,148 @@
         </div>
     </div>
 
-    {{-- Table Container --}}
-    <div class="bg-white/60 dark:bg-gray-800/40 backdrop-blur-xl border border-white/60 dark:border-gray-700/50 shadow-xl shadow-gray-200/20 dark:shadow-black/20 rounded-3xl overflow-hidden gsap-table-container">
+    <div class="glass-card overflow-hidden">
+        <form method="GET" class="p-4 border-b border-white/10/50 dark:dark:border-white/12/40">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div class="md:col-span-8">
+                    <div class="relative">
+                        <svg class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M16 10.5a5.5 5.5 0 11-11 0 5.5 5.5 0 0111 0z"/>
+                        </svg>
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name or email..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-sm text-white focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <select name="role" class="w-full py-2.5 px-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-sm text-white focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Roles</option>
+                        <option value="super_admin" {{ request('role') === 'super_admin' ? 'selected' : '' }}>Super Admin</option>
+                        <option value="company_admin" {{ request('role') === 'company_admin' ? 'selected' : '' }}>Company Admin</option>
+                        <option value="user" {{ request('role') === 'user' ? 'selected' : '' }}>User</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2 flex gap-2">
+                    <select name="status" class="flex-1 py-2.5 px-3 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-sm text-white focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Status</option>
+                        <option value="verified" {{ request('status') === 'verified' ? 'selected' : '' }}>Verified</option>
+                        <option value="unverified" {{ request('status') === 'unverified' ? 'selected' : '' }}>Unverified</option>
+                    </select>
+                    <button class="px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors">Go</button>
+                </div>
+            </div>
+        </form>
+
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200/50 dark:divide-gray-700/50">
-                <thead class="bg-white/40 dark:bg-gray-900/40 backdrop-blur-md">
-                    <tr>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">User</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Email</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Company</th>
-                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Role</th>
-                        <th class="px-6 py-4 text-right text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Actions</th>
+            <table class="min-w-full text-sm">
+                <thead class="bg-white/5/70 dark:bg-gray-900/40">
+                    <tr class="text-xs uppercase tracking-wide text-gray-400 dark:text-gray-400">
+                        <th class="px-4 py-3 text-left">User</th>
+                        <th class="px-4 py-3 text-left">Email</th>
+                        <th class="px-4 py-3 text-left">Role</th>
+                        <th class="px-4 py-3 text-left">Email Status</th>
+                        <th class="px-4 py-3 text-left">Registered Via</th>
+                        <th class="px-4 py-3 text-left">Last Login Via</th>
+                        <th class="px-4 py-3 text-left">2FA</th>
+                        <th class="px-4 py-3 text-left">Terms</th>
+                        <th class="px-4 py-3 text-left">Cookie Consent</th>
+                        <th class="px-4 py-3 text-left">Joined</th>
+                        <th class="px-4 py-3 text-right">Actions</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100/50 dark:divide-gray-700/30">
+                <tbody class="divide-y divide-gray-100/70 dark:divide-gray-800/80">
                     @forelse($users as $user)
-                    <tr class="gsap-row hover:bg-white/50 dark:hover:bg-gray-700/30 transition-colors duration-200">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center">
-                                <div class="gsap-avatar flex-shrink-0 h-10 w-10 bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-500/20 dark:to-purple-500/20 rounded-xl flex items-center justify-center shadow-sm border border-white/50 dark:border-gray-600/50">
-                                    <span class="text-indigo-600 dark:text-indigo-400 font-bold text-sm">{{ substr($user->name, 0, 2) }}</span>
+                        @php
+                            $provider = $user->registered_via;
+                            if (!$provider && $user->socialAccounts->isNotEmpty()) {
+                                $provider = $user->socialAccounts->sortByDesc('created_at')->first()->provider;
+                            }
+                            $provider = $provider ?: 'email';
+                            $lastLoginProvider = $user->last_login_via ?: 'email';
+                        @endphp
+                        <tr class="hover:bg-white/40 dark:hover:bg-gray-900/30 transition-colors">
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
+                                        @if($user->avatar_url)
+                                            <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="w-full h-full object-cover">
+                                        @else
+                                            <span class="text-xs font-bold text-gray-300 dark:text-gray-200">{{ $user->initials }}</span>
+                                        @endif
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-white">{{ $user->name }}</p>
+                                        @if($user->id === auth()->id())
+                                            <p class="text-[11px] text-cyan-600 dark:text-cyan-400">You</p>
+                                        @endif
+                                    </div>
                                 </div>
-                                <div class="ml-4">
-                                    <div class="text-sm font-bold text-gray-900 dark:text-white">{{ $user->name }}</div>
+                            </td>
+                            <td class="px-4 py-3 text-gray-300 dark:text-gray-300">{{ $user->email }}</td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold {{ $user->role === 'super_admin' ? 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' : 'bg-white/10 text-gray-300 dark:bg-gray-500/20 dark:text-gray-300' }}">
+                                    {{ str_replace('_', ' ', ucfirst($user->role)) }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3">
+                                @if($user->email_verified_at)
+                                    <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Verified</span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Unverified</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3">
+                                <x-provider-pill :provider="$provider" />
+                            </td>
+                            <td class="px-4 py-3">
+                                <x-provider-pill :provider="$lastLoginProvider" />
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold {{ $user->hasTwoFactorEnabled() ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-white/10 text-gray-300 dark:bg-gray-500/20 dark:text-gray-300' }}">
+                                    {{ $user->hasTwoFactorEnabled() ? 'On' : 'Off' }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3">
+                                @if($user->agreed_to_terms_at)
+                                    <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Yes</span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">No</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-500/20 dark:text-slate-300">pending</span>
+                            </td>
+                            <td class="px-4 py-3 text-gray-400 dark:text-gray-400">{{ $user->created_at->format('M d, Y') }}</td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center justify-end gap-3">
+                                    <a href="{{ route('users.edit', $user) }}" class="text-blue-500 hover:text-blue-600" title="Edit">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5h2m-1 14v-6m9-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    </a>
+                                    @if($user->id !== auth()->id())
+                                        <form action="{{ route('users.destroy', $user) }}" method="POST" onsubmit="return confirm('Delete this user?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-rose-500 hover:text-rose-600" title="Delete">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
-                            </div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ $user->email }}</div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-bold text-gray-600 dark:text-gray-300">{{ $user->company->name ?? '-' }}</div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="inline-flex items-center px-3 py-1 rounded-xl text-[11px] font-bold shadow-sm backdrop-blur-sm border
-                                @if($user->role === 'super_admin') bg-purple-100/80 text-purple-700 border-purple-200 dark:bg-purple-500/20 dark:text-purple-400 dark:border-purple-500/30
-                                @elseif($user->role === 'company_admin') bg-blue-100/80 text-blue-700 border-blue-200 dark:bg-blue-500/20 dark:text-blue-400 dark:border-blue-500/30
-                                @else bg-gray-100/80 text-gray-700 border-gray-200 dark:bg-gray-500/20 dark:text-gray-400 dark:border-gray-500/30
-                                @endif">
-                                {{ str_replace('_', ' ', ucfirst($user->role)) }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-bold space-x-3">
-                            <a href="{{ route('users.edit', $user) }}" class="gsap-action inline-block text-blue-500 hover:text-blue-700 dark:hover:text-blue-400 transition-colors">Edit</a>
-                            @if($user->id !== auth()->id())
-                            <form action="{{ route('users.destroy', $user) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="gsap-action inline-block text-red-500 hover:text-red-700 dark:hover:text-red-400 transition-colors">Delete</button>
-                            </form>
-                            @endif
-                        </td>
-                    </tr>
+                            </td>
+                        </tr>
                     @empty
-                    <tr>
-                        <td colspan="5" class="px-6 py-16 text-center">
-                            <svg class="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                            </svg>
-                            <h3 class="text-lg font-bold text-gray-900 dark:text-white">No users</h3>
-                            <p class="mt-1 text-sm font-medium text-gray-500 dark:text-gray-400">Get started by creating a new user.</p>
-                        </td>
-                    </tr>
+                        <tr>
+                            <td colspan="11" class="px-6 py-14 text-center text-gray-400 dark:text-gray-400">No users found for current filters.</td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
 
         @if($users->hasPages())
-        <div class="px-6 py-4 bg-white/30 dark:bg-gray-900/30 border-t border-gray-100/50 dark:border-gray-700/50 backdrop-blur-md">
-            {{ $users->links() }}
-        </div>
+            <div class="px-4 py-3 border-t border-white/10/50 dark:dark:border-white/12/40">
+                {{ $users->links() }}
+            </div>
         @endif
     </div>
 </div>
-
-{{-- GSAP Scripts --}}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-<script>
-    document.addEventListener("DOMContentLoaded", () => {
-        // Initial entrance animation
-        gsap.fromTo(".gsap-header", 
-            { opacity: 0, y: -20 }, 
-            { opacity: 1, y: 0, duration: 0.6, stagger: 0.1, ease: "power3.out" }
-        );
-        
-        gsap.fromTo(".gsap-table-container",
-            { opacity: 0, scale: 0.98 },
-            { opacity: 1, scale: 1, duration: 0.6, delay: 0.2, ease: "power3.out" }
-        );
-
-        gsap.fromTo(".gsap-row", 
-            { opacity: 0, x: -15 }, 
-            { opacity: 1, x: 0, duration: 0.4, stagger: 0.05, delay: 0.4, ease: "power2.out" }
-        );
-
-        // Interactive hover effects
-        const rows = document.querySelectorAll('.gsap-row');
-        rows.forEach(row => {
-            const avatar = row.querySelector('.gsap-avatar');
-            const actions = row.querySelectorAll('.gsap-action');
-            
-            row.addEventListener('mouseenter', () => {
-                if(avatar) gsap.to(avatar, { scale: 1.15, rotation: 5, duration: 0.4, ease: "back.out(2)" });
-                if(actions.length) gsap.to(actions, { x: -3, stagger: 0.05, duration: 0.2, ease: "power1.out" });
-            });
-            
-            row.addEventListener('mouseleave', () => {
-                if(avatar) gsap.to(avatar, { scale: 1, rotation: 0, duration: 0.3, ease: "power2.out" });
-                if(actions.length) gsap.to(actions, { x: 0, duration: 0.2, ease: "power1.out" });
-            });
-        });
-    });
-</script>
 @endsection

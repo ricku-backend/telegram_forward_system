@@ -8,6 +8,7 @@ use App\Models\SiteSetting;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\TurnstileService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,17 @@ class RegisteredUserController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if (settings('turnstile_enabled', false)) {
+            $token = (string) $request->input('cf-turnstile-response', '');
+            $turnstile = app(TurnstileService::class);
+
+            if (!$turnstile->verify($token)) {
+                return back()
+                    ->withErrors(['captcha' => 'CAPTCHA verification failed. Please try again.'])
+                    ->withInput();
+            }
+        }
+
         $rules = [
             'name'          => ['required', 'string', 'max:255'],
             'email'         => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
@@ -116,6 +128,9 @@ class RegisteredUserController extends Controller
             'company_id' => $companyId,
             'role' => $role,
             'agreed_to_terms_at' => $request->has('agree_terms') ? now() : null,
+            'registered_via' => 'email',
+            'last_login_via' => 'email',
+            'profile_completed_at' => now(),
         ]);
 
         // Assign Spatie role

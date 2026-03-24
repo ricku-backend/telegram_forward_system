@@ -8,10 +8,10 @@
     {{-- Header --}}
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-            <h2 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center space-x-2">
+            <h2 class="text-2xl font-bold text-white flex items-center space-x-2">
                 <span>📋</span><span>Reminders</span>
             </h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage customer reminders and subscriptions</p>
+            <p class="text-sm text-gray-400 dark:text-gray-400 mt-1">Manage customer reminders and subscriptions</p>
         </div>
         <div class="flex space-x-3">
             <form action="{{ route('reminder-bot.reminders.send-all') }}" method="POST">
@@ -32,20 +32,20 @@
     {{-- Stats Cards --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="glass-card p-4 text-center">
-            <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['total'] }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">■ Total</div>
+            <div class="text-2xl font-bold text-white">{{ $stats['total'] }}</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">■ Total</div>
         </div>
         <div class="glass-card p-4 text-center">
             <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ $stats['active'] }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">🟢 Active</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">🟢 Active</div>
         </div>
         <div class="glass-card p-4 text-center">
             <div class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{ $stats['expiring'] }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">⚠ Expiring 7d</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">⚠ Expiring 7d</div>
         </div>
         <div class="glass-card p-4 text-center">
             <div class="text-2xl font-bold text-red-600 dark:text-red-400">{{ $stats['expired'] }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">🔴 Expired</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">🔴 Expired</div>
         </div>
     </div>
 
@@ -53,13 +53,13 @@
     <div class="glass-card p-4">
         <form method="GET" action="{{ route('reminder-bot.reminders.index') }}" class="flex flex-wrap items-end gap-3">
             <div class="flex-1 min-w-[200px]">
-                <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Search</label>
+                <label class="text-xs text-gray-400 dark:text-gray-400 mb-1 block">Search</label>
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Customer name, username, subject..."
-                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 text-sm">
+                       class="w-full rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white focus:ring-amber-500 text-sm">
             </div>
             <div>
-                <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Status</label>
-                <select name="status" class="rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 text-sm">
+                <label class="text-xs text-gray-400 dark:text-gray-400 mb-1 block">Status</label>
+                <select name="status" class="rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white focus:ring-amber-500 text-sm">
                     <option value="">All</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="paused" {{ request('status') === 'paused' ? 'selected' : '' }}>Paused</option>
@@ -69,8 +69,8 @@
                 </select>
             </div>
             <div>
-                <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Type</label>
-                <select name="type" class="rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 text-sm">
+                <label class="text-xs text-gray-400 dark:text-gray-400 mb-1 block">Type</label>
+                <select name="type" class="rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white focus:ring-amber-500 text-sm">
                     <option value="">All</option>
                     <option value="subscription" {{ request('type') === 'subscription' ? 'selected' : '' }}>Subscription</option>
                     <option value="forward_plan" {{ request('type') === 'forward_plan' ? 'selected' : '' }}>Forward Plan</option>
@@ -82,8 +82,8 @@
                 </select>
             </div>
             <div>
-                <label class="text-xs text-gray-500 dark:text-gray-400 mb-1 block">Source</label>
-                <select name="source" class="rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-amber-500 text-sm">
+                <label class="text-xs text-gray-400 dark:text-gray-400 mb-1 block">Source</label>
+                <select name="source" class="rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white focus:ring-amber-500 text-sm">
                     <option value="">All</option>
                     <option value="forward_plan" {{ request('source') === 'forward_plan' ? 'selected' : '' }}>Forward Plan</option>
                     <option value="custom" {{ request('source') === 'custom' ? 'selected' : '' }}>Custom</option>
@@ -91,7 +91,7 @@
                 </select>
             </div>
             <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-xl transition">Filter</button>
-            <a href="{{ route('reminder-bot.reminders.index') }}" class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Clear</a>
+            <a href="{{ route('reminder-bot.reminders.index') }}" class="px-4 py-2 text-sm font-medium text-gray-300 bg-white/10 dark:bg-gray-700 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-600 transition">Clear</a>
         </form>
     </div>
 
@@ -99,21 +99,21 @@
     <div class="glass-card overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
-                <thead class="bg-gray-50 dark:bg-gray-800/50">
+                <thead class="bg-white/5 dark:bg-white/5">
                     <tr>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Customer</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Subject</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Group</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Type</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Expires</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Days Left</th>
-                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Customer</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Subject</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Group</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Type</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Expires</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Days Left</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-400 dark:text-gray-400 uppercase">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
                     @forelse($reminders as $reminder)
-                        <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        <tr class="hover:bg-white/10 dark:hover:bg-gray-800/50 transition">
                             <td class="px-4 py-3">
                                 <div class="flex items-center space-x-3">
                                     @if($reminder->resolved_profile_photo_url)
@@ -124,13 +124,13 @@
                                         </div>
                                     @endif
                                     <div class="min-w-0">
-                                        <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $reminder->customer_name }}</p>
-                                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ $reminder->telegram_username ? '@'.$reminder->telegram_username : '' }}</p>
+                                        <p class="text-sm font-medium text-white truncate">{{ $reminder->customer_name }}</p>
+                                        <p class="text-xs text-gray-400 dark:text-gray-400 truncate">{{ $reminder->telegram_username ? '@'.$reminder->telegram_username : '' }}</p>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-sm text-gray-900 dark:text-white">{{ Str::limit($reminder->subject, 30) }}</td>
-                            <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">{{ $reminder->reminderGroup?->group_name ?? '—' }}</td>
+                            <td class="px-4 py-3 text-sm text-white">{{ Str::limit($reminder->subject, 30) }}</td>
+                            <td class="px-4 py-3 text-xs text-gray-400 dark:text-gray-400">{{ $reminder->reminderGroup?->group_name ?? '—' }}</td>
                             <td class="px-4 py-3">
                                 <span class="text-xs">{{ $reminder->type_label }}</span>
                                 @if($reminder->source && $reminder->source !== 'manual')
@@ -152,7 +152,7 @@
                                     </span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-xs text-gray-500 dark:text-gray-400">
+                            <td class="px-4 py-3 text-xs text-gray-400 dark:text-gray-400">
                                 {{ $reminder->expires_at?->format('M d, Y') ?? '—' }}
                             </td>
                             <td class="px-4 py-3">
@@ -187,7 +187,7 @@
                                     </a>
 
                                     {{-- Edit --}}
-                                    <a href="{{ route('reminder-bot.reminders.edit', $reminder) }}" title="Edit" class="p-1.5 rounded-lg text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-500/10 transition">
+                                    <a href="{{ route('reminder-bot.reminders.edit', $reminder) }}" title="Edit" class="p-1.5 rounded-lg text-gray-400 hover:bg-white/10 dark:hover:bg-white/100/10 transition">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     </a>
 
@@ -203,7 +203,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-12 text-center text-gray-500 dark:text-gray-400">
+                            <td colspan="8" class="px-4 py-12 text-center text-gray-400 dark:text-gray-400">
                                 <p class="text-lg">📭 No reminders found</p>
                                 <a href="{{ route('reminder-bot.reminders.create') }}" class="text-sm text-blue-500 hover:underline mt-2 inline-block">Create your first reminder</a>
                             </td>

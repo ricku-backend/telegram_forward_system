@@ -5,20 +5,20 @@
 @section('content')
 <div class="max-w-3xl mx-auto">
     <div class="mb-6">
-        <a href="{{ route('audit.index') }}" class="inline-flex items-center text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+        <a href="{{ route('audit.index') }}" class="inline-flex items-center text-sm text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
             Back to Audit Logs
         </a>
     </div>
 
     <div class="glass-card overflow-hidden">
-        <div class="px-6 py-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-blue-50/50 to-cyan-50/30 dark:from-blue-900/20 dark:to-cyan-900/10">
+        <div class="px-6 py-5 border-b border-white/10 dark:dark:border-white/12 bg-gradient-to-r from-blue-50/50 to-cyan-50/30 dark:from-blue-900/20 dark:to-cyan-900/10">
             <div class="flex items-center justify-between">
                 <div class="flex items-center space-x-3">
                     <x-telegram-avatar :avatar-url="$log->from_avatar_url" :username="$log->from_username" size="lg" />
                     <div>
-                        <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">Forward Log Details</h3>
-                        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ $log->forwarded_at->format('F d, Y \a\t H:i:s') }}</p>
+                        <h3 class="text-lg leading-6 font-medium text-white">Forward Log Details</h3>
+                        <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">{{ $log->forwarded_at->format('F d, Y \a\t H:i:s') }}</p>
                     </div>
                 </div>
                 <div class="flex items-center space-x-2">
@@ -31,7 +31,7 @@
                             'video', 'video_note' => 'bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400',
                             'document' => 'bg-orange-100 dark:bg-orange-500/15 text-orange-700 dark:text-orange-400',
                             'audio', 'voice' => 'bg-pink-100 dark:bg-pink-500/15 text-pink-700 dark:text-pink-400',
-                            default => 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300',
+                            default => 'bg-white/10 dark:bg-gray-700 text-gray-300',
                         };
                     @endphp
                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ $typeBg }}">
@@ -43,22 +43,22 @@
 
         <div class="px-6 py-5 space-y-5">
             <div class="grid grid-cols-2 gap-4">
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">From User</h4>
-                    <p class="text-sm font-semibold text-gray-900 dark:text-white">&#64;{{ $log->from_username }}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono">ID: {{ $log->from_user_id }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/5/30 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">From User</h4>
+                    <p class="text-sm font-semibold text-white">&#64;{{ $log->from_username }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400 font-mono">ID: {{ $log->from_user_id }}</p>
                 </div>
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Bot</h4>
-                    <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $log->telegramBot->name ?? 'Unknown' }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/5/30 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">Bot</h4>
+                    <p class="text-sm font-semibold text-white">{{ $log->telegramBot->name ?? 'Unknown' }}</p>
                 </div>
             </div>
 
             {{-- MEDIA PREVIEW — Show actual image/video/audio --}}
             @if($log->has_media && $log->media_file_id)
             <div>
-                <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">Media</h4>
-                <div class="rounded-xl overflow-hidden ring-1 ring-gray-200/60 dark:ring-gray-700/40 bg-gray-900/5 dark:bg-gray-800/50">
+                <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-3">Media</h4>
+                <div class="rounded-xl overflow-hidden ring-1 ring-white/10 dark:ring-gray-700/40 bg-gray-900/5 dark:bg-white/5">
                     @if($log->message_type === 'photo' || $log->message_type === 'sticker')
                         <div class="flex justify-center p-4">
                             <img src="{{ route('media.show', ['log' => $log->id, 'type' => 'full']) }}"
@@ -84,8 +84,8 @@
                                     <svg class="w-6 h-6 text-pink-600 dark:text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $log->media_file_name ?? 'Audio file' }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $log->media_duration_formatted }} • {{ $log->media_file_size_human }}</p>
+                                    <p class="text-sm font-medium text-white truncate">{{ $log->media_file_name ?? 'Audio file' }}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-400">{{ $log->media_duration_formatted }} • {{ $log->media_file_size_human }}</p>
                                 </div>
                             </div>
                             <audio controls preload="metadata" class="w-full mt-3">
@@ -99,8 +99,8 @@
                                     <svg class="w-5 h-5 text-pink-600 dark:text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
                                 </div>
                                 <div>
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white">Voice Message</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $log->media_duration_formatted }} • {{ $log->media_file_size_human }}</p>
+                                    <p class="text-sm font-medium text-white">Voice Message</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-400">{{ $log->media_duration_formatted }} • {{ $log->media_file_size_human }}</p>
                                 </div>
                             </div>
                             <audio controls preload="metadata" class="w-full">
@@ -114,8 +114,8 @@
                                     <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                 </div>
                                 <div class="flex-1 min-w-0">
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $log->media_file_name ?? 'Document' }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $log->media_mime_type }} • {{ $log->media_file_size_human }}</p>
+                                    <p class="text-sm font-medium text-white truncate">{{ $log->media_file_name ?? 'Document' }}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-400">{{ $log->media_mime_type }} • {{ $log->media_file_size_human }}</p>
                                 </div>
                                 <a href="{{ route('media.show', ['log' => $log->id, 'type' => 'full']) }}" target="_blank"
                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 ring-1 ring-blue-200 dark:ring-blue-700 transition-colors">
@@ -133,7 +133,7 @@
                     @endif
 
                     @if($log->media_dimensions || $log->media_duration_formatted || $log->media_file_size_human)
-                    <div class="px-4 py-2 border-t border-gray-200/60 dark:border-gray-700/40 bg-gray-50/50 dark:bg-gray-800/30 flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
+                    <div class="px-4 py-2 border-t border-white/10/60 dark:dark:border-white/12/40 bg-white/5/50 dark:bg-white/5/30 flex flex-wrap gap-4 text-xs text-gray-400 dark:text-gray-400">
                         @if($log->media_dimensions)
                         <span>📐 {{ $log->media_dimensions }}</span>
                         @endif
@@ -154,15 +154,15 @@
 
             @if($log->message_content)
             <div>
-                <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Message Content</h4>
-                <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <p class="text-sm text-gray-900 dark:text-gray-300 whitespace-pre-wrap">{{ $log->message_content }}</p>
+                <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-2">Message Content</h4>
+                <div class="p-3 rounded-xl bg-white/5 dark:bg-white/5 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <p class="text-sm text-gray-200 dark:text-gray-300 whitespace-pre-wrap">{{ $log->message_content }}</p>
                 </div>
             </div>
             @endif
 
             <div>
-                <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Forwarded To ({{ count($log->to_group_ids) }} groups)</h4>
+                <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-2">Forwarded To ({{ count($log->to_group_ids) }} groups)</h4>
                 <div class="flex flex-wrap gap-2">
                     @foreach($log->to_group_ids as $groupId)
                     @php $groupName = \App\Models\TelegramGroup::where('group_chat_id', $groupId)->value('group_name'); @endphp
@@ -174,18 +174,18 @@
             </div>
 
             <div class="grid grid-cols-2 gap-4">
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Source Chat ID</h4>
-                    <p class="text-sm text-gray-900 dark:text-gray-300 font-mono">{{ $log->from_chat_id }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/5/30 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">Source Chat ID</h4>
+                    <p class="text-sm text-gray-200 dark:text-gray-300 font-mono">{{ $log->from_chat_id }}</p>
                 </div>
-                <div class="p-4 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
-                    <h4 class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Message ID</h4>
-                    <p class="text-sm text-gray-900 dark:text-gray-300 font-mono">{{ $log->message_id }}</p>
+                <div class="p-4 rounded-xl bg-white/5/50 dark:bg-white/5/30 ring-1 ring-white/10 dark:ring-gray-700/40">
+                    <h4 class="text-xs font-medium text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-1">Message ID</h4>
+                    <p class="text-sm text-gray-200 dark:text-gray-300 font-mono">{{ $log->message_id }}</p>
                 </div>
             </div>
 
-            <div class="pt-4 border-t border-gray-200 dark:border-gray-700 flex justify-between items-center">
-                <a href="{{ route('audit.index') }}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700">← Back to list</a>
+            <div class="pt-4 border-t border-white/10 dark:dark:border-white/12 flex justify-between items-center">
+                <a href="{{ route('audit.index') }}" class="text-sm text-gray-400 dark:text-gray-400 hover:text-gray-300">← Back to list</a>
                 <form method="POST" action="{{ route('audit.destroy', $log) }}" onsubmit="return confirm('Delete this log entry?')">
                     @csrf
                     @method('DELETE')

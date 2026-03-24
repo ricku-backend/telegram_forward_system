@@ -60,3 +60,28 @@ if (!function_exists('site_font_family')) {
         return site_font()['family'];
     }
 }
+
+if (!function_exists('settings')) {
+    /**
+     * Generic settings helper for SiteSetting key-value storage.
+     */
+    function settings(string $key, mixed $default = null): mixed
+    {
+        try {
+            $value = SiteSetting::get($key, $default);
+            if (is_string($value)) {
+                $normalized = strtolower(trim($value));
+                if (in_array($normalized, ['1', 'true', 'yes', 'on'], true)) {
+                    return true;
+                }
+                if (in_array($normalized, ['0', 'false', 'no', 'off'], true)) {
+                    return false;
+                }
+            }
+
+            return $value;
+        } catch (\Exception $e) {
+            return $default;
+        }
+    }
+}

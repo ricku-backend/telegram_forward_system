@@ -14,9 +14,25 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ["Inter", ...defaultTheme.fontFamily.sans],
+                sans: ["var(--app-font, DM Sans)", "DM Sans", "Inter", ...defaultTheme.fontFamily.sans],
             },
             colors: {
+                dark: {
+                    950: "#0b1220",
+                    900: "#111a2f",
+                    850: "#17233f",
+                    800: "#1f2d4f",
+                },
+                glass: {
+                    light: "rgba(255,255,255,0.08)",
+                    DEFAULT: "rgba(255,255,255,0.12)",
+                    strong: "rgba(255,255,255,0.18)",
+                },
+                accent: {
+                    blue: "#3b82f6",
+                    cyan: "#06b6d4",
+                    ice: "#dbeafe",
+                },
                 // Light Blue Theme
                 "primary-light": {
                     50: "#eff6ff",
@@ -46,6 +62,7 @@ export default {
             },
             backdropBlur: {
                 xs: "2px",
+                glass: "18px",
             },
             animation: {
                 gradient: "gradient 8s linear infinite",

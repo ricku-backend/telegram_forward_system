@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Channel;
 
 class ForwardKeyword extends Model
 {
@@ -13,12 +14,14 @@ class ForwardKeyword extends Model
         'telegram_bot_id',
         'keyword',
         'target_group_ids',
+        'target_channel_ids',
         'topic_mappings',
         'is_active',
     ];
 
     protected $casts = [
         'target_group_ids' => 'array',
+        'target_channel_ids' => 'array',
         'topic_mappings' => 'array',
         'is_active' => 'boolean',
     ];
@@ -93,5 +96,16 @@ class ForwardKeyword extends Model
             ->whereNotNull('message_thread_id')
             ->where('is_active', true)
             ->get();
+    }
+
+    public function getTargetChannels(?int $botId = null)
+    {
+        $query = Channel::whereIn('id', $this->target_channel_ids ?? []);
+
+        if ($botId !== null) {
+            $query->where('bot_id', $botId);
+        }
+
+        return $query->get();
     }
 }

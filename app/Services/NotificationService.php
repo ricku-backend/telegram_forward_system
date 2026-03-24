@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\NewAuditLog;
 use App\Models\AppNotification;
 use App\Models\Company;
 use App\Models\NotificationSetting;
@@ -184,6 +185,28 @@ class NotificationService
                 'to_group_ids'    => [],
                 'forwarded_at'    => now(),
             ]);
+
+            $recipients = User::query()
+                ->where(function ($query) use ($companyId) {
+                    if ($companyId) {
+                        $query->where('company_id', $companyId)
+                            ->orWhere('role', 'super_admin');
+                    } else {
+                        $query->where('role', 'super_admin');
+                    }
+                })
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            foreach ($recipients as $recipientUserId) {
+                event(new NewAuditLog(
+                    userId: $recipientUserId,
+                    type: (string) $notification->type,
+                    description: (string) ($notification->title . ' — ' . $notification->body),
+                    created_at: now()->toDateTimeString(),
+                ));
+            }
         } catch (\Exception $e) {
             Log::warning('Failed to audit notification: ' . $e->getMessage());
         }

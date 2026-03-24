@@ -4,18 +4,18 @@
 
             <!-- Navigation Bar -->
             <div class="flex items-center justify-between mb-8">
-                <a href="{{ route('landing') }}" class="inline-flex items-center space-x-2 text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group">
+                <a href="{{ route('landing') }}" class="inline-flex items-center space-x-2 text-sm text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group">
                     <svg class="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                     <span>Back to Home</span>
                 </a>
                 <div class="flex items-center space-x-3">
                     @if($title === 'Terms & Conditions')
-                        <a href="{{ route('legal.privacy') }}" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 ring-1 ring-gray-200/60 dark:ring-gray-700/40 transition-all">
+                        <a href="{{ route('legal.privacy') }}" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 ring-1 ring-white/10 dark:ring-gray-700/40 transition-all">
                             <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                             Privacy Policy
                         </a>
                     @else
-                        <a href="{{ route('legal.terms') }}" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 ring-1 ring-gray-200/60 dark:ring-gray-700/40 transition-all">
+                        <a href="{{ route('legal.terms') }}" class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 ring-1 ring-white/10 dark:ring-gray-700/40 transition-all">
                             <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             Terms & Conditions
                         </a>
@@ -58,7 +58,7 @@
                         </div>
 
                         <!-- Title -->
-                        <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white mb-3">{{ $title }}</h1>
+                        <h1 class="text-3xl sm:text-4xl font-extrabold text-white mb-3">{{ $title }}</h1>
                         <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full {{ $icon === 'terms' ? 'bg-blue-100/80 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 ring-1 ring-blue-200/60 dark:ring-blue-500/20' : 'bg-green-100/80 dark:bg-green-500/10 text-green-700 dark:text-green-400 ring-1 ring-green-200/60 dark:ring-green-500/20' }} text-xs font-semibold">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                             <span>Last updated: {{ \Carbon\Carbon::parse($lastUpdated)->format('F d, Y') }}</span>
@@ -71,12 +71,12 @@
             <div class="glass-card overflow-hidden">
                 <div class="px-8 sm:px-12 py-8 sm:py-10">
                     <div class="prose prose-gray dark:prose-invert max-w-none
-                                prose-headings:font-bold prose-headings:text-gray-900 dark:prose-headings:text-white
+                                prose-headings:font-bold prose-headings:text-gray-200 dark:prose-headings:text-white
                                 prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-4 prose-h2:pb-3 prose-h2:border-b prose-h2:border-gray-100 dark:prose-h2:border-gray-800
                                 prose-h3:text-base prose-h3:mt-6 prose-h3:mb-3
-                                prose-p:text-gray-600 dark:prose-p:text-gray-400 prose-p:leading-[1.8] prose-p:mb-4 prose-p:text-[0.9375rem]
-                                prose-li:text-gray-600 dark:prose-li:text-gray-400 prose-li:text-[0.9375rem] prose-li:leading-[1.8]
-                                prose-strong:text-gray-900 dark:prose-strong:text-white prose-strong:font-semibold
+                                prose-p:text-gray-300 dark:prose-p:text-gray-400 prose-p:leading-[1.8] prose-p:mb-4 prose-p:text-[0.9375rem]
+                                prose-li:text-gray-300 dark:prose-li:text-gray-400 prose-li:text-[0.9375rem] prose-li:leading-[1.8]
+                                prose-strong:text-gray-200 dark:prose-strong:text-white prose-strong:font-semibold
                                 prose-a:text-blue-600 dark:prose-a:text-blue-400 prose-a:no-underline hover:prose-a:underline prose-a:font-medium
                                 prose-ul:space-y-1 prose-ol:space-y-1">
                         {!! $content !!}
@@ -88,18 +88,18 @@
             <div class="mt-8 glass-card overflow-hidden">
                 <div class="px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                     <div class="flex items-center space-x-4">
-                        <a href="{{ route('legal.terms') }}" class="inline-flex items-center text-sm {{ $title === 'Terms & Conditions' ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400' }} transition-colors">
+                        <a href="{{ route('legal.terms') }}" class="inline-flex items-center text-sm {{ $title === 'Terms & Conditions' ? 'font-semibold text-white' : 'text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400' }} transition-colors">
                             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                             Terms
                         </a>
-                        <span class="text-gray-300 dark:text-gray-700">|</span>
-                        <a href="{{ route('legal.privacy') }}" class="inline-flex items-center text-sm {{ $title === 'Privacy Policy' ? 'font-semibold text-gray-900 dark:text-white' : 'text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400' }} transition-colors">
+                        <span class="text-gray-300 dark:text-gray-300">|</span>
+                        <a href="{{ route('legal.privacy') }}" class="inline-flex items-center text-sm {{ $title === 'Privacy Policy' ? 'font-semibold text-white' : 'text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400' }} transition-colors">
                             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                             Privacy
                         </a>
                     </div>
                     <div class="flex items-center space-x-4">
-                        <a href="{{ route('login') }}" class="text-sm text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Login</a>
+                        <a href="{{ route('login') }}" class="text-sm text-gray-400 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">Login</a>
                         <a href="{{ route('register') }}" class="inline-flex items-center px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium text-sm shadow-lg shadow-blue-500/25 hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200">
                             Sign Up
                             <svg class="w-4 h-4 ml-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
@@ -109,7 +109,7 @@
             </div>
 
             <!-- Copyright -->
-            <p class="mt-6 text-center text-xs text-gray-400 dark:text-gray-500">
+            <p class="mt-6 text-center text-xs text-gray-400 dark:text-gray-400">
                 &copy; {{ date('Y') }} {{ $siteName }}. All rights reserved.
             </p>
         </div>

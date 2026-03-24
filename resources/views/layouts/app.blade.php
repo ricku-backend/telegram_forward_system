@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        <style>
+            html { visibility: hidden; opacity: 0; }
+        </style>
+
     <title>{{ site_name() }} - @yield('title', 'Dashboard')</title>
 
     {{-- Google Font (dynamic — respects user preference or global default) --}}
@@ -20,26 +24,87 @@
     <script>
         (function() {
             var d = document.documentElement;
-            var darkMode = localStorage.getItem('darkMode') === 'true';
-            var collapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            var defaultMode = @json(($appSettings?->default_theme_mode ?? 'light') === 'dark' ? 'dark' : 'light');
+            var animationsEnabled = @json((bool) ($appSettings?->enable_animations ?? true));
+            var themeMode = localStorage.getItem('themeMode');
 
-            if (darkMode) d.classList.add('dark');
+            if (themeMode !== 'light' && themeMode !== 'dark') {
+                var oldDark = localStorage.getItem('darkMode');
+                themeMode = oldDark === 'true' ? 'dark' : defaultMode;
+                localStorage.setItem('themeMode', themeMode);
+            }
+
+            d.classList.remove('dark', 'dim');
+            if (themeMode === 'dark') d.classList.add('dark');
+
+            d.dataset.animations = animationsEnabled ? 'on' : 'off';
+            d.dataset.radius = @json($appSettings?->border_radius ?? 'lg');
+
+            var collapsed = localStorage.getItem('sidebarCollapsed') === 'true';
             if (collapsed) d.classList.add('sidebar-is-collapsed');
 
-            window.__INITIAL_DARK_MODE__ = darkMode;
+            window.__DEFAULT_THEME_MODE__ = defaultMode;
+            window.__INITIAL_THEME_MODE__ = themeMode;
             window.__INITIAL_SIDEBAR_COLLAPSED__ = collapsed;
         })();
     </script>
 
+    @livewireScriptConfig
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
 
     <style>
         [x-cloak] { display: none !important; }
+
+        :root {
+            --color-primary: {{ $appSettings?->primary_color ?? '#3b82f6' }};
+            --color-secondary: {{ $appSettings?->secondary_color ?? '#06b6d4' }};
+            --color-accent: {{ $appSettings?->accent_color ?? '#22d3ee' }};
+            --glass-bg: rgba(255, 255, 255, {{ $appSettings?->glass_opacity ?? '0.08' }});
+        }
+
+        html[data-radius='sm'] { --app-radius: 0.5rem; }
+        html[data-radius='md'] { --app-radius: 0.75rem; }
+        html[data-radius='lg'] { --app-radius: 1rem; }
+        html[data-radius='xl'] { --app-radius: 1.25rem; }
+
+        .glass-card,
+        .liquid-glass,
+        .theme-switcher,
+        .theme-switcher__pill,
+        .theme-switcher__option,
+        .g2-input,
+        .g2-select,
+        .g2-textarea {
+            border-radius: var(--app-radius, 1rem) !important;
+        }
 
         /* Dynamic font applied globally */
         body, html {
             font-family: {{ site_font_family() }} !important;
         }
+
+        @if(($appSettings?->background_pattern ?? 'gradient') === 'dots')
+        body {
+            background-image: radial-gradient(circle, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+        @elseif(($appSettings?->background_pattern ?? 'gradient') === 'grid')
+        body {
+            background-image:
+                linear-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+        @elseif(($appSettings?->background_pattern ?? 'gradient') === 'none')
+        body {
+            background-image: none !important;
+        }
+        @endif
+
+        @if(!empty($appSettings?->custom_css))
+        {!! $appSettings->custom_css !!}
+        @endif
 
         .no-transition,
         .no-transition *,
@@ -110,11 +175,19 @@
 
     @stack('styles')
     @stack('head')
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                document.documentElement.style.visibility = 'visible';
+                document.documentElement.style.opacity = '1';
+            });
+        </script>
 </head>
-<body class="h-full bg-gray-50 dark:bg-gray-950 overflow-x-hidden no-transition">
-    <div class="fixed inset-0 -z-10">
-        <div class="absolute inset-0 gradient-animated-light dark:hidden opacity-20"></div>
-        <div class="absolute inset-0 gradient-animated-dark hidden dark:block opacity-30"></div>
+<body class="h-full overflow-x-hidden no-transition">
+    {{-- Background blobs for glass refraction --}}
+    <div class="fixed inset-0 -z-10 overflow-hidden">
+        <div class="glass-bg-blob glass-bg-blob-1"></div>
+        <div class="glass-bg-blob glass-bg-blob-2"></div>
+        <div class="glass-bg-blob glass-bg-blob-3"></div>
     </div>
 
     @include('layouts.sidebar')
@@ -130,35 +203,51 @@
             }
          ">
 
-        <header class="sticky top-0 z-30 glass border-b border-blue-200/30 dark:border-blue-500/20">
+        <header class="sticky top-0 z-30 glass border-b border-white/10 dark:border-white/5">
             <div class="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center space-x-3 min-w-0 flex-1">
                     <button @click="$store.sidebar.open = !$store.sidebar.open"
-                            class="lg:hidden p-2 rounded-xl text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-blue-50/50 dark:hover:bg-blue-900/20 flex-shrink-0">
+                            class="lg:hidden p-2 rounded-xl text-[var(--c-content-secondary)] hover:text-[var(--c-content)] hover:bg-white/5 flex-shrink-0">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
                         </svg>
                     </button>
-                    <h1 class="text-xl font-bold text-gray-900 dark:text-white truncate">
+                    <h1 class="text-xl font-bold text-[var(--c-content)] truncate">
                         @yield('title', 'Dashboard')
                     </h1>
                 </div>
                 <div class="flex items-center space-x-2 flex-shrink-0">
-                    {{-- Dark Mode Toggle --}}
-                    <button x-data="darkMode" @click="toggle"
-                            class="p-2 rounded-xl hover:bg-blue-50/50 dark:hover:bg-blue-900/20">
-                        <svg x-show="!dark" class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-                        </svg>
-                        <svg x-show="dark" x-cloak class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-                        </svg>
-                    </button>
+                    {{-- Liquid Glass Theme Switcher --}}
+                    <div x-data="themeMode" class="theme-switcher">
+                        {{-- Sliding glass pill --}}
+                        <div class="theme-switcher__pill"
+                             :style="'transform: translateX(' + (modeIndex * 34) + 'px)'"
+                             :class="mode !== previousMode ? 'animate-pill' : ''">
+                        </div>
+
+                        {{-- Light --}}
+                        <button @click="setMode('light')" class="theme-switcher__option" :class="mode === 'light' ? 'active' : ''" title="Light">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"/>
+                                <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                                <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                            </svg>
+                        </button>
+
+                        {{-- Dark --}}
+                        <button @click="setMode('dark')" class="theme-switcher__option" :class="mode === 'dark' ? 'active' : ''" title="Dark">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                            </svg>
+                        </button>
+                    </div>
 
                     {{-- ★ Notification Bell --}}
                     <div x-data="notificationBell()" x-init="init()" class="relative">
-                        <button @click="togglePanel()" class="relative p-2 rounded-xl hover:bg-blue-50/50 dark:hover:bg-blue-900/20 transition-colors">
-                            <svg class="w-5 h-5 text-gray-600 dark:text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <button @click="togglePanel()" class="relative p-2 rounded-xl hover:bg-white/10 transition-colors">
+                            <svg class="w-5 h-5 text-[var(--c-content-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                             </svg>
                             {{-- Badge --}}
@@ -176,12 +265,12 @@
                              x-transition:leave="transition ease-in duration-150"
                              x-transition:leave-start="opacity-100 scale-100"
                              x-transition:leave-end="opacity-0 scale-95"
-                             class="absolute right-0 mt-2 w-96 max-h-[28rem] flex flex-col rounded-2xl shadow-2xl shadow-black/20 ring-1 ring-gray-200/50 dark:ring-gray-700/50 bg-white dark:bg-gray-800 overflow-hidden z-50">
+                             class="absolute right-0 mt-2 w-96 max-h-[28rem] flex flex-col rounded-2xl liquid-glass overflow-hidden z-50">
 
                             {{-- Header --}}
-                            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/80 flex-shrink-0">
+                            <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 dark:border-white/5 flex-shrink-0">
                                 <div class="flex items-center space-x-2">
-                                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Notifications</h3>
+                                    <h3 class="text-sm font-semibold text-[var(--c-content)]">Notifications</h3>
                                     <span x-show="unreadCount > 0" x-cloak
                                           x-text="unreadCount"
                                           class="min-w-[20px] h-5 flex items-center justify-center text-[10px] font-bold text-white bg-red-500 rounded-full px-1.5">
@@ -189,7 +278,7 @@
                                 </div>
                                 <div class="flex items-center space-x-1">
                                     <button @click="markAllRead()" x-show="unreadCount > 0" x-cloak
-                                            class="text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium px-2 py-1 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
+                                            class="text-xs text-[var(--c-action)] hover:underline font-medium px-2 py-1 rounded-lg hover:bg-white/10 transition-colors">
                                         Mark all read
                                     </button>
                                     <button @click="clearAll()" x-show="notifications.length > 0" x-cloak
@@ -200,39 +289,72 @@
                             </div>
 
                             {{-- Filter Tabs --}}
-                            <div class="flex items-center space-x-1 px-3 py-2 border-b border-gray-100 dark:border-gray-700/50 bg-gray-50/30 dark:bg-gray-800/50 flex-shrink-0 overflow-x-auto">
-                                <template x-for="tab in filterTabs" :key="tab.key">
-                                    <button @click="activeFilter = tab.key"
-                                            :class="activeFilter === tab.key
-                                                ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
-                                                : 'text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50'"
-                                            class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors"
-                                            x-text="tab.label">
-                                    </button>
-                                </template>
+                            <div class="flex items-center space-x-1 px-3 py-2 border-b border-gray-100 dark:dark:border-white/12/50 bg-white/5/30 dark:bg-white/5 flex-shrink-0 overflow-x-auto">
+                                <button @click="activeFilter = 'all'"
+                                        :class="activeFilter === 'all'
+                                            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                            : 'text-gray-400 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50'"
+                                        class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors">
+                                    All
+                                </button>
+                                <button @click="activeFilter = 'smtp'"
+                                        :class="activeFilter === 'smtp'
+                                            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                            : 'text-gray-400 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50'"
+                                        class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors">
+                                    Email
+                                </button>
+                                <button @click="activeFilter = 'scheduled'"
+                                        :class="activeFilter === 'scheduled'
+                                            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                            : 'text-gray-400 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50'"
+                                        class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors">
+                                    Scheduled
+                                </button>
+                                <button @click="activeFilter = 'reminder'"
+                                        :class="activeFilter === 'reminder'
+                                            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                            : 'text-gray-400 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50'"
+                                        class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors">
+                                    Reminders
+                                </button>
+                                <button @click="activeFilter = 'ai_bot'"
+                                        :class="activeFilter === 'ai_bot'
+                                            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                            : 'text-gray-400 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50'"
+                                        class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors">
+                                    AI Bot
+                                </button>
+                                <button @click="activeFilter = 'system'"
+                                        :class="activeFilter === 'system'
+                                            ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400'
+                                            : 'text-gray-400 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50'"
+                                        class="px-2.5 py-1 text-[11px] font-medium rounded-lg whitespace-nowrap transition-colors">
+                                    System
+                                </button>
                             </div>
 
                             {{-- Notification List --}}
                             <div class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700/50">
                                 <template x-if="filteredNotifications.length === 0">
                                     <div class="flex flex-col items-center justify-center py-12 px-4">
-                                        <svg class="w-10 h-10 text-gray-300 dark:text-gray-600 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg class="w-10 h-10 text-gray-300 dark:text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                                         </svg>
-                                        <p class="text-sm text-gray-400 dark:text-gray-500">No notifications</p>
+                                        <p class="text-sm text-gray-400 dark:text-gray-400">No notifications</p>
                                     </div>
                                 </template>
                                 <template x-for="noti in filteredNotifications" :key="noti.id">
                                     <div @click="markRead(noti)"
-                                         :class="noti.is_read ? 'bg-white dark:bg-gray-800' : 'bg-blue-50/50 dark:bg-blue-900/10'"
-                                         class="flex items-start space-x-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700/30 cursor-pointer transition-colors">
+                                         :class="noti.is_read ? 'bg-white/5 dark:bg-white/5' : 'bg-blue-50/50 dark:bg-blue-900/10'"
+                                         class="flex items-start space-x-3 px-4 py-3 hover:bg-white/10 dark:hover:bg-gray-700/30 cursor-pointer transition-colors">
                                         <div class="flex-shrink-0 mt-0.5">
                                             <div class="w-8 h-8 rounded-lg flex items-center justify-center"
                                                  :class="noti.type === 'smtp' ? 'bg-blue-100 dark:bg-blue-900/30' :
                                                          noti.type === 'scheduled' ? 'bg-green-100 dark:bg-green-900/30' :
                                                          noti.type === 'reminder' ? 'bg-amber-100 dark:bg-amber-900/30' :
                                                          noti.type === 'ai_bot' ? 'bg-purple-100 dark:bg-purple-900/30' :
-                                                         'bg-gray-100 dark:bg-gray-700'">
+                                                         'bg-white/10 dark:bg-gray-700'">
                                                 <svg class="w-4 h-4" :class="noti.type_color" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="noti.icon_svg"/>
                                                 </svg>
@@ -240,20 +362,20 @@
                                         </div>
                                         <div class="flex-1 min-w-0">
                                             <div class="flex items-center justify-between">
-                                                <p class="text-xs font-semibold text-gray-900 dark:text-white truncate" x-text="noti.title"></p>
+                                                <p class="text-xs font-semibold text-white truncate" x-text="noti.title"></p>
                                                 <span x-show="!noti.is_read" class="flex-shrink-0 w-2 h-2 rounded-full bg-blue-500 ml-2"></span>
                                             </div>
-                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2" x-text="noti.body"></p>
+                                            <p class="text-xs text-gray-400 dark:text-gray-400 mt-0.5 line-clamp-2" x-text="noti.body"></p>
                                             <div class="flex items-center space-x-2 mt-1">
                                                 <span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md"
                                                       :class="noti.type === 'smtp' ? 'bg-blue-100 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400' :
                                                               noti.type === 'scheduled' ? 'bg-green-100 dark:bg-green-900/20 text-green-600 dark:text-green-400' :
                                                               noti.type === 'reminder' ? 'bg-amber-100 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400' :
                                                               noti.type === 'ai_bot' ? 'bg-purple-100 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400' :
-                                                              'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400'"
+                                                              'bg-white/10 dark:bg-gray-700 text-gray-300 dark:text-gray-400'"
                                                       x-text="noti.type_label">
                                                 </span>
-                                                <span class="text-[10px] text-gray-400 dark:text-gray-500" x-text="noti.time_ago"></span>
+                                                <span class="text-[10px] text-gray-400 dark:text-gray-400" x-text="noti.time_ago"></span>
                                             </div>
                                         </div>
                                     </div>
@@ -272,7 +394,7 @@
                         <svg class="w-5 h-5 text-green-500 dark:text-green-400 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ session('success') }}</span>
+                        <span class="text-sm text-gray-300">{{ session('success') }}</span>
                     </div>
                 </div>
             @endif
@@ -283,7 +405,7 @@
                         <svg class="w-5 h-5 text-red-500 dark:text-red-400 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ session('error') }}</span>
+                        <span class="text-sm text-gray-300">{{ session('error') }}</span>
                     </div>
                 </div>
             @endif
@@ -294,7 +416,23 @@
                         <svg class="w-5 h-5 text-yellow-500 dark:text-yellow-400 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                         </svg>
-                        <span class="text-sm text-gray-700 dark:text-gray-300">{{ session('warning') }}</span>
+                        <span class="text-sm text-gray-300">{{ session('warning') }}</span>
+                    </div>
+                </div>
+            @endif
+
+            @if (session('force_2fa_warning'))
+                <div class="mb-6 glass-card p-4 border-l-4 border-amber-500 dark:border-amber-400 animate-fade-in">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center min-w-0">
+                            <svg class="w-5 h-5 text-amber-500 dark:text-amber-400 mr-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                            </svg>
+                            <span class="text-sm text-gray-300 truncate">{{ session('force_2fa_warning') }}</span>
+                        </div>
+                        <a href="{{ route('profile.edit') }}" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline whitespace-nowrap">
+                            Set up now ->
+                        </a>
                     </div>
                 </div>
             @endif
@@ -311,7 +449,9 @@
             notifications: [],
             unreadCount: 0,
             activeFilter: 'all',
+            userId: {{ (int) auth()->id() }},
             pollInterval: null,
+            echoChannel: null,
 
             filterTabs: [
                 { key: 'all', label: 'All' },
@@ -329,10 +469,23 @@
 
             init() {
                 this.fetchNotifications();
+                this.setupRealtimeNotifications();
                 // Poll every 30 seconds
                 this.pollInterval = setInterval(() => {
                     this.fetchUnreadCount();
                 }, 30000);
+            },
+
+            setupRealtimeNotifications() {
+                if (!window.Echo || !this.userId) return;
+
+                this.echoChannel = window.Echo.private('notifications.' + this.userId)
+                    .listen('NewAuditLog', () => {
+                        this.unreadCount++;
+                        if (!this.showPanel) {
+                            this.fetchUnreadCount();
+                        }
+                    });
             },
 
             togglePanel() {

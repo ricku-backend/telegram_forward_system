@@ -12,9 +12,9 @@
                 <a href="{{ route('ai-bot.index') }}" class="text-gray-400 hover:text-purple-600 dark:hover:text-purple-400 transition-colors">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
                 </a>
-                <h2 class="text-2xl font-bold text-gray-900 dark:text-white">🔑 AI Bot Keywords</h2>
+                <h2 class="text-2xl font-bold text-white">🔑 AI Bot Keywords</h2>
             </div>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Configure auto-reply keywords and responses</p>
+            <p class="text-sm text-gray-400 dark:text-gray-400 mt-1">Configure auto-reply keywords and responses</p>
         </div>
         <a href="{{ route('ai-bot.keywords.create') }}"
            class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-600 hover:to-violet-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-purple-500/30 transition-all">
@@ -26,16 +26,16 @@
     {{-- Stats --}}
     <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
         <div class="glass-card p-4 text-center">
-            <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['total'] ?? 0 }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">Total Keywords</div>
+            <div class="text-2xl font-bold text-white">{{ $stats['total'] ?? 0 }}</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">Total Keywords</div>
         </div>
         <div class="glass-card p-4 text-center">
             <div class="text-2xl font-bold text-green-600 dark:text-green-400">{{ $stats['active'] ?? 0 }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">Active</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">Active</div>
         </div>
         <div class="glass-card p-4 text-center">
             <div class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ $stats['total_hits'] ?? 0 }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">Total Hits</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">Total Hits</div>
         </div>
     </div>
 
@@ -44,17 +44,17 @@
         <form method="GET" action="{{ route('ai-bot.keywords.index') }}" class="flex flex-wrap items-center gap-3">
             <div class="flex-1 min-w-[200px]">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search keywords..."
-                       class="w-full rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500">
+                       class="w-full rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500">
             </div>
             @if(isset($bots) && $bots->count() > 1)
-            <select name="bot_id" class="rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500">
+            <select name="bot_id" class="rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500">
                 <option value="">All Bots</option>
                 @foreach($bots as $bot)
                     <option value="{{ $bot->id }}" {{ request('bot_id') == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
                 @endforeach
             </select>
             @endif
-            <select name="match_type" class="rounded-xl border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500">
+            <select name="match_type" class="rounded-xl border-white/10 dark:border-white/10 dark:bg-white/5 dark:text-white text-sm focus:ring-purple-500 focus:border-purple-500">
                 <option value="">All Match Types</option>
                 <option value="exact" {{ request('match_type') == 'exact' ? 'selected' : '' }}>Exact Match</option>
                 <option value="contains" {{ request('match_type') == 'contains' ? 'selected' : '' }}>Contains</option>
@@ -63,7 +63,7 @@
             </select>
             <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-purple-600 hover:bg-purple-700 rounded-xl transition">Filter</button>
             @if(request()->hasAny(['search', 'bot_id', 'match_type']))
-                <a href="{{ route('ai-bot.keywords.index') }}" class="px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition">Clear</a>
+                <a href="{{ route('ai-bot.keywords.index') }}" class="px-4 py-2 text-sm font-medium text-gray-300 dark:text-gray-400 hover:text-gray-200 dark:hover:text-gray-200 transition">Clear</a>
             @endif
         </form>
     </div>
@@ -73,8 +73,8 @@
         @if($keywords->isEmpty())
             <div class="text-center py-16">
                 <div class="text-5xl mb-4">🔑</div>
-                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">No Keywords Yet</h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Create your first keyword to start auto-replying to messages.</p>
+                <h3 class="text-lg font-semibold text-white mb-2">No Keywords Yet</h3>
+                <p class="text-sm text-gray-400 dark:text-gray-400 mb-4">Create your first keyword to start auto-replying to messages.</p>
                 <a href="{{ route('ai-bot.keywords.create') }}"
                    class="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-purple-500 to-violet-500 hover:from-purple-600 hover:to-violet-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-purple-500/30 transition-all">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
@@ -84,16 +84,16 @@
         @else
             <div class="divide-y divide-gray-100 dark:divide-gray-700/50">
                 @foreach($keywords as $keyword)
-                <div class="flex items-center px-6 py-4 hover:bg-gray-50/50 dark:hover:bg-gray-800/30 transition-colors">
+                <div class="flex items-center px-6 py-4 hover:bg-white/10/50 dark:hover:bg-gray-800/30 transition-colors">
                     {{-- Priority indicator --}}
                     <div class="flex-shrink-0 w-8 text-center mr-3">
-                        <span class="text-xs font-bold text-gray-400 dark:text-gray-500">#{{ $keyword->priority ?? $loop->iteration }}</span>
+                        <span class="text-xs font-bold text-gray-400 dark:text-gray-400">#{{ $keyword->priority ?? $loop->iteration }}</span>
                     </div>
 
                     {{-- Keyword Info --}}
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center space-x-2 mb-1">
-                            <span class="text-sm font-bold text-gray-900 dark:text-white font-mono bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 px-2 py-0.5 rounded-lg">
+                            <span class="text-sm font-bold text-white font-mono bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400 px-2 py-0.5 rounded-lg">
                                 {{ $keyword->keyword }}
                             </span>
                             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium
@@ -109,29 +109,29 @@
                                 </span>
                             @endif
                         </div>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-md">
+                        <p class="text-xs text-gray-400 dark:text-gray-400 truncate max-w-md">
                             {{ Str::limit($keyword->reply_text ?? 'No text reply', 80) }}
                         </p>
                         <div class="flex items-center space-x-3 mt-1">
                             @if($keyword->reply_text)
-                                <span class="text-[10px] text-gray-400 dark:text-gray-500">💬 Text</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-400">💬 Text</span>
                             @endif
                             @if($keyword->reply_type === 'image')
-                                <span class="text-[10px] text-gray-400 dark:text-gray-500">🖼️ Image</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-400">🖼️ Image</span>
                             @elseif($keyword->reply_type === 'video')
-                                <span class="text-[10px] text-gray-400 dark:text-gray-500">🎬 Video</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-400">🎬 Video</span>
                             @elseif($keyword->reply_type === 'audio')
-                                <span class="text-[10px] text-gray-400 dark:text-gray-500">🎵 Audio</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-400">🎵 Audio</span>
                             @elseif($keyword->reply_type === 'file')
-                                <span class="text-[10px] text-gray-400 dark:text-gray-500">📄 File</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-400">📄 File</span>
                             @endif
                             @if($keyword->buttons && is_array($keyword->buttons) && count($keyword->buttons) > 0)
-                                <span class="text-[10px] text-gray-400 dark:text-gray-500">🔘 {{ count($keyword->buttons) }} button(s)</span>
+                                <span class="text-[10px] text-gray-400 dark:text-gray-400">🔘 {{ count($keyword->buttons) }} button(s)</span>
                             @endif
                             @if($keyword->hit_count > 0)
                                 <span class="text-[10px] text-purple-500 dark:text-purple-400 font-medium">🎯 {{ $keyword->hit_count }} hits</span>
                             @endif
-                            <span class="text-[10px] text-gray-400 dark:text-gray-500">· {{ $keyword->aiBot->name ?? 'Unknown' }}</span>
+                            <span class="text-[10px] text-gray-400 dark:text-gray-400">· {{ $keyword->aiBot->name ?? 'Unknown' }}</span>
                         </div>
                     </div>
 
@@ -141,7 +141,7 @@
                             @csrf
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" class="sr-only peer" {{ $keyword->is_active ? 'checked' : '' }} onchange="this.form.submit()">
-                                <div class="w-9 h-5 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-500"></div>
+                                <div class="w-9 h-5 bg-gray-200 rounded-full peer dark:bg-gray-600 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white/5 after:border-white/15 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-500"></div>
                             </label>
                         </form>
                     </div>
@@ -149,7 +149,7 @@
                     {{-- Actions --}}
                     <div class="flex items-center space-x-2 flex-shrink-0">
                         <a href="{{ route('ai-bot.keywords.edit', $keyword) }}"
-                           class="px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
+                           class="px-3 py-1.5 text-xs font-medium rounded-lg bg-white/10 dark:bg-gray-700 text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition">
                             Edit
                         </a>
                         <form action="{{ route('ai-bot.keywords.destroy', $keyword) }}" method="POST" onsubmit="return confirm('Delete this keyword?')">
@@ -165,7 +165,7 @@
 
             {{-- Pagination --}}
             @if($keywords->hasPages())
-            <div class="px-6 py-4 border-t border-gray-100 dark:border-gray-700/50">
+            <div class="px-6 py-4 border-t border-gray-100 dark:dark:border-white/12/50">
                 {{ $keywords->withQueryString()->links() }}
             </div>
             @endif

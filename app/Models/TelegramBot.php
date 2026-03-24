@@ -45,6 +45,11 @@ class TelegramBot extends Model
         return $this->hasMany(TelegramGroup::class);
     }
 
+    public function channels()
+    {
+        return $this->hasMany(Channel::class, 'bot_id');
+    }
+
     public function keywords()
     {
         return $this->hasMany(ForwardKeyword::class);
@@ -63,5 +68,10 @@ class TelegramBot extends Model
     public function detectedChats()
     {
         return $this->hasMany(TelegramDetectedChat::class);
+    }
+
+    public function channelAuditLogs()
+    {
+        return $this->hasMany(ChannelAuditLog::class, 'bot_id');
     }
 }

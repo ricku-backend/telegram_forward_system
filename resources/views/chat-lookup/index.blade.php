@@ -11,7 +11,7 @@
             <h2 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 via-blue-700 to-cyan-600 dark:from-blue-400 dark:via-blue-500 dark:to-cyan-400 bg-clip-text text-transparent">
                 Chat & ID Lookup
             </h2>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Auto-detected groups, topics, users, and their IDs. Use <code class="px-1.5 py-0.5 bg-gray-100 dark:bg-gray-800 rounded text-xs font-mono">/getid</code> in any chat with your bot.</p>
+            <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Auto-detected groups, topics, users, and their IDs. Use <code class="px-1.5 py-0.5 bg-white/10 dark:bg-white/5 rounded text-xs font-mono">/getid</code> in any chat with your bot.</p>
         </div>
     </div>
 
@@ -25,8 +25,8 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['total'] }}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Total Detected</p>
+                    <p class="text-2xl font-bold text-white">{{ $stats['total'] }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Total Detected</p>
                 </div>
             </div>
         </div>
@@ -38,8 +38,8 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['groups'] }}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Groups</p>
+                    <p class="text-2xl font-bold text-white">{{ $stats['groups'] }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Groups</p>
                 </div>
             </div>
         </div>
@@ -51,8 +51,8 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['users'] }}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Users</p>
+                    <p class="text-2xl font-bold text-white">{{ $stats['users'] }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Users</p>
                 </div>
             </div>
         </div>
@@ -64,8 +64,8 @@
                     </svg>
                 </div>
                 <div>
-                    <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ $stats['forums'] }}</p>
-                    <p class="text-xs text-gray-500 dark:text-gray-400">Forum Groups</p>
+                    <p class="text-2xl font-bold text-white">{{ $stats['forums'] }}</p>
+                    <p class="text-xs text-gray-400 dark:text-gray-400">Forum Groups</p>
                 </div>
             </div>
         </div>
@@ -77,14 +77,14 @@
             <svg class="w-5 h-5 text-blue-500 dark:text-blue-400 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
-            <div class="text-sm text-gray-600 dark:text-gray-400">
-                <p class="font-medium text-gray-900 dark:text-white">How it works</p>
+            <div class="text-sm text-gray-300 dark:text-gray-400">
+                <p class="font-medium text-white">How it works</p>
                 <ul class="mt-1 space-y-1 text-xs">
                     <li>• Groups, users, and topics are <strong>auto-detected</strong> when messages are sent in chats where the bot is present.</li>
-                    <li>• Use <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded font-mono">/getid</code> in any chat to get IDs instantly.</li>
-                    <li>• Use <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded font-mono">/getid</code> inside a <strong>topic</strong> to get the topic thread ID.</li>
-                    <li>• Reply to someone with <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded font-mono">/getid</code> to get their user ID too.</li>
-                    <li>• Use <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded font-mono">/keywords</code> in any chat to list all available forward commands.</li>
+                    <li>• Use <code class="px-1 py-0.5 bg-white/10 dark:bg-white/5 rounded font-mono">/getid</code> in any chat to get IDs instantly.</li>
+                    <li>• Use <code class="px-1 py-0.5 bg-white/10 dark:bg-white/5 rounded font-mono">/getid</code> inside a <strong>topic</strong> to get the topic thread ID.</li>
+                    <li>• Reply to someone with <code class="px-1 py-0.5 bg-white/10 dark:bg-white/5 rounded font-mono">/getid</code> to get their user ID too.</li>
+                    <li>• Use <code class="px-1 py-0.5 bg-white/10 dark:bg-white/5 rounded font-mono">/keywords</code> in any chat to list all available forward commands.</li>
                     <li>• Click <strong>"Add as Group"</strong> to quickly register a detected chat for forwarding.</li>
                 </ul>
             </div>
@@ -96,15 +96,15 @@
         <form method="GET" class="flex flex-col sm:flex-row gap-3">
             <div class="flex-1">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, username, or chat ID..."
-                       class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500">
+                       class="w-full px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm focus:ring-2 focus:ring-blue-500">
             </div>
-            <select name="bot_id" class="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm">
+            <select name="bot_id" class="px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm">
                 <option value="">All Bots</option>
                 @foreach($bots as $bot)
                     <option value="{{ $bot->id }}" {{ $selectedBotId == $bot->id ? 'selected' : '' }}>{{ $bot->name }}</option>
                 @endforeach
             </select>
-            <select name="type" class="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white/50 dark:bg-gray-800/50 text-gray-900 dark:text-white text-sm">
+            <select name="type" class="px-4 py-2.5 rounded-xl border border-white/10 dark:border-white/10 bg-white/5 dark:bg-white/5 text-white text-sm">
                 <option value="">All Types</option>
                 <option value="supergroup" {{ request('type') === 'supergroup' ? 'selected' : '' }}>Supergroup</option>
                 <option value="group" {{ request('type') === 'group' ? 'selected' : '' }}>Group</option>
@@ -115,7 +115,7 @@
                 Filter
             </button>
             @if(request()->hasAny(['search', 'bot_id', 'type']))
-                <a href="{{ route('chat-lookup.index') }}" class="px-4 py-2.5 rounded-xl text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700 text-center">
+                <a href="{{ route('chat-lookup.index') }}" class="px-4 py-2.5 rounded-xl text-sm text-gray-300 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700 text-center">
                     Clear
                 </a>
             @endif
@@ -125,11 +125,11 @@
     <!-- Chat List -->
     @if($chats->isEmpty())
         <div class="glass-card p-12 text-center">
-            <svg class="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-12 h-12 text-gray-300 dark:text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
             </svg>
-            <h3 class="text-lg font-semibold text-gray-500 dark:text-gray-400">No chats detected yet</h3>
-            <p class="text-sm text-gray-400 dark:text-gray-500 mt-1">Add your bot to groups or send <code class="px-1 py-0.5 bg-gray-100 dark:bg-gray-800 rounded font-mono">/getid</code> in a chat to start detecting.</p>
+            <h3 class="text-lg font-semibold text-gray-400 dark:text-gray-400">No chats detected yet</h3>
+            <p class="text-sm text-gray-400 dark:text-gray-400 mt-1">Add your bot to groups or send <code class="px-1 py-0.5 bg-white/10 dark:bg-white/5 rounded font-mono">/getid</code> in a chat to start detecting.</p>
         </div>
     @else
         <div class="space-y-4">
@@ -155,15 +155,15 @@
 
                             <div class="min-w-0 flex-1">
                                 <div class="flex items-center space-x-2 flex-wrap gap-y-1">
-                                    <h3 class="text-sm font-semibold text-gray-900 dark:text-white truncate">{{ $chat->display_name }}</h3>
+                                    <h3 class="text-sm font-semibold text-white truncate">{{ $chat->display_name }}</h3>
                                     <span class="text-xs px-2 py-0.5 rounded-full font-medium {{ $badge['bg'] }} {{ $badge['text'] }}">{{ $badge['label'] }}</span>
                                     @if($chat->is_forum)
                                     <span class="text-xs px-2 py-0.5 rounded-full font-medium bg-purple-100 dark:bg-purple-500/15 text-purple-700 dark:text-purple-400">Forum</span>
                                     @endif
                                 </div>
 
-                                <div class="mt-1 flex items-center flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
-                                    <span class="font-mono bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded">{{ $chat->chat_id }}</span>
+                                <div class="mt-1 flex items-center flex-wrap gap-x-4 gap-y-1 text-xs text-gray-400 dark:text-gray-400">
+                                    <span class="font-mono bg-white/10 dark:bg-white/5 px-2 py-0.5 rounded">{{ $chat->chat_id }}</span>
                                     @if($chat->username)
                                     <span>{{ '@' . $chat->username }}</span>
                                     @endif
@@ -191,7 +191,7 @@
                         <div class="flex items-center space-x-2 flex-shrink-0">
                             <!-- Copy ID -->
                             <button onclick="navigator.clipboard.writeText('{{ $chat->chat_id }}').then(() => { this.querySelector('span').textContent = 'Copied!'; setTimeout(() => this.querySelector('span').textContent = 'Copy ID', 1500) })"
-                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700 transition-colors">
+                                    class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-medium text-gray-300 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700 transition-colors">
                                 <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
                                 </svg>
@@ -216,7 +216,7 @@
                             <!-- Refresh -->
                             <form method="POST" action="{{ route('chat-lookup.refresh', $chat) }}" class="inline">
                                 @csrf
-                                <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors" title="Refresh info">
+                                <button type="submit" class="p-1.5 rounded-lg text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/10 dark:hover:bg-gray-700/50 transition-colors" title="Refresh info">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                     </svg>
@@ -228,21 +228,21 @@
 
                 <!-- Topics Detail (expandable) -->
                 @if($chat->is_forum && !empty($chat->topics))
-                <div x-show="showDetails" x-collapse x-cloak class="border-t border-gray-200/60 dark:border-gray-700/40">
-                    <div class="p-4 space-y-2 bg-gray-50/50 dark:bg-gray-800/20">
-                        <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2">Detected Topics</h4>
+                <div x-show="showDetails" x-collapse x-cloak class="border-t border-white/10/60 dark:dark:border-white/12/40">
+                    <div class="p-4 space-y-2 bg-white/5/50 dark:bg-white/5/20">
+                        <h4 class="text-xs font-semibold text-gray-400 dark:text-gray-400 uppercase tracking-wider mb-2">Detected Topics</h4>
                         @foreach($chat->topics as $topic)
-                        <div class="flex items-center justify-between p-3 rounded-xl bg-white/60 dark:bg-gray-800/40 ring-1 ring-gray-200/60 dark:ring-gray-700/40">
+                        <div class="flex items-center justify-between p-3 rounded-xl bg-white/5 dark:bg-white/5/40 ring-1 ring-white/10 dark:ring-gray-700/40">
                             <div class="flex items-center space-x-3">
                                 <span class="text-lg">🧵</span>
                                 <div>
-                                    <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $topic['name'] ?? 'Unknown Topic' }}</p>
-                                    <p class="text-xs text-gray-500 dark:text-gray-400 font-mono">Thread ID: {{ $topic['id'] }}</p>
+                                    <p class="text-sm font-medium text-white">{{ $topic['name'] ?? 'Unknown Topic' }}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-400 font-mono">Thread ID: {{ $topic['id'] }}</p>
                                 </div>
                             </div>
                             <div class="flex items-center space-x-2">
                                 <button onclick="navigator.clipboard.writeText('{{ $topic['id'] }}').then(() => { this.textContent = 'Copied!'; setTimeout(() => this.textContent = 'Copy', 1500) })"
-                                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700">
+                                        class="px-2.5 py-1 rounded-lg text-xs font-medium text-gray-300 dark:text-gray-400 hover:bg-white/10 dark:hover:bg-gray-700/50 ring-1 ring-gray-200 dark:ring-gray-700">
                                     Copy
                                 </button>
                                 <form method="POST" action="{{ route('chat-lookup.add-as-group', $chat) }}" class="inline">

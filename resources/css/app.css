@@ -2,68 +2,238 @@
 @tailwind components;
 @tailwind utilities;
 
-[x-cloak] {
-    display: none !important;
-}
+[x-cloak] { display: none !important; }
 
 /* ========================================
-   Base Styles
+   Apple Liquid Glass — Design System
    ======================================== */
+
 @layer base {
+    /* ---- Dark Theme (default) ---- */
+    :root {
+        --color-primary: #3b82f6;
+        --color-primary-light: #60a5fa;
+        --color-primary-dark: #1d4ed8;
+        --color-secondary: #06b6d4;
+        --color-accent: #22d3ee;
+        --surface-dark: #0b1220;
+        --surface-dark-soft: #131c31;
+        --surface-dark-card: rgba(255, 255, 255, 0.06);
+        --surface-dark-card-strong: rgba(255, 255, 255, 0.1);
+        --font-color-dark: #dbeafe;
+        --font-color-dark-muted: #93a7c9;
+        --gradient-dark: linear-gradient(140deg, #0a1020 0%, #101a33 45%, #0b1628 100%);
+        --glass-border: rgba(255, 255, 255, 0.12);
+        --glass-border-strong: rgba(255, 255, 255, 0.2);
+        --glass-bg: rgba(255, 255, 255, 0.08);
+        --glass-bg-strong: rgba(255, 255, 255, 0.13);
+        --glass-shadow: 0 10px 32px rgba(3, 8, 24, 0.45);
+        --glass-shadow-hover: 0 16px 40px rgba(3, 8, 24, 0.55);
+        --glass-blur: 18px;
+        --glass-saturation: 1.8;
+        --app-font: 'DM Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        --font-sans: var(--app-font);
+        --default-font-family: var(--app-font);
+
+        --c-glass: #6d7a93;
+        --c-light: #fff;
+        --c-dark: #000;
+        --c-content: var(--font-color-dark);
+        --c-content-secondary: var(--font-color-dark-muted);
+        --c-action: var(--color-primary-light);
+        --c-bg: var(--surface-dark);
+        --glass-reflex-dark: 2;
+        --glass-reflex-light: 0.35;
+        --saturation: 150%;
+        --glass-blur: 18px;
+        --t-glass: 400ms cubic-bezier(1, 0, 0.4, 1);
+    }
+
+    /* ---- Light Theme ---- */
+    html.light {
+        --surface-light: #eef3ff;
+        --surface-light-card: rgba(255, 255, 255, 0.65);
+        --font-color-light: #334155;
+        --font-color-light-muted: #64748b;
+        --gradient-light: linear-gradient(140deg, #f5f8ff 0%, #ecf4ff 45%, #f4f8fe 100%);
+        --c-glass: #b6c3d8;
+        --c-light: #fff;
+        --c-dark: #000;
+        --c-content: var(--font-color-light);
+        --c-content-secondary: var(--font-color-light-muted);
+        --c-action: #2563eb;
+        --c-bg: #edf2ff;
+        --glass-reflex-dark: 1;
+        --glass-reflex-light: 0.95;
+        --saturation: 150%;
+        --glass-bg: rgba(255, 255, 255, 0.45);
+        --glass-bg-strong: rgba(255, 255, 255, 0.72);
+        --glass-border: rgba(255, 255, 255, 0.75);
+        --glass-border-strong: rgba(255, 255, 255, 0.92);
+        --glass-shadow: 0 10px 22px rgba(2, 8, 22, 0.09);
+        --glass-shadow-hover: 0 16px 28px rgba(2, 8, 22, 0.12);
+    }
+
+    /* ---- Dim Theme ---- */
+    html.dim {
+        --c-light: #99deff;
+        --c-dark: #20001b;
+        --c-glass: hsl(210 40% 58% / 1);
+        --c-content: #d5dbe2;
+        --c-content-secondary: #8899aa;
+        --c-action: #4fc3f7;
+        --c-bg: #0f1923;
+        --glass-reflex-dark: 2;
+        --glass-reflex-light: 0.7;
+        --saturation: 200%;
+    }
+
     html {
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+        color-scheme: light;
     }
+    html.dark, html.dim { color-scheme: dark; }
 
     body {
-        font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        font-family: var(--app-font);
+        font-optical-sizing: auto;
         overflow-x: hidden;
+        background: var(--gradient-dark);
+        color: var(--c-content);
+        transition: background var(--t-glass), color var(--t-glass);
     }
 
-    input, select, textarea, button {
-        font-family: inherit;
+    html.light body {
+        background: var(--gradient-light);
     }
+
+    input, select, textarea, button { font-family: inherit; }
 }
 
 /* ========================================
-   Glass Morphism
+   Liquid Glass Components
    ======================================== */
+
 @layer components {
-    .glass {
-        background-color: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-    .dark .glass {
-        background-color: rgba(17, 24, 39, 0.7);
-        border-color: rgba(59, 130, 246, 0.2);
-    }
 
-    .glass-card {
-        background-color: rgba(255, 255, 255, 0.7);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.2);
+    /* ---- Primary glass — cards, panels ---- */
+    .liquid-glass {
+        background-color: color-mix(in srgb, var(--c-glass) 12%, transparent);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
         border-radius: 1rem;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-    }
-    .dark .glass-card {
-        background-color: rgba(17, 24, 39, 0.7);
-        border-color: rgba(59, 130, 246, 0.2);
+        border: none;
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+            inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+            inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 70%), transparent),
+            inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 50%), transparent),
+            inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+            inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 15%), transparent),
+            inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 15%), transparent),
+            inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent),
+            0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent),
+            0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 6%), transparent);
+        transition:
+            background-color var(--t-glass),
+            box-shadow var(--t-glass),
+            transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
+    .liquid-glass-hover:hover {
+        transform: translateY(-2px);
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 14%), transparent),
+            inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+            inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+            inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+            inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent),
+            inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+            inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+            inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 6%), transparent),
+            0px 2px 8px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+            0px 12px 28px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent);
+    }
+
+    /* ---- Backward compat: .glass ---- */
+    .glass {
+        background-color: color-mix(in srgb, var(--c-glass) 15%, transparent);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+        border: none;
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+            inset 1.5px 2px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 70%), transparent),
+            inset -1.5px -1.5px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+            inset -0.3px -1px 3px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+            0px 1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 6%), transparent);
+        transition:
+            background-color var(--t-glass),
+            box-shadow var(--t-glass);
+    }
+
+    /* ---- Backward compat: .glass-card ---- */
+    .glass-card {
+        background-color: var(--glass-bg);
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+        border: 1px solid var(--glass-border);
+        border-radius: 1rem;
+        box-shadow: var(--glass-shadow);
+        transition:
+            background-color var(--t-glass),
+            box-shadow var(--t-glass),
+            border-color var(--t-glass),
+            transform 300ms ease;
+    }
+
+    .glass-card:hover {
+        background-color: var(--glass-bg-strong);
+        border-color: var(--glass-border-strong);
+        box-shadow: var(--glass-shadow-hover);
+    }
+
+    /* ---- Sidebar glass ---- */
     .sidebar-glass {
-        background-color: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border-right: 1px solid rgba(191, 219, 254, 0.3);
-    }
-    .dark .sidebar-glass {
-        background-color: rgba(17, 24, 39, 0.9);
-        border-right-color: rgba(59, 130, 246, 0.2);
+        background-color: rgba(12, 20, 38, 0.72);
+        backdrop-filter: blur(22px) saturate(var(--glass-saturation));
+        -webkit-backdrop-filter: blur(22px) saturate(var(--glass-saturation));
+        border-right: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 8px 0 28px rgba(3, 8, 24, 0.38);
+        will-change: width, transform;
+        transition:
+            background-color var(--t-glass),
+            box-shadow var(--t-glass);
     }
 
+    /* ---- Nav item active glass ---- */
+    .nav-active-glass {
+        background-color: color-mix(in srgb, var(--c-action) 18%, transparent);
+        color: var(--c-action);
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--c-action) 25%, transparent),
+            inset 1px 2px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 30%), transparent),
+            inset -1px -2px 0px -1px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent),
+            0px 2px 8px 0px color-mix(in srgb, var(--c-action) 20%, transparent);
+        transition: all var(--t-glass);
+    }
+    .dark .nav-active-glass,
+    .dim .nav-active-glass {
+        color: var(--c-action);
+    }
+
+    /* ---- Nav item hover glass ---- */
+    .nav-hover-glass {
+        transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .nav-hover-glass:hover {
+        background-color: color-mix(in srgb, var(--c-glass) 10%, transparent);
+        box-shadow:
+            inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 5%), transparent);
+    }
+
+    /* Gradient compat */
     .gradient-animated-light {
         background: linear-gradient(-45deg, #3b82f6, #60a5fa, #93c5fd, #bfdbfe);
         background-size: 400% 400%;
@@ -82,32 +252,247 @@
         transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
         transition-duration: 300ms;
     }
+
+    .g2-btn-primary {
+        @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white;
+        background-image: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    .g2-btn-primary:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+    }
+
+    .g2-btn-secondary {
+        @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium;
+        color: var(--font-color-dark);
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    html.light .g2-btn-secondary {
+        color: var(--font-color-light);
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .g2-btn-danger {
+        @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium;
+        color: #fecaca;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid rgba(239, 68, 68, 0.36);
+    }
+
+    .g2-input,
+    .g2-select,
+    .g2-textarea {
+        @apply w-full rounded-lg px-4 py-2.5 text-sm;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #fff;
+    }
+
+    .g2-input:focus,
+    .g2-select:focus,
+    .g2-textarea:focus {
+        border-color: rgba(96, 165, 250, 0.7);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.24);
+    }
+
+    html.light .g2-input,
+    html.light .g2-select,
+    html.light .g2-textarea {
+        color: #0f172a;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .g2-label {
+        @apply text-sm font-medium text-gray-300;
+    }
+}
+
+/* ========================================
+   Theme Switcher (Apple Liquid Glass)
+   ======================================== */
+
+.theme-switcher {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+    padding: 4px;
+    border-radius: 99em;
+    background-color: color-mix(in srgb, var(--c-glass) 12%, transparent);
+    backdrop-filter: blur(8px) saturate(var(--saturation));
+    -webkit-backdrop-filter: blur(8px) saturate(var(--saturation));
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+        inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+        inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+        inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+        0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+        0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+    transition:
+        background-color var(--t-glass),
+        box-shadow var(--t-glass);
+}
+
+.theme-switcher__option {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 99em;
+    cursor: pointer;
+    color: var(--c-content-secondary);
+    transition: color 200ms, transform 200ms cubic-bezier(0.5, 0, 0, 1);
+}
+.theme-switcher__option:hover {
+    color: var(--c-action);
+    transform: scale(1.15);
+}
+.theme-switcher__option.active {
+    color: var(--c-content);
+    transform: scale(1);
+}
+
+.theme-switcher__pill {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 32px;
+    height: 32px;
+    border-radius: 99em;
+    background-color: color-mix(in srgb, var(--c-glass) 36%, transparent);
+    z-index: 0;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+        inset 2px 1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+        inset -1.5px -1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+        inset -2px -6px 1px -5px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+        inset -1px 2px 3px -1px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+        inset 0px -4px 1px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+        0px 3px 6px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+    transition:
+        transform var(--t-glass),
+        background-color var(--t-glass),
+        box-shadow var(--t-glass);
+}
+
+@keyframes glassPillBounce {
+    0% { scale: 1 1; }
+    50% { scale: 1.15 1; }
+    100% { scale: 1 1; }
+}
+
+/* ========================================
+   Background Blobs (glass refraction)
+   ======================================== */
+
+.glass-bg-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.15;
+    animation: floatBlob 25s ease-in-out infinite;
+    transition: opacity var(--t-glass);
+}
+.dark .glass-bg-blob { opacity: 0.08; }
+.dim .glass-bg-blob { opacity: 0.1; }
+
+.glass-bg-blob-1 {
+    width: 500px; height: 500px;
+    background: var(--c-action);
+    top: -150px; left: -100px;
+    animation-delay: 0s;
+}
+.glass-bg-blob-2 {
+    width: 400px; height: 400px;
+    background: #8b5cf6;
+    bottom: -150px; right: -100px;
+    animation-delay: -8s;
+}
+.glass-bg-blob-3 {
+    width: 350px; height: 350px;
+    background: #06b6d4;
+    top: 40%; left: 40%;
+    animation-delay: -16s;
+}
+
+@keyframes floatBlob {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(30px, -40px) scale(1.05); }
+    50% { transform: translate(-20px, 20px) scale(0.95); }
+    75% { transform: translate(15px, 30px) scale(1.02); }
 }
 
 /* ========================================
    Animations
    ======================================== */
+
 @keyframes gradient {
     0%, 100% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
 }
-@keyframes fade-in {
-    from { opacity: 0; transform: translateY(-10px); }
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(16px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideInLeft {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes glassShimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
 .animate-fade-in {
-    animation: fade-in 0.3s ease-out;
+    animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-fade-in-delay-1 { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s both; }
+.animate-fade-in-delay-2 { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both; }
+.animate-fade-in-delay-3 { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both; }
+.animate-fade-in-delay-4 { animation: fadeInUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both; }
+
+.animate-fade-in,
+.animate-fade-in-delay-1,
+.animate-fade-in-delay-2,
+.animate-fade-in-delay-3,
+.animate-fade-in-delay-4 {
+    animation-iteration-count: 1;
+}
+
+html[data-animations='off'] *,
+html[data-animations='off'] *::before,
+html[data-animations='off'] *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
 }
 
 /* ========================================
-   CRITICAL LAYOUT FIX
-   The main content area must not exceed
-   (viewport width - sidebar width).
-   margin-left pushes it right, but we also
-   need max-width or overflow containment.
+   Layout Fixes
    ======================================== */
 
-/* On mobile: no margin, full width */
 @media (max-width: 1023px) {
     body > div:not(.fixed) > div[x-data],
     body > div[x-data] {
@@ -115,137 +500,220 @@
     }
 }
 
-/* Sidebar GPU acceleration */
-.sidebar-glass {
-    will-change: width, transform;
-}
-
 /* ========================================
    Scrollbar
    ======================================== */
-::-webkit-scrollbar { width: 8px; height: 8px; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background-color: #93c5fd; border-radius: 9999px; }
-.dark ::-webkit-scrollbar-thumb { background-color: #2563eb; }
-::-webkit-scrollbar-thumb:hover { background-color: #60a5fa; }
-.dark ::-webkit-scrollbar-thumb:hover { background-color: #3b82f6; }
+::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--c-glass) 40%, transparent);
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--c-glass) 60%, transparent);
+}
 
 /* ========================================
    Selection
    ======================================== */
-::selection { background-color: #bfdbfe; color: #111827; }
-.dark ::selection { background-color: #2563eb; color: #ffffff; }
+
+::selection {
+    background-color: color-mix(in srgb, var(--c-action) 30%, transparent);
+    color: var(--c-content);
+}
 
 /* ========================================
    Focus
    ======================================== */
+
 *:focus-visible {
     outline: none;
-    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #3b82f6;
-}
-.dark *:focus-visible {
-    box-shadow: 0 0 0 2px #111827, 0 0 0 4px #60a5fa;
+    box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 4px var(--c-action);
 }
 
 /* ========================================
    Form Elements
    ======================================== */
+
 input[type="text"], input[type="email"], input[type="password"],
 input[type="number"], input[type="date"], input[type="datetime-local"],
 select, textarea {
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: color-mix(in srgb, var(--c-glass) 8%, transparent);
     backdrop-filter: blur(4px);
-    border-color: #bfdbfe;
+    -webkit-backdrop-filter: blur(4px);
+    border-color: color-mix(in srgb, var(--c-glass) 30%, transparent);
+    color: var(--c-content);
+    transition: border-color 200ms, box-shadow 200ms, background-color var(--t-glass);
 }
-.dark input[type="text"], .dark input[type="email"], .dark input[type="password"],
-.dark input[type="number"], .dark input[type="date"], .dark input[type="datetime-local"],
-.dark select, .dark textarea {
-    background-color: rgba(31, 41, 55, 0.5);
-    border-color: rgba(37, 99, 235, 0.5);
-}
+
 input[type="text"]:focus, input[type="email"]:focus, input[type="password"]:focus,
 input[type="number"]:focus, input[type="date"]:focus, input[type="datetime-local"]:focus,
 select:focus, textarea:focus {
-    border-color: #60a5fa;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-.dark input[type="text"]:focus, .dark input[type="email"]:focus, .dark input[type="password"]:focus,
-.dark input[type="number"]:focus, .dark input[type="date"]:focus, .dark input[type="datetime-local"]:focus,
-.dark select:focus, .dark textarea:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    border-color: var(--c-action);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-action) 15%, transparent);
 }
 
 /* ========================================
    Loading & Skeleton
    ======================================== */
+
 @keyframes pulse-slow { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 .loading-pulse { animation: pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
 
 @keyframes skeleton-loading { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 .skeleton {
-    background: linear-gradient(90deg, #dbeafe 0%, #bfdbfe 50%, #dbeafe 100%);
-    background-size: 200% 100%; border-radius: 0.375rem;
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--c-glass) 15%, transparent) 0%,
+        color-mix(in srgb, var(--c-glass) 25%, transparent) 50%,
+        color-mix(in srgb, var(--c-glass) 15%, transparent) 100%);
+    background-size: 200% 100%;
+    border-radius: 0.375rem;
     animation: skeleton-loading 1.5s ease-in-out infinite;
-}
-.dark .skeleton {
-    background: linear-gradient(90deg, #1f2937 0%, #374151 50%, #1f2937 100%);
 }
 
 /* ========================================
    Table
    ======================================== */
+
 .table-glass {
-    background-color: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 1rem; overflow: hidden;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    background-color: color-mix(in srgb, var(--c-glass) 10%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+    border: none;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 8%), transparent),
+        inset 1px 2px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+        0px 4px 12px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 6%), transparent);
+    transition: background-color var(--t-glass), box-shadow var(--t-glass);
 }
-.dark .table-glass { background-color: rgba(17, 24, 39, 0.7); border-color: rgba(59, 130, 246, 0.2); }
-.table-glass thead { background-color: rgba(239, 246, 255, 0.5); }
-.dark .table-glass thead { background-color: rgba(30, 64, 175, 0.2); }
-.table-glass tbody tr { transition: background-color 0.2s ease; }
-.table-glass tbody tr:hover { background-color: rgba(239, 246, 255, 0.3); }
-.dark .table-glass tbody tr:hover { background-color: rgba(30, 64, 175, 0.1); }
+.table-glass thead {
+    background-color: color-mix(in srgb, var(--c-glass) 8%, transparent);
+}
+.table-glass tbody tr {
+    transition: background-color 0.2s ease;
+}
+.table-glass tbody tr:hover {
+    background-color: color-mix(in srgb, var(--c-glass) 8%, transparent);
+}
 
 /* ========================================
    Badges
    ======================================== */
-.badge { display: inline-flex; align-items: center; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; }
-.badge-blue { background-color: #dbeafe; color: #1e40af; }
-.dark .badge-blue { background-color: rgba(37, 99, 235, 0.3); color: #93c5fd; }
-.badge-green { background-color: #d1fae5; color: #065f46; }
-.dark .badge-green { background-color: rgba(16, 185, 129, 0.3); color: #6ee7b7; }
-.badge-red { background-color: #fee2e2; color: #991b1b; }
-.dark .badge-red { background-color: rgba(239, 68, 68, 0.3); color: #fca5a5; }
-.badge-yellow { background-color: #fef3c7; color: #92400e; }
-.dark .badge-yellow { background-color: rgba(245, 158, 11, 0.3); color: #fcd34d; }
+
+.badge {
+    display: inline-flex; align-items: center;
+    padding: 0.125rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem; font-weight: 500;
+    backdrop-filter: blur(4px);
+}
+.badge-blue { background-color: color-mix(in srgb, #3b82f6 15%, transparent); color: #2563eb; }
+.dark .badge-blue, .dim .badge-blue { background-color: color-mix(in srgb, #3b82f6 20%, transparent); color: #93c5fd; }
+.badge-green { background-color: color-mix(in srgb, #10b981 15%, transparent); color: #065f46; }
+.dark .badge-green, .dim .badge-green { background-color: color-mix(in srgb, #10b981 20%, transparent); color: #6ee7b7; }
+.badge-red { background-color: color-mix(in srgb, #ef4444 15%, transparent); color: #991b1b; }
+.dark .badge-red, .dim .badge-red { background-color: color-mix(in srgb, #ef4444 20%, transparent); color: #fca5a5; }
+.badge-yellow { background-color: color-mix(in srgb, #f59e0b 15%, transparent); color: #92400e; }
+.dark .badge-yellow, .dim .badge-yellow { background-color: color-mix(in srgb, #f59e0b 20%, transparent); color: #fcd34d; }
 
 /* ========================================
    Buttons
    ======================================== */
+
 .btn {
     display: inline-flex; align-items: center; justify-content: center;
     padding: 0.5rem 1rem; font-size: 0.875rem; font-weight: 500;
-    border-radius: 0.75rem; transition: all 0.2s ease; cursor: pointer;
+    border-radius: 99em;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
 }
-.btn-primary {
-    background: linear-gradient(to right, #3b82f6, #2563eb, #06b6d4);
-    color: white; box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
-}
-.btn-primary:hover { box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.4); transform: translateY(-1px); }
-.dark .btn-primary { background: linear-gradient(to right, #2563eb, #1e40af, #0891b2); box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.3); }
-.dark .btn-primary:hover { box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.4); }
 
-.card-hover { transition: all 0.3s ease; }
-.card-hover:hover { transform: translateY(-4px); box-shadow: 0 25px 50px -12px rgba(59, 130, 246, 0.25); }
+.btn-primary {
+    background-color: var(--c-action);
+    color: white;
+    box-shadow:
+        inset 0 1px 0 0 color-mix(in srgb, var(--c-light) 20%, transparent),
+        0px 2px 8px 0px color-mix(in srgb, var(--c-action) 30%, transparent),
+        0px 8px 20px -4px color-mix(in srgb, var(--c-action) 25%, transparent);
+}
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+        inset 0 1px 0 0 color-mix(in srgb, var(--c-light) 25%, transparent),
+        0px 4px 12px 0px color-mix(in srgb, var(--c-action) 35%, transparent),
+        0px 12px 28px -4px color-mix(in srgb, var(--c-action) 30%, transparent);
+}
+
+.card-hover { transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 14%), transparent),
+        0px 4px 12px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+        0px 20px 40px -8px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent);
+}
+
+/* ========================================
+   Glass Stat Card (dashboard)
+   ======================================== */
+
+.stat-card-glass {
+    background-color: color-mix(in srgb, var(--c-glass) 10%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 70%), transparent),
+        inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 50%), transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+        0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent),
+        0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 6%), transparent);
+    transition:
+        background-color var(--t-glass),
+        box-shadow var(--t-glass),
+        transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.stat-card-glass:hover {
+    transform: translateY(-3px);
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 14%), transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+        0px 4px 12px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+        0px 16px 32px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent);
+}
+
+/* Glass section card (recent forwards, scheduled) */
+.section-card-glass {
+    background-color: color-mix(in srgb, var(--c-glass) 10%, transparent);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--saturation));
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+        inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 70%), transparent),
+        inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+        inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent),
+        0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 6%), transparent),
+        0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 5%), transparent);
+    transition:
+        background-color var(--t-glass),
+        box-shadow var(--t-glass);
+}
 
 /* ========================================
    Mobile
    ======================================== */
+
 @media (max-width: 640px) {
-    .glass-card { border-radius: 0.75rem; }
+    .glass-card, .liquid-glass, .stat-card-glass, .section-card-glass { border-radius: 0.75rem; }
     button, a, input, select, textarea { min-height: 44px; }
     body { font-size: 16px; }
 }
@@ -253,32 +721,37 @@ select:focus, textarea:focus {
 /* ========================================
    Print
    ======================================== */
+
 @media print {
     .sidebar-glass, header, button, .no-print { display: none !important; }
-    body { background: white !important; }
-    .glass-card { border: 1px solid #e5e7eb; box-shadow: none; }
+    body { background: white !important; color: #000 !important; }
+    .glass-card, .liquid-glass, .stat-card-glass, .section-card-glass {
+        border: 1px solid #e5e7eb; box-shadow: none; backdrop-filter: none;
+    }
 }
 
 /* ========================================
    Accessibility
    ======================================== */
+
 .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;
 }
+
 @media (prefers-contrast: high) {
-    .glass, .glass-card, .sidebar-glass { background-color: white; border-width: 2px; }
-    .dark .glass, .dark .glass-card, .dark .sidebar-glass { background-color: #111827; }
-}
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+    .glass, .glass-card, .sidebar-glass, .liquid-glass, .stat-card-glass, .section-card-glass {
+        background-color: var(--c-bg) !important;
+        border: 2px solid var(--c-content) !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
     }
 }
 
-/* ========================================
-   Dark Mode
-   ======================================== */
-html.dark { color-scheme: dark; }
-html { color-scheme: light; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}

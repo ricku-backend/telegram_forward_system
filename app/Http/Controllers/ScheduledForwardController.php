@@ -53,10 +53,18 @@ class ScheduledForwardController extends Controller
             'message_content' => 'nullable|string|max:4096',
             'message_type' => 'required|in:text,photo,video,document,audio,animation',
             'media_file' => 'nullable|file|max:51200', // 50MB max
-            'target_group_ids' => 'required|array|min:1',
+            'target_group_ids' => 'nullable|array',
             'target_group_ids.*' => 'exists:telegram_groups,id',
+            'target_channel_ids' => 'nullable|array',
+            'target_channel_ids.*' => 'exists:channels,id',
             'scheduled_at' => 'required|date|after:now',
         ]);
+
+        $groupIds = $validated['target_group_ids'] ?? [];
+        $channelIds = $validated['target_channel_ids'] ?? [];
+        if (empty($groupIds) && empty($channelIds)) {
+            return back()->withErrors(['target_group_ids' => 'Select at least one target group or channel.'])->withInput();
+        }
 
         // For text messages, content is required
         if ($validated['message_type'] === 'text' && empty($validated['message_content'])) {
@@ -73,7 +81,8 @@ class ScheduledForwardController extends Controller
             'keyword' => '/schedule',
             'message_content' => $validated['message_content'] ?? '',
             'message_type' => $validated['message_type'],
-            'target_group_ids' => $validated['target_group_ids'],
+            'target_group_ids' => array_values($groupIds),
+            'target_channel_ids' => array_values($channelIds),
             'created_by_user_id' => auth()->id(),
             'created_by_username' => auth()->user()->name,
             'scheduled_at' => $validated['scheduled_at'],
@@ -139,10 +148,18 @@ class ScheduledForwardController extends Controller
             'message_content' => 'nullable|string|max:4096',
             'message_type' => 'required|in:text,photo,video,document,audio,animation',
             'media_file' => 'nullable|file|max:51200',
-            'target_group_ids' => 'required|array|min:1',
+            'target_group_ids' => 'nullable|array',
             'target_group_ids.*' => 'exists:telegram_groups,id',
+            'target_channel_ids' => 'nullable|array',
+            'target_channel_ids.*' => 'exists:channels,id',
             'scheduled_at' => 'required|date|after:now',
         ]);
+
+        $groupIds = $validated['target_group_ids'] ?? [];
+        $channelIds = $validated['target_channel_ids'] ?? [];
+        if (empty($groupIds) && empty($channelIds)) {
+            return back()->withErrors(['target_group_ids' => 'Select at least one target group or channel.'])->withInput();
+        }
 
         if ($validated['message_type'] === 'text' && empty($validated['message_content'])) {
             return back()->withErrors(['message_content' => 'Message content is required for text messages.'])->withInput();
@@ -152,7 +169,8 @@ class ScheduledForwardController extends Controller
             'telegram_bot_id' => $validated['telegram_bot_id'],
             'message_content' => $validated['message_content'] ?? '',
             'message_type' => $validated['message_type'],
-            'target_group_ids' => $validated['target_group_ids'],
+            'target_group_ids' => array_values($groupIds),
+            'target_channel_ids' => array_values($channelIds),
             'scheduled_at' => $validated['scheduled_at'],
         ];
 

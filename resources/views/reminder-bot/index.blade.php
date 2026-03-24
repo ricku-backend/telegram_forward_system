@@ -8,8 +8,8 @@
     {{-- Header --}}
     <div class="flex items-center justify-between">
         <div>
-            <h2 class="text-2xl font-bold text-gray-900 dark:text-white">🔔 Reminder Bot</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage reminder bots, groups, and customer reminders</p>
+            <h2 class="text-2xl font-bold text-white">🔔 Reminder Bot</h2>
+            <p class="text-sm text-gray-400 dark:text-gray-400 mt-1">Manage reminder bots, groups, and customer reminders</p>
         </div>
         <a href="{{ route('reminder-bot.bots.create') }}"
            class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-medium rounded-xl shadow-lg shadow-amber-500/30 transition-all">
@@ -34,8 +34,8 @@
         @foreach($statCards as $card)
         <div class="glass-card p-4 text-center">
             <div class="text-2xl mb-1">{{ $card['icon'] }}</div>
-            <div class="text-2xl font-bold text-gray-900 dark:text-white">{{ $card['value'] }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">{{ $card['label'] }}</div>
+            <div class="text-2xl font-bold text-white">{{ $card['value'] }}</div>
+            <div class="text-xs text-gray-400 dark:text-gray-400">{{ $card['label'] }}</div>
         </div>
         @endforeach
     </div>
@@ -43,13 +43,13 @@
     {{-- Bots List --}}
     <div class="glass-card p-6">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">🤖 Reminder Bots</h3>
+            <h3 class="text-lg font-semibold text-white">🤖 Reminder Bots</h3>
         </div>
 
         @if($bots->isEmpty())
             <div class="text-center py-12">
                 <div class="text-4xl mb-3">🤖</div>
-                <p class="text-gray-500 dark:text-gray-400">No reminder bots yet.</p>
+                <p class="text-gray-400 dark:text-gray-400">No reminder bots yet.</p>
                 <a href="{{ route('reminder-bot.bots.create') }}" class="inline-flex items-center mt-3 text-sm text-amber-600 dark:text-amber-400 hover:underline">
                     <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                     Add your first bot
@@ -65,8 +65,8 @@
                                 {{ strtoupper(substr($bot->name, 0, 2)) }}
                             </div>
                             <div>
-                                <h4 class="font-semibold text-gray-900 dark:text-white text-sm">{{ $bot->name }}</h4>
-                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $bot->bot_username ? '@'.$bot->bot_username : 'No username' }}</p>
+                                <h4 class="font-semibold text-white text-sm">{{ $bot->name }}</h4>
+                                <p class="text-xs text-gray-400 dark:text-gray-400">{{ $bot->bot_username ? '@'.$bot->bot_username : 'No username' }}</p>
                             </div>
                         </div>
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium {{ $bot->is_active ? 'bg-green-100 dark:bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-red-100 dark:bg-red-500/15 text-red-700 dark:text-red-400' }}">
@@ -75,18 +75,18 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2 text-xs mb-3">
-                        <div class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-2 text-center">
-                            <div class="font-bold text-gray-900 dark:text-white">{{ $bot->groups->count() }}</div>
-                            <div class="text-gray-500 dark:text-gray-400">Groups</div>
+                        <div class="bg-white/5 dark:bg-white/5 rounded-lg p-2 text-center">
+                            <div class="font-bold text-white">{{ $bot->groups->count() }}</div>
+                            <div class="text-gray-400 dark:text-gray-400">Groups</div>
                         </div>
-                        <div class="bg-gray-50 dark:bg-gray-800/50 rounded-lg p-2 text-center">
-                            <div class="font-bold text-gray-900 dark:text-white">{{ $bot->reminders_count }}</div>
-                            <div class="text-gray-500 dark:text-gray-400">Reminders</div>
+                        <div class="bg-white/5 dark:bg-white/5 rounded-lg p-2 text-center">
+                            <div class="font-bold text-white">{{ $bot->reminders_count }}</div>
+                            <div class="text-gray-400 dark:text-gray-400">Reminders</div>
                         </div>
                     </div>
 
                     <div class="flex items-center space-x-2">
-                        <a href="{{ route('reminder-bot.bots.edit', $bot) }}" class="flex-1 text-center px-3 py-1.5 text-xs font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition">Edit</a>
+                        <a href="{{ route('reminder-bot.bots.edit', $bot) }}" class="flex-1 text-center px-3 py-1.5 text-xs font-medium rounded-lg bg-white/10 dark:bg-gray-700 text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition">Edit</a>
                         <form action="{{ route('reminder-bot.bots.set-webhook', $bot) }}" method="POST" class="flex-1">
                             @csrf
                             <button class="w-full px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-100 dark:bg-blue-500/15 text-blue-700 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-500/25 transition">Webhook</button>
@@ -106,23 +106,23 @@
 
     {{-- Connected Groups --}}
     <div class="glass-card p-6">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">📡 Connected Groups</h3>
+        <h3 class="text-lg font-semibold text-white mb-4">📡 Connected Groups</h3>
 
         @if($groups->isEmpty())
             <div class="text-center py-8">
                 <div class="text-3xl mb-2">📡</div>
-                <p class="text-gray-500 dark:text-gray-400 text-sm">No groups detected yet. Add a bot to a Telegram group to auto-detect it.</p>
+                <p class="text-gray-400 dark:text-gray-400 text-sm">No groups detected yet. Add a bot to a Telegram group to auto-detect it.</p>
             </div>
         @else
             <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                 @foreach($groups as $group)
-                <div class="flex items-center space-x-3 p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-white/5">
+                <div class="flex items-center space-x-3 p-3 rounded-xl bg-white/5 dark:bg-white/5 border border-white/5">
                     <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                         {{ strtoupper(substr($group->group_name, 0, 2)) }}
                     </div>
                     <div class="min-w-0 flex-1">
-                        <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $group->group_name }}</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                        <p class="text-sm font-medium text-white truncate">{{ $group->group_name }}</p>
+                        <p class="text-[11px] text-gray-400 dark:text-gray-400">
                             {{ $group->reminderBot->name ?? 'Unknown Bot' }}
                             @if($group->is_forum) · 🏷️ Forum @endif
                         </p>
@@ -142,11 +142,11 @@
             New Reminder
         </a>
         <a href="{{ route('reminder-bot.reminders.index') }}"
-           class="inline-flex items-center px-5 py-2.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-xl shadow border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+           class="inline-flex items-center px-5 py-2.5 bg-white/5 dark:bg-white/5 text-gray-300 text-sm font-medium rounded-xl shadow border border-white/10 dark:dark:border-white/12 hover:bg-white/10 dark:hover:bg-gray-700 transition-all">
             📋 View All Reminders
         </a>
         <a href="{{ route('reminder-bot.logs.index') }}"
-           class="inline-flex items-center px-5 py-2.5 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-xl shadow border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all">
+           class="inline-flex items-center px-5 py-2.5 bg-white/5 dark:bg-white/5 text-gray-300 text-sm font-medium rounded-xl shadow border border-white/10 dark:dark:border-white/12 hover:bg-white/10 dark:hover:bg-gray-700 transition-all">
             📊 View Logs
         </a>
     </div>

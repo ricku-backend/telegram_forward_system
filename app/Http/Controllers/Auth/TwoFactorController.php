@@ -77,6 +77,12 @@ class TwoFactorController extends Controller
 
         // Log the user in
         auth()->login($user, $remember);
+
+        if ($request->session()->get('social_login')) {
+            $request->session()->put('two_factor_confirmed', true);
+            $request->session()->forget('social_login');
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard'));
@@ -146,6 +152,11 @@ class TwoFactorController extends Controller
 
         $user->two_factor_confirmed_at = now();
         $user->save();
+
+        if ($request->session()->get('social_login')) {
+            $request->session()->put('two_factor_confirmed', true);
+            $request->session()->forget('social_login');
+        }
 
         return back()->with('success', 'Two-factor authentication has been enabled successfully.');
     }

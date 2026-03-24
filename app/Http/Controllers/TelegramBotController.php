@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\BotStatusUpdated;
 use App\Models\TelegramBot;
 use App\Models\Company;
+use App\Models\User;
 use App\Services\TelegramBotService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -70,6 +72,15 @@ class TelegramBotController extends Controller
                 'is_active' => $request->boolean('is_active', true),
                 'webhook_token' => Str::random(64),
             ]);
+
+            foreach ($this->recipientUserIdsForCompany((int) $bot->company_id) as $recipientUserId) {
+                event(new BotStatusUpdated(
+                    userId: $recipientUserId,
+                    bot_id: (int) $bot->id,
+                    status: $bot->is_active ? 'active' : 'inactive',
+                    name: (string) $bot->name,
+                ));
+            }
 
             try {
                 $this->telegramService->setWebhook($bot);
@@ -142,6 +153,17 @@ class TelegramBotController extends Controller
                 'bot_username' => $validated['bot_username'] ?? $bot->bot_username,
                 'is_active' => $request->boolean('is_active'),
             ]);
+
+            if ($bot->wasChanged('is_active')) {
+                foreach ($this->recipientUserIdsForCompany((int) $bot->company_id) as $recipientUserId) {
+                    event(new BotStatusUpdated(
+                        userId: $recipientUserId,
+                        bot_id: (int) $bot->id,
+                        status: $bot->is_active ? 'active' : 'inactive',
+                        name: (string) $bot->name,
+                    ));
+                }
+            }
 
             if ($bot->wasChanged('bot_token')) {
                 try {
@@ -236,5 +258,17 @@ class TelegramBotController extends Controller
         if (!in_array($bot->id, $user->accessibleBotIds())) {
             abort(403, 'You do not have access to this bot.');
         }
+    }
+
+    private function recipientUserIdsForCompany(int $companyId): array
+    {
+        return User::query()
+            ->where(function ($query) use ($companyId) {
+                $query->where('company_id', $companyId)
+                    ->orWhere('role', 'super_admin');
+            })
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 }

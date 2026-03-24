@@ -5,8 +5,8 @@
 @section('content')
 <div class="max-w-4xl mx-auto">
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Create Subscription Plan</h1>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Configure what this plan allows. Features are auto-loaded from the registry.</p>
+        <h1 class="text-2xl font-bold text-white">Create Subscription Plan</h1>
+        <p class="mt-1 text-sm text-gray-400 dark:text-gray-400">Configure what this plan allows. Features are auto-loaded from the registry.</p>
     </div>
 
     @if($errors->any())

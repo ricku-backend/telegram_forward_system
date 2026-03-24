@@ -33,7 +33,7 @@
                 @csrf
                 <div>
                     <label class="block mb-1 text-xs font-medium text-white/60">Company *</label>
-                    <select name="company_id" required class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white placeholder-white/40 focus:ring-indigo-500 focus:border-indigo-500">
+                    <select name="company_id" required class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white placeholder-white/40 focus:ring-blue-500 focus:border-indigo-500">
                         <option value="" class="bg-gray-900">Select company...</option>
                         @foreach($companies as $company)
                             <option value="{{ $company->id }}" class="bg-gray-900">{{ $company->name }}</option>
@@ -42,7 +42,7 @@
                 </div>
                 <div>
                     <label class="block mb-1 text-xs font-medium text-white/60">Plan *</label>
-                    <select name="plan_id" required class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white placeholder-white/40 focus:ring-indigo-500 focus:border-indigo-500">
+                    <select name="plan_id" required class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white placeholder-white/40 focus:ring-blue-500 focus:border-indigo-500">
                         <option value="" class="bg-gray-900">Select plan...</option>
                         @foreach($plans as $plan)
                             <option value="{{ $plan->id }}" class="bg-gray-900">{{ $plan->name }} ({{ $plan->formatted_price }})</option>
@@ -51,7 +51,7 @@
                 </div>
                 <div>
                     <label class="block mb-1 text-xs font-medium text-white/60">Billing Cycle</label>
-                    <select name="billing_months" class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white focus:ring-indigo-500 focus:border-indigo-500">
+                    <select name="billing_months" class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white focus:ring-blue-500 focus:border-indigo-500">
                         <option value="1" class="bg-gray-900">Monthly</option>
                         <option value="3" class="bg-gray-900">3 Months</option>
                         <option value="6" class="bg-gray-900">6 Months</option>
@@ -60,7 +60,7 @@
                 </div>
                 <div>
                     <label class="block mb-1 text-xs font-medium text-white/60">Expires (optional)</label>
-                    <input type="date" name="ends_at" class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white focus:ring-indigo-500 focus:border-indigo-500">
+                    <input type="date" name="ends_at" class="w-full text-sm rounded-lg bg-white/10 border-white/10 text-white focus:ring-blue-500 focus:border-indigo-500">
                 </div>
                 <div>
                     <button type="submit" class="w-full px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg shadow-lg shadow-purple-500/25 hover:shadow-xl transition-all">
